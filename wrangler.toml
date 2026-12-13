@@ -1,0 +1,9 @@
+name = "numenomics-site"
+compatibility_date = "2026-12-01"
+routes = [
+  { pattern = "numenomics.com", custom_domain = true }
+]
+
+[assets]
+directory = "./public"
+not_found_handling = "404-page"

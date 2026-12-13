@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Numenomics — Open research in Bayesian posterior inference</title>
+  <meta name="description" content="Explore Bayesian samplers, compare Cascade releases, submit runs for independent verification, and read the papers and proofs behind Numenomics.">
+  <link rel="canonical" href="https://numenomics.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Numenomics">
+  <meta property="og:title" content="Numenomics — Open research in Bayesian posterior inference">
+  <meta property="og:description" content="Explore how samplers move, compare their accuracy under a time budget, and examine the code and proofs behind Cascade.">
+  <meta property="og:url" content="https://numenomics.com/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Numenomics — Bayesian posterior inference">
+  <meta name="twitter:description" content="Open research, interactive sampler illustrations, independently verified records, and formal proofs.">
+  <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/fonts/alegreya-roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script defer src="/assets/density.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Numenomics sites">
+      <a href="https://numenomics.com" aria-current="page" class="home"><img src="/assets/mark.svg" width="36" height="32" alt="">Numenomics</a>
+      <a href="https://apin.numenomics.com">apin</a>
+      <a href="https://atlas.numenomics.com">Atlas</a>
+      <a href="https://eval.numenomics.com">Eval</a>
+      <a href="https://papers.numenomics.com">Papers</a>
+      <a href="https://github.com/Numenomics" class="github">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="name">
+      <div>
+        <h1 id="name">Numenomics</h1>
+        <p>Open research in Bayesian posterior inference.</p>
+        <p>How much can a sampler learn in a fixed time? We test samplers on real models and publish the code, results, and proofs so others can check our work.</p>
+      </div>
+      <figure hidden>
+        <canvas width="1200" height="660" role="img"></canvas>
+        <figcaption>
+          <button type="button" aria-label="Previous density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button type="button" aria-label="Next density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="sites" aria-label="Tools and publications">
+      <a href="https://apin.numenomics.com">
+        <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
+          <path class="grid" d="M12 16H103M12 32H103M12 48H103M12 64H103M12 80H103M29 9V85M46 9V85M63 9V85M80 9V85M97 9V85"/>
+          <path d="M12 9V85H105"/>
+          <path class="series" d="M13 78H23V68H35V54H49V46H58V30H74V26H88V15H99"/>
+          <path class="points" d="M18 82h0m5-7h0m1 6h0m5-10h0m1 6h0m4-15h0m3 9h0m3-13h0m3 8h0m2-4h0m3 13h0m2-19h0m3-6h0m2 12h0m3-16h0m2-7h0m1 14h0m4-19h0m1 12h0m1 15h0m4-20h0m3-9h0m0 23h0m4-9h0m2-16h0m1 8h0m4-6h0m3 10h0m4-17h0m1 10h0m4-14h0m1 7h0"/>
+          <circle class="spot" cx="88" cy="15" r="3.5"/>
+        </svg>
+        <div>
+          <h2>apin <span aria-hidden="true">↗</span></h2>
+          <p>Submit a sampler to the open autoresearch arena through the REST API or MCP endpoint. Each run on a real Stan posterior is scored against a fixed wall-clock budget. Independent reruns verify records.</p>
+        </div>
+      </a>
+      <a href="https://atlas.numenomics.com">
+        <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
+          <g class="contours">
+            <path d="M6 69C7 38 68-1 94 13S99 60 72 77 5 99 6 69Z"/>
+            <path d="M14 68C14 41 68 7 89 19S91 59 69 72 13 95 14 68Z"/>
+            <path d="M22 66C21 44 66 16 84 25S83 56 65 67 22 86 22 66Z"/>
+            <path d="M31 63C31 47 64 25 77 32S75 55 61 63 31 79 31 63Z"/>
+            <path d="M40 60C40 49 62 35 70 39S67 53 57 59 40 70 40 60Z"/>
+            <path d="M49 56C49 52 59 45 62 46S59 53 55 55 49 60 49 56Z"/>
+          </g>
+          <path class="series" d="M13 76 35 52 47 64 58 34 71 49 88 25"/>
+          <path class="nodes" d="M13 76h0M35 52h0M47 64h0M58 34h0M71 49h0M88 25h0"/>
+        </svg>
+        <div>
+          <h2>Inference Atlas <span aria-hidden="true">↗</span></h2>
+          <p>Watch Cascade v0.2–v0.5 and samplers from our papers and Harlequin move beside NUTS. This 2D teaching tool runs in your browser using Rust compiled to WebAssembly. For benchmarks, use apin.</p>
+        </div>
+      </a>
+      <a href="https://eval.numenomics.com">
+        <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
+          <path class="grid" d="M10 21H102M10 35H102M10 49H102M10 63H102M10 77H102"/>
+          <path class="series" stroke-dasharray="3 4" d="M61 8V86"/>
+          <path d="M10 10V86H103M26 17v8m0-4h47m0-4v8M40 31v8m0-4h52m0-4v8M19 45v8m0-4h40m0-4v8M51 59v8m0-4h45m0-4v8M36 73v8m0-4h40m0-4v8"/>
+          <path stroke-width="7" d="M46 21h0M71 35h0M38 49h0M78 63h0M54 77h0"/>
+        </svg>
+        <div>
+          <h2>Cascade Benchmarks <span aria-hidden="true">↗</span></h2>
+          <p>Compare archived Cascade releases on posterior models, high-dimensional problems, applied models, and 2D distributions. Inspect R-hat and divergences alongside accuracy and cost.</p>
+        </div>
+      </a>
+      <a href="https://papers.numenomics.com">
+        <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
+          <path class="contours" d="M24 16 11 81 63 92M28 12 19 84 74 91"/>
+          <g transform="rotate(5 58 50)">
+            <path d="M31 9H88V87H31Z"/>
+            <path stroke-width="2.5" d="M40 20H76M40 26H61"/>
+            <path class="contours" d="M40 36H79M40 40H79M40 44H70M40 71H79M40 75H72"/>
+            <path d="M40 64H79M40 63C51 63 49 50 55 50S60 63 78 63"/>
+            <path class="series" d="M41 63C57 63 58 54 65 54S71 63 79 63"/>
+          </g>
+        </svg>
+        <div>
+          <h2>Research Papers <span aria-hidden="true">↗</span></h2>
+          <p>Read 16 working papers and accompanying technical notes on sampling, estimation, and certification. Each manuscript builds automatically from Typst into HTML5 and PDF.</p>
+        </div>
+      </a>
+    </section>
+
+    <section class="source" aria-labelledby="repositories">
+      <h2 id="repositories">Open source</h2>
+      <div>
+        <a href="https://github.com/Numenomics/numenomics">
+          <h3>Numenomics / Cascade <span aria-hidden="true">↗</span></h3>
+          <p>A Rust library for budgeted posterior inference. Cascade v0.2–v0.5 uses the model and compute budget to choose an estimation method. Start with <code>SotaPlan</code> in v0.5.</p>
+        </a>
+        <a href="https://github.com/Numenomics/pudding">
+          <h3>Pudding <span aria-hidden="true">↗</span></h3>
+          <p>Trace Cascade’s guarantees to their assumptions and see what still depends on the implementation. Pudding includes 245 audited Lean 4 theorems and checks selected Rust code with Verus, Kani, and Miri.</p>
+        </a>
+        <a href="https://github.com/Numenomics/harlequin">
+          <h3>Harlequin <span aria-hidden="true">↗</span></h3>
+          <p>A catalog of 125 prototypes from autonomous Bayesian inference research, organized by output representation and exactness tier (T0–T5). Each includes a mathematical description and a Python verification harness.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
