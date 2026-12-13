@@ -21,14 +21,28 @@
   <script defer src="/assets/density.js"></script>
 </head>
 <body>
-  <header>
-    <nav aria-label="Numenomics sites">
-      <a href="https://numenomics.com" aria-current="page" class="home"><img src="/assets/mark.svg" width="36" height="32" alt="">Numenomics</a>
-      <a href="https://apin.numenomics.com">apin</a>
-      <a href="https://atlas.numenomics.com">Atlas</a>
-      <a href="https://eval.numenomics.com">Eval</a>
-      <a href="https://papers.numenomics.com">Papers</a>
-      <a href="https://github.com/Numenomics" class="github">GitHub <span aria-hidden="true">↗</span></a>
+  <header class="num-header">
+    <nav class="num-nav" aria-label="Numenomics sites">
+      <a class="num-brand" href="https://numenomics.com/" aria-current="page">
+        <svg class="num-mark" width="32" height="28" viewBox="0 0 40 36" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 28C12 28 8 9 16 9S22 28 38 28"/>
+            <path d="M2 24C10 24 6 4 16 4S22 24 38 24"/>
+            <path d="M2 32C15 32 11 15 16 15S20 32 38 32"/>
+          </g>
+          <circle cx="30" cy="10" r="3.6" fill="var(--num-signal, #ba4021)"/>
+        </svg>
+        <span>Numenomics</span>
+      </a>
+      <div class="num-tabs">
+        <a href="https://apin.numenomics.com/">apin</a>
+        <a href="https://atlas.numenomics.com/">Atlas</a>
+        <a href="https://eval.numenomics.com/">Eval</a>
+        <a href="https://papers.numenomics.com/">Papers</a>
+      </div>
+      <div class="num-util">
+        <a class="num-gh" href="https://github.com/Numenomics">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
     </nav>
   </header>
 
@@ -60,7 +74,7 @@
         </svg>
         <div>
           <h2>apin <span aria-hidden="true">↗</span></h2>
-          <p>Submit a sampler to the open autoresearch arena through the REST API or MCP endpoint. Each run on a real Stan posterior is scored against a fixed wall-clock budget. Independent reruns verify records.</p>
+          <p>Submit a sampler via REST or MCP. We score runs on Stan posteriors under a fixed time budget. Independent reruns verify records.</p>
         </div>
       </a>
       <a href="https://atlas.numenomics.com">
@@ -78,7 +92,7 @@
         </svg>
         <div>
           <h2>Inference Atlas <span aria-hidden="true">↗</span></h2>
-          <p>Watch Cascade v0.2–v0.5 and samplers from our papers and Harlequin move beside NUTS. This 2D teaching tool runs in your browser using Rust compiled to WebAssembly. For benchmarks, use apin.</p>
+          <p>Watch NUTS, Cascade v0.2–v0.5 and samplers from Harlequin and our papers explore two-dimensional posteriors in your browser.</p>
         </div>
       </a>
       <a href="https://eval.numenomics.com">
@@ -90,7 +104,7 @@
         </svg>
         <div>
           <h2>Cascade Benchmarks <span aria-hidden="true">↗</span></h2>
-          <p>Compare archived Cascade releases on posterior models, high-dimensional problems, applied models, and 2D distributions. Inspect R-hat and divergences alongside accuracy and cost.</p>
+          <p>Compare archived Cascade releases across posterior models and test distributions. Check R-hat and divergences alongside accuracy and cost.</p>
         </div>
       </a>
       <a href="https://papers.numenomics.com">
@@ -106,27 +120,9 @@
         </svg>
         <div>
           <h2>Research Papers <span aria-hidden="true">↗</span></h2>
-          <p>Read 16 working papers and accompanying technical notes on sampling, estimation, and certification. Each manuscript builds automatically from Typst into HTML5 and PDF.</p>
+          <p>Read 16 working papers and technical notes on sampling, estimation, and certification. Each is available in HTML and PDF.</p>
         </div>
       </a>
-    </section>
-
-    <section class="source" aria-labelledby="repositories">
-      <h2 id="repositories">Open source</h2>
-      <div>
-        <a href="https://github.com/Numenomics/numenomics">
-          <h3>Numenomics / Cascade <span aria-hidden="true">↗</span></h3>
-          <p>A Rust library for budgeted posterior inference. Cascade v0.2–v0.5 uses the model and compute budget to choose an estimation method. Start with <code>SotaPlan</code> in v0.5.</p>
-        </a>
-        <a href="https://github.com/Numenomics/pudding">
-          <h3>Pudding <span aria-hidden="true">↗</span></h3>
-          <p>Trace Cascade’s guarantees to their assumptions and see what still depends on the implementation. Pudding includes 245 audited Lean 4 theorems and checks selected Rust code with Verus, Kani, and Miri.</p>
-        </a>
-        <a href="https://github.com/Numenomics/harlequin">
-          <h3>Harlequin <span aria-hidden="true">↗</span></h3>
-          <p>A catalog of 125 prototypes from autonomous Bayesian inference research, organized by output representation and exactness tier (T0–T5). Each includes a mathematical description and a Python verification harness.</p>
-        </a>
-      </div>
     </section>
   </main>
 </body>
