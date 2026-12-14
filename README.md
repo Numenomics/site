@@ -22,3 +22,7 @@ Open [the home page](http://localhost:8000/) or [the error page](http://localhos
 ## Deployment
 
 Cloudflare Workers serves `public/` directly on the custom domain `numenomics.com`. [The workflow](.github/workflows/deploy.yml) runs on pushes to `main` and manual dispatch. The deploy step runs only on `main` when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are configured as GitHub Actions secrets. [Wrangler](wrangler.toml) maps missing URLs to `public/404.html` with a 404 status.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
