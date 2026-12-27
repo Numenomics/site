@@ -1,6 +1,6 @@
 ---
 title: MCP Agent Server
-description: Built-in zero-dependency JSON-RPC 2.0 MCP server (numenomics mcp) with progressive 6-eager/7-deferred tool discovery, async sampling jobs, and actionable next hints.
+description: "Built-in zero-dependency JSON-RPC 2.0 MCP server (numenomics mcp) with progressive 6-eager/10-deferred tool discovery, async sampling jobs, num_predict, and actionable next hints."
 ---
 
 `numenomics mcp` (`crates/numenomics-cli/src/mcp.rs`) serves a zero-extra-dependency **JSON-RPC 2.0** Model Context Protocol server over stdio (`protocolVersion: "2024-11-05"`). Every tool accepts inline `.num` source text—no temp files required—shares the exact backend builders used by the CLI `--json` flags, and returns structured responses paired with actionable **`next`** hints.
@@ -18,9 +18,9 @@ description: Built-in zero-dependency JSON-RPC 2.0 MCP server (numenomics mcp) w
 }
 ```
 
-## Progressive Tool Discovery (6 Eager + 7 Deferred)
+## Progressive Tool Discovery (6 Eager + 10 Deferred)
 
-To keep agent context windows lean, `tools/list` exposes a **6-tool eager core** plus `num_tool_search` and `num_tool_call` to discover and invoke **7 deferred tools** on demand. Direct `tools/call` remains supported for all 13 tools.
+To keep agent context windows lean, `tools/list` exposes a **6-tool eager core** plus `num_tool_search` and `num_tool_call` to discover and invoke **10 deferred tools** on demand. Direct `tools/call` remains supported for all 16 tools.
 
 ### Eager Core Tools (`tools/list`)
 
@@ -39,8 +39,11 @@ To keep agent context windows lean, `tools/list` exposes a **6-tool eager core**
 | :--- | :--- |
 | **`num_fmt`** | Canonically format inline `.num` source via `format_source`. |
 | **`num_prior_predictive`** | Deterministic `PriorPredictive` forward simulation over inline `.num` source and data (`seed`). |
-| **`num_sbc`** | Run Simulation-Based Calibration (Talts / Säilynoja / Modrák + Primed-Prior SBC 2408.06504 via optional `primedBounds` map `{ "param": [lo, hi] }`). Returns per-quantity `log_gamma`, coverage, contraction, certificate count, and `passed`. |
-| **`num_audit`** | Replay rewrite certificates via `numenomics-cert` and run differential Bayes-factorization checks against `numenomics-ref`. |
+| **`num_predict`** | Generate out-of-sample draws from a persisted `.numfit` artifact (`fitPath`, `newdata`, `kind`: `"linpred" \| "epred" \| "predict"`, `allowNewLevels`). |
+| **`num_loo`** | Compute PSIS-LOO-CV and WAIC (`elpd_loo`, `p_loo`, Pareto `k` diagnostics) directly from a persisted `.numfit` artifact and data. |
+| **`num_priorsense`** | Compute Kallioinen et al. (2024) power-scaling prior/likelihood sensitivity (`priorsense`) diagnostics via importance weighting. |
+| **`num_sbc`** | Run Simulation-Based Calibration with `mode: "prior" \| "posterior"` (Talts / Säilynoja / Modrák + Primed-Prior SBC 2408.06504 via optional `primedBounds` map `{ "param": [lo, hi] }`, or data-conditioned Posterior SBC). Returns per-quantity `log_gamma`, coverage, contraction, certificate count, and `passed`. |
+| **`num_audit`** | Replay rewrite certificates via `numenomics-cert` and run differential Bayes-factorization checks against `numenomics-ref`. Pass `ndjson: true` to include Tenet-style streaming NDJSON verification receipt output under `ndjson`. |
 | **`num_import_stan`** | Translate Stan or `brms` `.stan` source into canonical `.num` and `ModelGraph` v2 IR without C++ or `stanc`. Tags provenance as `Evidence::Assumed`. |
 | **`num_job_cancel`** | Request best-effort cancellation for a running `num_sample` job by `jobId`. |
 | **`num_capabilities`** | Return supported `.num` capabilities, compiler passes (`0`–`6`), built-in distributions, importers (`stan`, `brms`, `pymc`), tool tiers, and runtime limits in one compact object. |

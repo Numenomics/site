@@ -1,6 +1,6 @@
 ---
 title: Certificates & Lean 4
-description: Untrusted optimizer, 4 Lean 4 verified rewrite theorems, 25-word Tono binary proof certificates, Anneal verification receipts, Couplet assumption ledgers, Mermaid rewrite graphs, and the zero-unsafe PPL v2 invariant.
+description: "Untrusted optimizer, 4 Lean 4 verified rewrite theorems, 2-tier slean/Lean 4 CI cadence, 25-word Tono binary proof certificates, Anneal verification receipts (--ndjson), Couplet assumption ledgers, Mermaid rewrite graphs, and the zero-unsafe PPL v2 invariant."
 ---
 
 Numenomics flips the usual compiler trust boundary: **the optimizer is untrusted and certificate-emitting**. Every exact rewrite carries a `RewriteCertificate` bound by SHA-256 to its payload, checked deterministically by the small verifier in `numenomics-cert`.
@@ -61,6 +61,15 @@ tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
 
 `replay_tono_cert(cert, &spec)` validates the entire certificate in `O(nodes)` time with zero search. Any header mismatch, truncation, trailing word, negative Farkas weight, integer overflow, or unsound premise is deterministically rejected with a `TonoError`.
 
+## Two-Tier Lean 4 CI Cadence (`slean` PR / Lean 4 `main`)
+
+`pudding/.github/workflows/verify-ppl.yml` splits formal verification into two CI tiers to keep pull requests fast without sacrificing authoritative Lean 4 checking:
+
+| Event | Job | Toolchain | Verification |
+| :--- | :--- | :--- | :--- |
+| **`pull_request`** | `slean-pr` | **`vjeux/slean`** (pure-Rust Lean 4, matching `lean/lean-toolchain` with automatic fallback to stock `leanprover/lean4` if unavailable or rate-limited) | Restores `slean-build-ppl-*` cache, runs `lake build NumenomicsPPL`, and enforces 0 `sorry`/`admit`. |
+| **`push` (`main`) / `workflow_dispatch`** | `lean-main` | Authoritative **`leanprover/lean4`** (`lean/lean-toolchain`) | Runs `lake build NumenomicsPPL`, enforces 0 `sorry`/`admit`, and runs `#print axioms` asserting all 4 core soundness theorems depend strictly on `propext`, `Classical.choice`, and `Quot.sound` (zero `sorryAx` or custom axioms). |
+
 ## Independent Verification Layers
 
 1. **Per-compile replay (`numenomics-cert`)**: Verifies SHA-256 certificate digests and structural preconditions across all four theorem families on every compile.
@@ -99,6 +108,14 @@ numenomics audit schools.num --data data.json --receipt --json
 - `proven` records every replayed Pass 3, Pass 4 (`1D` and `BlockDiag(k)`), and Pass 5 rewrite certificate.
 - `assumed` surfaces any rewrite carrying `Evidence::Assumed { by }` rather than silently treating it as proved.
 - `receipt_digest` hashes the canonical encoding of `schema_version`, `model_name`, `model_hash`, `proven`, `assumed`, `all_certificates_verified`, and `max_diff`.
+
+### Streaming Receipts (`--ndjson`)
+
+For Tenet-style streaming consumption in CI logs and agents, pass `--ndjson` to `numenomics audit` (or `ndjson: true` to MCP `num_audit`) to emit newline-delimited JSON with a receipt header line followed by per-entry verification records:
+
+```bash
+numenomics audit schools.num --data data.json --ndjson
+```
 
 ## Couplet Assumption Ledger (`numenomics-ledger/v1`)
 

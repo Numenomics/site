@@ -1,6 +1,6 @@
 ---
 title: CLI Reference
-description: Unified zero-extra-dependency numenomics CLI commands (check, fmt, explain, sample, sbc, audit, bisect, mcp) and --json output.
+description: "Unified zero-extra-dependency numenomics CLI commands (check, fmt, explain, sample, predict, sbc, audit, bisect, mcp), Prior/Posterior SBC, linpred/epred/predict, and --json/--ndjson output."
 ---
 
 The `numenomics` CLI (`crates/numenomics-cli`) provides a single zero-C++ entry point for validating, formatting, explaining, sampling, calibrating, auditing, and serving `.num` models.
@@ -14,9 +14,10 @@ COMMANDS:
     check   <file.num> [--model <name>] [--json]
     fmt     <file.num|dir|->... [--stdin] [--check] [--write] [--json]
     explain <file.num> [--model <name>] [--data <data.json>] [--optimize <0..7>] [--json]
-    sample  <file.num> --data <data.json> [--model <name>] [--chains N] [--warmup N] [--draws N] [--seed S] [--json]
-    sbc     <file.num> --data <data.json> [--model <name>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--json]
-    audit   <file.num> --data <data.json> [--model <name>] [--json]
+    sample  <file.num> --data <data.json> [--model <name>] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--json]
+    predict <fit.numfit> --newdata <new.json> --kind linpred|epred|predict [--json]
+    sbc     <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--json]
+    audit   <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
     bisect  <file.num> --data <data.json> [--model <name>] [--json]
     mcp     Serve JSON-RPC 2.0 MCP tools over stdio
 ```
@@ -71,21 +72,48 @@ numenomics sample schools.num --data schools.json --chains 4 --warmup 500 --draw
 
 Compiles, binds JSON data, runs Cascade sampling, reconstructs eliminated variables back onto their original names, and prints posterior summaries and timings.
 
+### Posterior Predictions (`predict`: `linpred` / `epred` / `predict`)
+
+```sh
+numenomics predict fit.numfit --newdata new.json --kind linpred
+numenomics predict fit.numfit --newdata new.json --kind epred --json
+numenomics predict fit.numfit --newdata new.json --kind predict --json
+```
+
+Computes out-of-sample draws from a saved `.numfit` artifact using the standard three-part predictive trinity (also available as R `posterior_linpred` / `posterior_epred` / `posterior_predict` and Python `fit.posterior_linpred` / `fit.posterior_epred` / `fit.posterior_predict`):
+
+| `--kind` | Quantity | Noise & Link |
+| :--- | :--- | :--- |
+| **`linpred`** | Link-scale linear predictor $\eta$ | Pre-inverse-link linear predictor without observation noise. |
+| **`epred`** | Expected response $\mathbb{E}[y \mid \theta]$ | Response-scale expectation $g^{-1}(\eta)$, noise-free (no observation draw noise). |
+| **`predict`** | Posterior predictive draws $y^{\text{new}} \sim p(y \mid \theta)$ | Response-scale draws including full likelihood observation noise. |
+
 ### Simulation-Based Calibration (`sbc`)
 
 ```sh
-numenomics sbc schools.num --data schools.json --sims 24 --chains 2 --warmup 80 --draws 80 --seed 42
-numenomics sbc schools.num --data schools.json --sims 48 --json
+# Prior SBC (default), optionally restricted with --primed bounds (arXiv:2408.06504)
+numenomics sbc schools.num --data schools.json --mode prior --sims 24 --chains 2 --warmup 80 --draws 80 --seed 42
+numenomics sbc schools.num --data schools.json --mode prior --primed bounds.json --sims 48 --json
+
+# Data-conditioned Posterior SBC (Säilynoja, Bürkner, Vehtari 2025)
+numenomics sbc schools.num --data schools.json --mode posterior --sims 24 --chains 2 --warmup 80 --draws 80 --seed 42 --json
 ```
 
-Runs **Simulation-Based Calibration** combining Talts / Säilynoja / Modrák rank-uniformity tests (`log_gamma`, 50%/90% coverage, contraction, and `joint_log_lik` checks) with **Primed-Prior SBC** (arXiv:2408.06504) support for bounded parameter regions (configurable via `primedBounds` in MCP `num_sbc`). Also verifies Pass 4 rewrite certificates and exits non-zero when calibration fails.
+Runs **Simulation-Based Calibration** combining Talts / Säilynoja / Modrák rank-uniformity tests (`log_gamma`, 50%/90% coverage, contraction, and `joint_log_lik` checks) with two calibration modes:
+
+- **`--mode prior`** (default): draws parameters from the prior, simulates synthetic datasets, and refits to verify prior-to-posterior calibration. Supports optional **`--primed`** bounds for **Primed-Prior SBC** (arXiv:2408.06504) over bounded parameter regions (also configurable via `primedBounds` in MCP `num_sbc`).
+- **`--mode posterior`**: runs data-conditioned **Posterior SBC** (Säilynoja, Bürkner, Vehtari 2025)—conditioning on the real observed data $y_{\text{obs}}$, drawing $\theta^* \sim p(\theta \mid y_{\text{obs}})$, simulating replicated data $y_{\text{rep}}$, and refitting the augmented posterior $p(\theta \mid y_{\text{obs}}, y_{\text{rep}})$.
+
+Also verifies Pass 4 rewrite certificates and exits non-zero when calibration fails.
 
 ### Verify Certificates & Oracle (`audit` and `bisect`)
 
 ```sh
 numenomics audit schools.num --data schools.json --json
+numenomics audit schools.num --data schools.json --ndjson
 numenomics bisect schools.num --data schools.json --json
 ```
 
 - `audit` replays proof certificates in `numenomics-cert` and checks Bayes factorization (`log p_joint ≈ log p_marg + log p_cond`, `AUDIT_TOL = 1e-10`) against `numenomics-ref`.
+- `audit --ndjson` streams **Tenet-style newline-delimited JSON (NDJSON) verification receipts**—one header line followed by per-entry lines—so CI pipelines and agents can consume or archive receipts incrementally.
 - `bisect` sweeps `--optimize 0..=6` automatically to isolate the exact pass responsible for any numerical discrepancy.
