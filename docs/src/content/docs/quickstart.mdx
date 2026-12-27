@@ -5,7 +5,7 @@ description: Define, check, explain, sample, and audit a hierarchical model from
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-The standalone `.num` language, the R interface (`model({})`), and the Python interface (`with model(...)`) all lower to `ModelGraph` v2 in Rust and produce identical `Model` IR content hashes.
+The standalone `.num` language, the R interface (`model({ ... })`), and the Python interface (`with model(...) as m:`) all lower to `ModelGraph` v2 in Rust and produce identical `Model` IR content hashes.
 
 ## 1. Define the model
 
@@ -41,12 +41,16 @@ The standalone `.num` language, the R interface (`model({})`), and the Python in
       school[Obs] <- data(index(School))
       y[Obs] <- data(real())
       mu ~ normal(0, 5)
-      tau: positive() ~ half_normal(5)
-      sigma: positive() ~ exponential(1)
-      alpha[School] ~ normal(mu, tau)
-      observe(y[Obs]) ~ normal(alpha[school[Obs]], sigma)
+      tau:positive() ~ half_normal(5)
+      sigma:positive() ~ exponential(1)
+      plate(g, School, {
+        alpha[g] ~ normal(mu, tau)
+      })
+      plate(i, Obs, {
+        observe(y[i] ~ normal(alpha[school[i]], sigma))
+      })
       emit(school_mean = alpha)
-    })
+    }, name = "schools")
 
     # Export canonical .num source:
     export_num(schools)
@@ -54,15 +58,21 @@ The standalone `.num` language, the R interface (`model({})`), and the Python in
   </TabItem>
   <TabItem label="Python">
     ```python
-    from numenomics import model, rv, observe, emit, Normal, HalfNormal, Exponential, Positive
+    from numenomics import model, Normal, HalfNormal, Exponential, Positive, Real, Index
 
-    with model(School=J, Obs=N) as m:
-        mu = rv("mu", Normal(0, 5))
-        tau = rv("tau", HalfNormal(5), support=Positive)
-        sigma = rv("sigma", Exponential(1), support=Positive)
-        alpha = rv("alpha", Normal(mu, tau), plate=School)
-        observe("y", Normal(alpha[school_idx], sigma), plate=Obs, data=y_obs)
-        emit("school_mean", alpha)
+    with model("schools") as m:
+        School = m.dim_set("School")
+        Obs = m.dim_set("Obs")
+        school = m.data("school", Index(School)[Obs])
+        y = m.data("y", Real[Obs])
+        mu = m.rv("mu", Normal(0, 5))
+        tau = m.rv("tau", HalfNormal(5), support=Positive)
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("g", School) as g:
+            alpha = m.rv("alpha", Normal(mu, tau), index=g)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], Normal(alpha[school[i]], sigma))
+        m.emit("school_mean", alpha)
 
     # Export canonical .num source:
     num_source = m.export_num()
@@ -70,7 +80,19 @@ The standalone `.num` language, the R interface (`model({})`), and the Python in
   </TabItem>
 </Tabs>
 
-## 2. Check, explain, sample, and audit
+## 2. Prepare `schools.json`
+
+Data files are JSON objects with a `"dims"` map for dynamic dimension sizes and flat 1D arrays for every data variable. Index arrays (`index[Dim]`) are zero-based (`0..|Dim|-1`), and 2D or higher-rank tensors (such as `X: real[Obs, P]`) are flattened row-major 1D arrays:
+
+```json
+{
+  "dims": { "School": 8, "Obs": 8 },
+  "school": [0, 1, 2, 3, 4, 5, 6, 7],
+  "y": [28.0, 8.0, -3.0, 7.0, -1.0, 1.0, 18.0, 12.0]
+}
+```
+
+## 3. Check, explain, sample, and audit
 
 Run the `numenomics` CLI without a C++ compiler:
 
@@ -92,7 +114,7 @@ numenomics audit schools.num --data schools.json
 Pass `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for the same JSON schema returned by `numenomics mcp`.
 </Aside>
 
-## 3. Sample from R or Python
+## 4. Sample from R or Python
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -104,15 +126,22 @@ Pass `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for the same
   </TabItem>
   <TabItem label="R">
     ```r
-    fit <- condition(schools, school = school_idx, y = y_obs) |>
-      draw(chains = 4, warmup = 500, draws = 500, seed = 42)
-    # Works with posterior draws and stanfit helpers
+    data <- list(
+      dims = list(School = 8L, Obs = 8L),
+      school = 0:7,
+      y = c(28, 8, -3, 7, -1, 1, 18, 12)
+    )
+    fit <- sample_num(schools, data = data, chains = 4L, warmup = 500L, draws = 500L, seed = 42)
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    fit = m.sample(data={"school": school_idx, "y": y_obs}, chains=4, warmup=500, draws=500, seed=42)
-    # Returns ArviZ-compatible posterior summaries and reconstructed coordinates
+    data = {
+        "dims": {"School": 8, "Obs": 8},
+        "school": [0, 1, 2, 3, 4, 5, 6, 7],
+        "y": [28.0, 8.0, -3.0, 7.0, -1.0, 1.0, 18.0, 12.0],
+    }
+    fit = m.sample(data=data, chains=4, warmup=500, draws=500, seed=42)
     ```
   </TabItem>
 </Tabs>

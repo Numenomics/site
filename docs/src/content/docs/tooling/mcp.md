@@ -1,11 +1,13 @@
 ---
 title: MCP Agent Server
-description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) with 6 eager and 11 deferred tools, async sampling, num_predict, and num_doc.
+description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio with 6 eager and 11 deferred tools, async sampling, num_predict, and num_doc.
 ---
 
 `numenomics mcp` (`crates/numenomics-cli/src/mcp.rs`) serves a JSON-RPC 2.0 Model Context Protocol server over stdio (`protocolVersion: "2024-11-05"`). Every tool accepts inline `.num` source text, uses the same backend as the CLI `--json` commands, and returns structured results with `next` hints.
 
-## Client configuration
+## Framing and client configuration
+
+`numenomics mcp` uses strict **single-line NDJSON** framing over stdio: send one complete JSON-RPC 2.0 object per newline (`\n`). LSP-style `Content-Length` headers are not accepted and return JSON-RPC error `-32700` (parse error).
 
 ```json
 {
@@ -49,7 +51,9 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) with 6 eager and 
 | `num_job_cancel` | Request cancellation of a running `num_sample` job by `jobId`. |
 | `num_capabilities` | Return supported passes (`0`–`6`), distributions, importers (`stan`, `brms`, `pymc`), tool tiers, and runtime limits. |
 
-## Async sampling, idempotency, and `fitPath`
+## `data` payload, async sampling, idempotency, and `fitPath`
+
+Every `data` (or `newdata`) argument uses the same JSON schema as `--data`: include a `"dims"` object for dynamic dimension sizes, use zero-based integers for `index[Dim]` arrays, and flatten 2D or higher-rank tensors in row-major order into 1D arrays.
 
 `num_sample` accepts four execution options:
 

@@ -3,11 +3,11 @@ title: Rosetta Stone
 description: Twelve models written in .num, R, Python, Stan, and PyMC.
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Twelve models written in `.num`, R (`model({})`), Python (`with model(...)`), Stan, and PyMC.
+Twelve models written in `.num`, R (`model({ ... })`), Python (`with model(...) as m:`), Stan, and PyMC.
 
-Sections 1–12 match the current `numenomics-syntax` lexer, parser, lowerer, and Pass 0 checker. Section 13 lists planned v0.2 modifiers.
+Every `.num`, R, and Python snippet in Sections 1–12 matches the shipped `numenomics-syntax` parser, `bindings/numenomics-r`, and `bindings/numenomics-py` APIs. Section 13 shows distribution modifiers (`trunc`, `cens`, `weight`, `mi`).
 
 ## 1. Hierarchical varying intercepts (eight schools)
 
@@ -41,23 +41,35 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
       school[Obs] <- data(index(School))
       y[Obs] <- data(real())
       mu ~ normal(0, 5)
-      tau: positive() ~ half_normal(5)
-      sigma: positive() ~ exponential(1)
-      alpha[School] ~ normal(mu, tau)
-      observe(y[Obs]) ~ normal(alpha[school[Obs]], sigma)
+      tau:positive() ~ half_normal(5)
+      sigma:positive() ~ exponential(1)
+      plate(g, School, {
+        alpha[g] ~ normal(mu, tau)
+      })
+      plate(i, Obs, {
+        observe(y[i] ~ normal(alpha[school[i]], sigma))
+      })
       emit(school_mean = alpha)
-    })
+    }, name = "schools")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    with model(School=J, Obs=N) as m:
-        mu = rv("mu", Normal(0, 5))
-        tau = rv("tau", HalfNormal(5), support=Positive)
-        sigma = rv("sigma", Exponential(1), support=Positive)
-        alpha = rv("alpha", Normal(mu, tau), plate=School)
-        observe("y", Normal(alpha[school_idx], sigma), plate=Obs, data=y_obs)
-        emit("school_mean", alpha)
+    from numenomics import model, Normal, HalfNormal, Exponential, Positive, Real, Index
+
+    with model("schools") as m:
+        School = m.dim_set("School")
+        Obs = m.dim_set("Obs")
+        school = m.data("school", Index(School)[Obs])
+        y = m.data("y", Real[Obs])
+        mu = m.rv("mu", Normal(0, 5))
+        tau = m.rv("tau", HalfNormal(5), support=Positive)
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("g", School) as g:
+            alpha = m.rv("alpha", Normal(mu, tau), index=g)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], Normal(alpha[school[i]], sigma))
+        m.emit("school_mean", alpha)
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -119,22 +131,38 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
   <TabItem label="R">
     ```r
     hs <- model({
-      tau: positive() ~ half_cauchy(1)
-      sigma: positive() ~ exponential(1)
-      lam[P]: positive() ~ half_cauchy(1)
-      beta[P] ~ normal(0, tau * lam[P])
-      observe(y[Obs]) ~ normal(dot(X[Obs], beta), sigma)
-    })
+      Obs <- dim_set()
+      P <- dim_set()
+      X[Obs, P] <- data(real())
+      y[Obs] <- data(real())
+      tau:positive() ~ half_cauchy(1)
+      sigma:positive() ~ exponential(1)
+      plate(j, P, {
+        lam[j]:positive() ~ half_cauchy(1)
+        beta[j] ~ normal(0, tau * lam[j])
+      })
+      plate(i, Obs, {
+        observe(y[i] ~ normal(dot(X[i], beta), sigma))
+      })
+    }, name = "horseshoe")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    with model(Obs=N, P=P) as m:
-        tau = rv("tau", HalfCauchy(1), support=Positive)
-        sigma = rv("sigma", Exponential(1), support=Positive)
-        lam = rv("lam", HalfCauchy(1), plate=P, support=Positive)
-        beta = rv("beta", Normal(0, tau * lam), plate=P)
-        observe("y", Normal(dot(X, beta), sigma), plate=Obs, data=y_obs)
+    from numenomics import model, Normal, HalfCauchy, Exponential, Positive, Real, dot
+
+    with model("horseshoe") as m:
+        Obs = m.dim_set("Obs")
+        P = m.dim_set("P")
+        X = m.data("X", Real[Obs, P])
+        y = m.data("y", Real[Obs])
+        tau = m.rv("tau", HalfCauchy(1), support=Positive)
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("j", P) as j:
+            lam = m.rv("lam", HalfCauchy(1), support=Positive, index=j)
+            beta = m.rv("beta", Normal(0, tau * lam[j]), index=j)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], Normal(dot(X[i], beta), sigma))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -204,22 +232,42 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
       County <- dim_set()
       Obs <- dim_nested(County, county)
       Feature <- dim_set()
+      county[Obs] <- data(index(County))
+      X[Obs, Feature] <- data(real())
+      y[Obs] <- data(int())
       mu_a ~ normal(0, 5)
-      tau_a: positive() ~ half_normal(2)
-      a[County] ~ normal(mu_a, tau_a)
-      beta[Feature] ~ normal(0, 2.5)
-      observe(y[Obs]) ~ poisson_log(a[county[Obs]] + dot(X[Obs], beta))
-    })
+      tau_a:positive() ~ half_normal(2)
+      plate(c, County, {
+        a[c] ~ normal(mu_a, tau_a)
+      })
+      plate(k, Feature, {
+        beta[k] ~ normal(0, 2.5)
+      })
+      plate(i, Obs, {
+        observe(y[i] ~ poisson_log(a[county[i]] + dot(X[i], beta)))
+      })
+    }, name = "radon_poisson")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    with model(County=C, Obs=N, Feature=K) as m:
-        mu_a = rv("mu_a", Normal(0, 5))
-        tau_a = rv("tau_a", HalfNormal(2), support=Positive)
-        a = rv("a", Normal(mu_a, tau_a), plate=County)
-        beta = rv("beta", Normal(0, 2.5), plate=Feature)
-        observe("y", PoissonLog(a[county_idx] + dot(X, beta)), plate=Obs, data=y_obs)
+    from numenomics import model, Normal, HalfNormal, PoissonLog, Positive, Real, Int, Index, dot
+
+    with model("radon_poisson") as m:
+        County = m.dim_set("County")
+        Obs = m.dim_nested("Obs", County, "county")
+        Feature = m.dim_set("Feature")
+        county = m.data("county", Index(County)[Obs])
+        X = m.data("X", Real[Obs, Feature])
+        y = m.data("y", Int[Obs])
+        mu_a = m.rv("mu_a", Normal(0, 5))
+        tau_a = m.rv("tau_a", HalfNormal(2), support=Positive)
+        with m.plate("c", County) as c:
+            a = m.rv("a", Normal(mu_a, tau_a), index=c)
+        with m.plate("k", Feature) as k:
+            beta = m.rv("beta", Normal(0, 2.5), index=k)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], PoissonLog(a[county[i]] + dot(X[i], beta)))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -288,24 +336,44 @@ In `.num`, discrete states are declared with `finite[State]` rather than margina
     hmm <- model({
       Time <- dim_seq()
       State <- dim_set()
-      pi: simplex(State) ~ dirichlet(ones(State))
-      trans[State]: simplex(State) ~ dirichlet(ones(State))
-      mu[State] ~ normal(0, 5)
-      sigma: positive() ~ exponential(1)
-      z[Time]: finite(State) ~ categorical(select(t == 0, pi, trans[z[t - 1]]))
-      observe(y[Time]) ~ normal(mu[z[Time]], sigma)
-    })
+      y[Time] <- data(real())
+      pi:simplex(State) ~ dirichlet(ones(State))
+      plate(s, State, {
+        trans[s]:simplex(State) ~ dirichlet(ones(State))
+        mu[s] ~ normal(0, 5)
+      })
+      sigma:positive() ~ exponential(1)
+      plate(t, Time, {
+        z[t]:finite(State) ~ categorical(select(t == 0, pi, trans[z[t - 1]]))
+        observe(y[t] ~ normal(mu[z[t]], sigma))
+      })
+    }, name = "hmm")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    with model(Time=seq(T), State=K) as m:
-        pi = rv("pi", Dirichlet(ones(State)), support=Simplex(State))
-        trans = rv("trans", Dirichlet(ones(State)), plate=State, support=Simplex(State))
-        mu = rv("mu", Normal(0, 5), plate=State)
-        sigma = rv("sigma", Exponential(1), support=Positive)
-        z = rv("z", Categorical(select(t == 0, pi, trans[z[t - 1]])), plate=Time, support=Finite(State))
-        observe("y", Normal(mu[z], sigma), plate=Time, data=y_obs)
+    from numenomics import (
+        model, Expr, Normal, Exponential, Dirichlet, Categorical,
+        Positive, Real, Simplex, Finite, ones, select,
+    )
+
+    with model("hmm") as m:
+        Time = m.dim_seq("Time")
+        State = m.dim_set("State")
+        y = m.data("y", Real[Time])
+        pi = m.rv("pi", Dirichlet(ones(State)), support=Simplex(State))
+        with m.plate("s", State) as s:
+            trans = m.rv("trans", Dirichlet(ones(State)), support=Simplex(State), index=s)
+            mu = m.rv("mu", Normal(0, 5), index=s)
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("t", Time) as t:
+            z = m.rv(
+                "z",
+                Categorical(select(t.eq(0), pi, trans[Expr("z")[t - 1]])),
+                support=Finite(State),
+                index=t,
+            )
+            m.observe(y[t], Normal(mu[z[t]], sigma))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -365,22 +433,29 @@ Composing `LinOp` terms (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) preserve
     ```r
     gp <- model({
       N <- dim_set()
-      alpha: positive() ~ half_normal(2)
-      ell: positive() ~ inv_gamma(5, 5)
-      sigma: positive() ~ half_normal(1)
+      x[N] <- data(real())
+      y[N] <- data(real())
+      alpha:positive() ~ half_normal(2)
+      ell:positive() ~ inv_gamma(5, 5)
+      sigma:positive() ~ half_normal(1)
       K <- rbf(x, alpha, ell) + diag(sigma * sigma, N)
-      observe(y) ~ mv_normal(zeros(N), K)
-    })
+      observe(y ~ mv_normal(zeros(N), K))
+    }, name = "gp_reg")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    with model(N=N) as m:
-        alpha = rv("alpha", HalfNormal(2), support=Positive)
-        ell = rv("ell", InvGamma(5, 5), support=Positive)
-        sigma = rv("sigma", HalfNormal(1), support=Positive)
-        K = rbf(x, alpha, ell) + diag(sigma * sigma, N)
-        observe("y", MvNormal(zeros(N), K), data=y_obs)
+    from numenomics import model, Dist, HalfNormal, MvNormal, Positive, Real, rbf, diag, zeros
+
+    with model("gp_reg") as m:
+        N = m.dim_set("N")
+        x = m.data("x", Real[N])
+        y = m.data("y", Real[N])
+        alpha = m.rv("alpha", HalfNormal(2), support=Positive)
+        ell = m.rv("ell", Dist("inv_gamma", (5, 5)), support=Positive)
+        sigma = m.rv("sigma", HalfNormal(1), support=Positive)
+        K = m.bind("K", rbf(x, alpha, ell) + diag(sigma * sigma, N))
+        m.observe(y, MvNormal(zeros(N), K))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -443,24 +518,39 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   <TabItem label="R">
     ```r
     bnn <- model({
+      Obs <- dim_set()
+      In <- dim_set()
+      H <- dim_set()
+      X[Obs, In] <- data(real())
+      y[Obs] <- data(real())
       w1[In, H] ~ normal(0, 1)
       b1[H] ~ normal(0, 1)
       w2[H] ~ normal(0, 1)
       b2 ~ normal(0, 1)
-      sigma: positive() ~ exponential(1)
-      observe(y[Obs]) ~ normal(dot(tanh(X[Obs] %*% w1 + b1), w2) + b2, sigma)
-    })
+      sigma:positive() ~ exponential(1)
+      plate(i, Obs, {
+        observe(y[i] ~ normal(dot(tanh(X[i] %*% w1 + b1), w2) + b2, sigma))
+      })
+    }, name = "bnn")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    with model(Obs=N, In=D, H=H) as m:
-        w1 = rv("w1", Normal(0, 1), dims=(In, H))
-        b1 = rv("b1", Normal(0, 1), dims=(H,))
-        w2 = rv("w2", Normal(0, 1), dims=(H,))
-        b2 = rv("b2", Normal(0, 1))
-        sigma = rv("sigma", Exponential(1), support=Positive)
-        observe("y", Normal(dot(tanh(X @ w1 + b1), w2) + b2, sigma), plate=Obs, data=y_obs)
+    from numenomics import model, Normal, Exponential, Positive, Real, dot, tanh
+
+    with model("bnn") as m:
+        Obs = m.dim_set("Obs")
+        In = m.dim_set("In")
+        H = m.dim_set("H")
+        X = m.data("X", Real[Obs, In])
+        y = m.data("y", Real[Obs])
+        w1 = m.rv("w1", Normal(0, 1), support=Real[In, H])
+        b1 = m.rv("b1", Normal(0, 1), support=Real[H])
+        w2 = m.rv("w2", Normal(0, 1), support=Real[H])
+        b2 = m.rv("b2", Normal(0, 1))
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], Normal(dot(tanh(X[i] @ w1 + b1), w2) + b2, sigma))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -532,18 +622,34 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="R">
     ```r
-    varying_intercept <- function(dim, mu) {
-      tau: positive() ~ exponential(1)
-      alpha[dim] ~ normal(mu, tau)
-      alpha
-    }
+    # Define the reusable submodel in .num and pass the source string to sample_num(),
+    # or declare each group block inside model({ ... }):
+    crossed <- model({
+      G1 <- dim_set()
+      G2 <- dim_set()
+      Obs <- dim_set()
+      g1[Obs] <- data(index(G1))
+      g2[Obs] <- data(index(G2))
+      y[Obs] <- data(real())
+      mu ~ student_t(4, 0, 5)
+      sigma:positive() ~ exponential(1)
+      tau_a:positive() ~ exponential(1)
+      tau_b:positive() ~ exponential(1)
+      plate(j, G1, { a[j] ~ normal(mu, tau_a) })
+      plate(k, G2, { b[k] ~ normal(0, tau_b) })
+      plate(i, Obs, { observe(y[i] ~ normal(a[g1[i]] + b[g2[i]], sigma)) })
+    }, name = "crossed")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
+    from numenomics import Exponential, Normal, Positive
+
     def varying_intercept(m, dim, mu, prefix="vi"):
-        tau = rv(f"{prefix}.tau", Exponential(1), support=Positive)
-        return rv(f"{prefix}.alpha", Normal(mu, tau), plate=dim)
+        tau = m.rv(f"{prefix}_tau", Exponential(1), support=Positive)
+        with m.plate(f"{prefix}_g", dim) as g:
+            alpha = m.rv(f"{prefix}_alpha", Normal(mu, tau), index=g)
+        return alpha
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -586,14 +692,35 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="R">
     ```r
-    emit(odds_ratio = exp(beta))
-    emit(intercept_prob = sigmoid(alpha))
+    logistic <- model({
+      Obs <- dim_set()
+      P <- dim_set()
+      X[Obs, P] <- data(real())
+      y[Obs] <- data(int())
+      alpha ~ normal(0, 5)
+      plate(k, P, { beta[k] ~ normal(0, 2.5) })
+      plate(i, Obs, { observe(y[i] ~ bernoulli_logit(alpha + dot(X[i], beta))) })
+      emit(odds_ratio = exp(beta))
+      emit(intercept_prob = sigmoid(alpha))
+    }, name = "logistic")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    emit("odds_ratio", exp(beta))
-    emit("intercept_prob", sigmoid(alpha))
+    from numenomics import model, Normal, BernoulliLogit, Real, Int, dot, exp, sigmoid
+
+    with model("logistic") as m:
+        Obs = m.dim_set("Obs")
+        P = m.dim_set("P")
+        X = m.data("X", Real[Obs, P])
+        y = m.data("y", Int[Obs])
+        alpha = m.rv("alpha", Normal(0, 5))
+        with m.plate("k", P) as k:
+            beta = m.rv("beta", Normal(0, 2.5), index=k)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], BernoulliLogit(alpha + dot(X[i], beta)))
+        m.emit("odds_ratio", exp(beta))
+        m.emit("intercept_prob", sigmoid(alpha))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -636,12 +763,17 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="R">
     ```r
-    x <- scan_all(Time, init = x0, function(prev, t) phi * prev + eps[t])
+    # Pass .num source directly to sample_num() for scan_all recurrences:
+    fit <- sample_num(ar1_num_source, data = list(dims = list(Time = T), y = y_obs))
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    x = scan_all(Time, init=x0, step=lambda prev, t: phi * prev + eps[t])
+    # Pass .num source directly to ppl_sample() for scan_all recurrences:
+    import json
+    from numenomics import ppl_sample
+
+    fit_json = ppl_sample(ar1_num_source, json.dumps({"dims": {"Time": T}, "y": y_obs}), "ar1")
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -682,14 +814,29 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="R">
     ```r
-    c: ordered(Cut) ~ normal(0, 5)
-    eta ~ normal(0, 1)
+    ordinal_base <- model({
+      Obs <- dim_set()
+      Cut <- dim_set()
+      y[Obs] <- data(int())
+      c:ordered(Cut) ~ normal(0, 5)
+      eta ~ normal(0, 1)
+      emit(threshold = c)
+      emit(mean_shift = eta)
+    }, name = "ordinal_base")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    c = rv("c", Normal(0, 5), support=Ordered(Cut))
-    eta = rv("eta", Normal(0, 1))
+    from numenomics import model, Normal, Int, Ordered
+
+    with model("ordinal_base") as m:
+        Obs = m.dim_set("Obs")
+        Cut = m.dim_set("Cut")
+        y = m.data("y", Int[Obs])
+        c = m.rv("c", Normal(0, 5), support=Ordered(Cut))
+        eta = m.rv("eta", Normal(0, 1))
+        m.emit("threshold", c)
+        m.emit("mean_shift", eta)
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -741,20 +888,38 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="R">
     ```r
-    w: simplex(K) ~ dirichlet(ones(K))
-    mu[K] ~ normal(0, 5)
-    sigma: positive() ~ exponential(1)
-    z[Obs]: finite(K) ~ categorical(w)
-    observe(y[Obs]) ~ normal(mu[z[Obs]], sigma)
+    gmm <- model({
+      Obs <- dim_set()
+      K <- dim_set()
+      y[Obs] <- data(real())
+      w:simplex(K) ~ dirichlet(ones(K))
+      plate(k, K, { mu[k] ~ normal(0, 5) })
+      sigma:positive() ~ exponential(1)
+      plate(i, Obs, {
+        z[i]:finite(K) ~ categorical(w)
+        observe(y[i] ~ normal(mu[z[i]], sigma))
+      })
+    }, name = "gmm")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    w = rv("w", Dirichlet(ones(K)), support=Simplex(K))
-    mu = rv("mu", Normal(0, 5), plate=K)
-    sigma = rv("sigma", Exponential(1), support=Positive)
-    z = rv("z", Categorical(w), plate=Obs, support=Finite(K))
-    observe("y", Normal(mu[z], sigma), plate=Obs, data=y_obs)
+    from numenomics import (
+        model, Normal, Exponential, Dirichlet, Categorical,
+        Positive, Real, Simplex, Finite, ones,
+    )
+
+    with model("gmm") as m:
+        Obs = m.dim_set("Obs")
+        K = m.dim_set("K")
+        y = m.data("y", Real[Obs])
+        w = m.rv("w", Dirichlet(ones(K)), support=Simplex(K))
+        with m.plate("k", K) as k:
+            mu = m.rv("mu", Normal(0, 5), index=k)
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("i", Obs) as i:
+            z = m.rv("z", Categorical(w), support=Finite(K), index=i)
+            m.observe(y[i], Normal(mu[z[i]], sigma))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -797,16 +962,30 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="R">
     ```r
-    L: chol_corr(K) ~ lkj_corr_chol(2.0)
-    mu[K] ~ normal(0, 5)
-    observe(y[Group]) ~ mv_normal_chol(mu, L)
+    corr_slopes <- model({
+      Group <- dim_set()
+      K <- dim_set()
+      y[Group, K] <- data(real())
+      L:chol_corr(K) ~ lkj_corr_chol(2.0)
+      mu[K] ~ normal(0, 5)
+      plate(g, Group, {
+        observe(y[g] ~ mv_normal_chol(mu, L))
+      })
+    }, name = "corr_slopes")
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
-    L = rv("L", LKJCorrChol(2.0), support=CholCorr(K))
-    mu = rv("mu", Normal(0, 5), dims=(K,))
-    observe("y", MvNormalChol(mu, L), plate=Group, data=y_obs)
+    from numenomics import model, Normal, MvNormalChol, LkjCorrChol, Real, CholCorr
+
+    with model("corr_slopes") as m:
+        Group = m.dim_set("Group")
+        K = m.dim_set("K")
+        y = m.data("y", Real[Group, K])
+        L = m.rv("L", LkjCorrChol(2.0), support=CholCorr(K))
+        mu = m.rv("mu", Normal(0, 5), support=Real[K])
+        with m.plate("g", Group) as g:
+            m.observe(y[g], MvNormalChol(mu, L))
     ```
   </TabItem>
   <TabItem label="Stan">
@@ -832,20 +1011,20 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
 </Tabs>
 
-## 13. Planned v0.2 syntax
+## 13. Distribution modifiers (`trunc`, `cens`, `weight`, `mi`)
 
-<Aside type="caution" title="Not yet in the v0.1 parser">
-Truncation, censoring, and `mi()` imputation are planned for v0.2 and are not accepted by the current `numenomics-syntax` parser.
-</Aside>
+The `.num` parser accepts four trailing `|` modifiers on `~` and `observe`. Both `trunc` and `cens` take two positional bounds, with `_` for an open bound:
 
 ```num
-// Truncation (planned v0.2)
+// Truncation on [0, 10] (use _ for an open bound, e.g. trunc(0, _))
 observe y[i] ~ normal(mu, sigma) | trunc(0, 10)
 
-// Right / left / interval censoring (planned v0.2)
-observe t[i] ~ exponential(rate) | cens(right = censor_time[i])
+// Right censoring at censor_time[i] (2-arg form: cens(lo, hi))
+observe t[i] ~ exponential(rate) | cens(_, censor_time[i])
 
-// Missing-value imputation (planned v0.2)
-y_obs = mi(y, is_missing)
-observe y_obs[i] ~ normal(mu, sigma)
+// Observation weights
+observe y[i] ~ normal(mu, sigma) | weight(w[i])
+
+// Missing-data indicator
+observe y[i] ~ normal(mu, sigma) | mi(is_missing[i])
 ```
