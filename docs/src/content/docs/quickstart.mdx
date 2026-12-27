@@ -1,15 +1,57 @@
 ---
 title: Quickstart
-description: Define, check, explain, sample, and audit a hierarchical model from .num, R, or Python.
+description: Install Numenomics and fit a hierarchical model from the CLI, Python, R, or Julia.
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-The standalone `.num` language, the R interface (`model({ ... })`), and the Python interface (`with model(...) as m:`) all lower to `ModelGraph` v2 in Rust and produce identical `Model` IR content hashes.
+This guide fits a hierarchical model to 16 observations (two from each of eight schools) to pool information across groups. To try a similar model without installing anything, open the [Playground](/docs/playground/).
 
-## 1. Define the model
+## 1. Install
 
-<Tabs syncKey="surface">
+<Tabs>
+  <TabItem label="CLI">
+    Download a prebuilt archive from [GitHub Releases](https://github.com/Numenomics/numenomics/releases), or build from source with Cargo:
+
+    ```sh
+    cargo install --locked --git https://github.com/Numenomics/numenomics numenomics-cli
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```sh
+    pip install "numenomics[arviz]"
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    install.packages("numenomics",
+      repos = c("https://numenomics.r-universe.dev", "https://cloud.r-project.org"))
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    The Julia package wraps a native shared library. Build it once and set `NUMENOMICS_FFI_LIB`:
+
+    ```sh
+    git clone https://github.com/Numenomics/numenomics
+    cd numenomics
+    cargo build --release --locked -p numenomics-ffi
+    export NUMENOMICS_FFI_LIB="$PWD/target/release/libnumenomics_ffi.so"
+    julia -e 'using Pkg; Pkg.develop(path="bindings/julia")'
+    ```
+
+    Use `.dylib` on macOS and `numenomics_ffi.dll` on Windows.
+  </TabItem>
+</Tabs>
+
+<Aside type="note" title="Building from a checkout">
+If a release package is not yet available on PyPI or R-universe, install directly from a clone of the [repository](https://github.com/Numenomics/numenomics) with a recent Rust toolchain: `pip install ./bindings/numenomics-py` or `R CMD INSTALL bindings/numenomics-r`.
+</Aside>
+
+## 2. Write a model
+
+Each school receives its own effect `alpha[g]` drawn from a shared normal prior `normal(mu, tau)`.
+
+<Tabs>
   <TabItem label=".num">
     Save this as `schools.num`:
 
@@ -24,8 +66,28 @@ The standalone `.num` language, the R interface (`model({ ... })`), and the Pyth
         plate i in Obs {
             observe y[i] ~ normal(alpha[school[i]], sigma)
         }
-        emit school_mean = alpha
     }
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    from numenomics import model, Normal, HalfNormal, Exponential, Positive, Real, Index
+
+    with model("schools") as m:
+        School = m.dim_set("School")
+        Obs = m.dim_set("Obs")
+        school = m.data("school", Index(School)[Obs])
+        y = m.data("y", Real[Obs])
+        mu = m.rv("mu", Normal(0, 5))
+        tau = m.rv("tau", HalfNormal(5), support=Positive)
+        sigma = m.rv("sigma", Exponential(1), support=Positive)
+        with m.plate("g", School) as g:
+            alpha = m.rv("alpha", Normal(mu, tau), index=g)
+        with m.plate("i", Obs) as i:
+            m.observe(y[i], Normal(alpha[school[i]], sigma))
+
+    # Export canonical .num source:
+    num_source = m.export_num()
     ```
   </TabItem>
   <TabItem label="R">
@@ -46,105 +108,150 @@ The standalone `.num` language, the R interface (`model({ ... })`), and the Pyth
       plate(i, Obs, {
         observe(y[i] ~ normal(alpha[school[i]], sigma))
       })
-      emit(school_mean = alpha)
     }, name = "schools")
 
     # Export canonical .num source:
     export_num(schools)
     ```
   </TabItem>
-  <TabItem label="Python">
-    ```python
-    from numenomics import model, Normal, HalfNormal, Exponential, Positive, Real, Index
+  <TabItem label="Julia">
+    Julia accepts `.num` source strings directly:
 
-    with model("schools") as m:
-        School = m.dim_set("School")
-        Obs = m.dim_set("Obs")
-        school = m.data("school", Index(School)[Obs])
-        y = m.data("y", Real[Obs])
-        mu = m.rv("mu", Normal(0, 5))
-        tau = m.rv("tau", HalfNormal(5), support=Positive)
-        sigma = m.rv("sigma", Exponential(1), support=Positive)
-        with m.plate("g", School) as g:
-            alpha = m.rv("alpha", Normal(mu, tau), index=g)
-        with m.plate("i", Obs) as i:
-            m.observe(y[i], Normal(alpha[school[i]], sigma))
-        m.emit("school_mean", alpha)
+    ```julia
+    using Numenomics
 
-    # Export canonical .num source:
-    num_source = m.export_num()
+    schools = read("schools.num", String)
     ```
   </TabItem>
 </Tabs>
 
-## 2. Prepare `schools.json`
+Write the centered parameterization directly. The compiler handles marginalization and non-centering automatically.
 
-Data files are JSON objects with a `"dims"` map for dynamic dimension sizes and JSON arrays for each data variable. Index arrays (`index[Dim]`) are zero-based (`0..|Dim|-1`), and 2D or higher-rank tensors (such as `X: real[Obs, P]`) accept nested ND JSON arrays directly (flattened row-major 1D arrays are also supported):
+## 3. Prepare the data
 
-```json
-{
-  "dims": { "School": 8, "Obs": 8 },
-  "school": [0, 1, 2, 3, 4, 5, 6, 7],
-  "y": [28.0, 8.0, -3.0, 7.0, -1.0, 1.0, 18.0, 12.0]
-}
-```
+Pass dimension sizes under `dims` and one array per data input. All index variables are zero-based.
 
-## 3. Check, explain, sample, and audit
+<Tabs>
+  <TabItem label="CLI">
+    Save this as `schools.json`:
 
-Run the `numenomics` CLI without a C++ compiler:
-
-```sh
-# 1. Parse, lower, run Pass 0 static checks, print SHA-256 IR hash
-numenomics check schools.num
-
-# 2. Inspect Pass 0–6 decisions and sampling dimension collapse
-numenomics explain schools.num --data schools.json
-
-# 3. Compile, bind data, sample posterior draws, and reconstruct alpha[School]
-numenomics sample schools.num --data schools.json --chains 4 --warmup 500 --draws 500 --seed 42
-
-# 4. Replay proof certificates and audit against the reference interpreter
-numenomics audit schools.num --data schools.json
-```
-
-<Aside type="tip" title="JSON output">
-Pass `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for the same JSON schema returned by `numenomics mcp`.
-</Aside>
-
-## 4. Sample from R or Python
-
-<Tabs syncKey="surface">
-  <TabItem label=".num">
-    ```sh
-    numenomics fmt --check schools.num
-    numenomics check schools.num --json
-    numenomics bisect schools.num --data schools.json
-    ```
-  </TabItem>
-  <TabItem label="R">
-    ```r
-    data <- list(
-      dims = list(School = 8L, Obs = 8L),
-      school = 0:7,
-      y = c(28, 8, -3, 7, -1, 1, 18, 12)
-    )
-    fit <- sample_num(schools, data = data, chains = 4L, warmup = 500L, draws = 500L, seed = 42)
+    ```json
+    {
+      "dims": { "School": 8, "Obs": 16 },
+      "school": [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7],
+      "y": [9.1, 7.4, 4.8, 6.2, 1.9, 3.3, 5.6, 4.1, 0.7, 2.2, 1.5, 3.8, 8.2, 6.9, 5.1, 7.7]
+    }
     ```
   </TabItem>
   <TabItem label="Python">
     ```python
     data = {
-        "dims": {"School": 8, "Obs": 8},
-        "school": [0, 1, 2, 3, 4, 5, 6, 7],
-        "y": [28.0, 8.0, -3.0, 7.0, -1.0, 1.0, 18.0, 12.0],
+        "dims": {"School": 8, "Obs": 16},
+        "school": [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7],
+        "y": [9.1, 7.4, 4.8, 6.2, 1.9, 3.3, 5.6, 4.1, 0.7, 2.2, 1.5, 3.8, 8.2, 6.9, 5.1, 7.7],
     }
-    fit = m.sample(data=data, chains=4, warmup=500, draws=500, seed=42)
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    data <- list(
+      dims = list(School = 8L, Obs = 16L),
+      school = rep(0:7, each = 2),
+      y = c(9.1, 7.4, 4.8, 6.2, 1.9, 3.3, 5.6, 4.1, 0.7, 2.2, 1.5, 3.8, 8.2, 6.9, 5.1, 7.7)
+    )
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    data = Dict(
+        "dims" => Dict("School" => 8, "Obs" => 16),
+        "school" => repeat(0:7, inner = 2),
+        "y" => [9.1, 7.4, 4.8, 6.2, 1.9, 3.3, 5.6, 4.1, 0.7, 2.2, 1.5, 3.8, 8.2, 6.9, 5.1, 7.7],
+    )
     ```
   </TabItem>
 </Tabs>
 
-## Further reading
+## 4. Check, explain, and sample
 
-- [Rosetta Stone](/docs/rosetta-stone/) compares twelve models across `.num`, R, Python, Stan, and PyMC.
-- [Dims, Plates & Scan](/docs/language/dims-and-plates/) covers typed dimensions and broadcasting rules.
-- [Pass 0–6 Stack](/docs/compiler/passes/) explains how the compiler eliminates `alpha[School]`.
+`check` catches syntax, shape, and bounds errors without data; `explain` reports which compiler passes fire and how many sampling dimensions remain; `sample` draws from the posterior.
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics check schools.num
+    numenomics explain schools.num --data schools.json
+    numenomics sample schools.num --data schools.json --chains 4 --warmup 500 --draws 500
+    ```
+
+    Pass `--json` to any CLI command for machine-readable output.
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    m.check()
+    print(m.explain(data)["explain"])
+
+    fit = m.sample(data, chains=4, warmup=500, draws=500, seed=42)
+    print(fit.summary())
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    check_num(schools)
+    explain_num(schools, data)
+
+    fit <- sample_num(schools, data, chains = 4, warmup = 500, draws = 500, seed = 42)
+    summary(fit)
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    check_num(schools)
+    println(explain_num(schools, data)["explain"])
+
+    fit = sample_num(schools, data; chains = 4, warmup = 500, draws = 500, seed = 42)
+    summary(fit)
+    ```
+  </TabItem>
+</Tabs>
+
+`explain` reports a reduction from 11 sampling dimensions to 3. The compiler integrates out the eight school effects analytically, samples `(mu, tau, sigma)`, and conditionally reconstructs `alpha` afterward so every school appears in the posterior summary.
+
+In the summary table, verify that `rhat` is below 1.01 and `ess_bulk` is at least 400.
+
+## 5. Audit the compiled model
+
+`audit` replays every rewrite certificate and compares the compiled log density against an independent reference interpreter of the original model:
+
+```sh
+numenomics audit schools.num --data schools.json
+```
+
+Use `m.audit(data)` in Python, or `audit_num(schools, data)` in R and Julia.
+
+## Using Numenomics with coding agents
+
+The CLI includes an MCP server so coding agents can check, explain, and sample models directly. Add it to your agent's MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "numenomics": { "command": "numenomics", "args": ["mcp"] }
+  }
+}
+```
+
+Plain-text documentation endpoints for agents:
+
+- [`/llms.txt`](https://numenomics.com/llms.txt): page index and compact `.num` grammar.
+- [`/llms-full.txt`](https://numenomics.com/llms-full.txt): complete documentation in one file.
+- Append `.md` to any documentation URL for raw Markdown (for example, [`/docs/quickstart.md`](https://numenomics.com/docs/quickstart.md)).
+
+See [MCP Agent Server](/docs/tooling/mcp/) for the full tool list.
+
+## Next steps
+
+- [Gallery](/docs/gallery/): worked examples covering model comparison, diagnostics, and prediction.
+- [Coming from Other PPLs](/docs/coming-from-other-ppls/): twelve models written side by side in `.num`, R, Python, Stan, and PyMC.
+- [Dims, Plates & Scan](/docs/language/dims-and-plates/): how named dimensions and sequence indexing work.
+- [Compiler Pipeline](/docs/compiler/passes/): how Pass 4 eliminates `alpha` analytically.

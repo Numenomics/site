@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import codeThemes from './code-themes.mjs';
+import { sidebar } from './sidebar.mjs';
 
 const numGrammar = JSON.parse(
   readFileSync(new URL('./grammars/num.tmLanguage.json', import.meta.url), 'utf8'),
@@ -15,6 +16,10 @@ export default defineConfig({
   base: '/docs',
   outDir: '../public/docs',
   trailingSlash: 'always',
+  // Fetch a page when a link is hovered or focused, and in browsers with speculation rules,
+  // render it too. The playground waits until it is shown before it loads WebAssembly.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  experimental: { clientPrerender: true },
   markdown: {
     shikiConfig: {
       langs: [numGrammar, stanGrammar],
@@ -52,6 +57,17 @@ export default defineConfig({
         },
       },
       head: [
+        // The two fonts every page needs. Without this they wait for the stylesheet.
+        ...['alegreya-sans-400', 'alegreya-roman'].map((font) => ({
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            href: `/assets/fonts/${font}.woff2`,
+            as: 'font',
+            type: 'font/woff2',
+            crossorigin: true,
+          },
+        })),
         {
           tag: 'link',
           attrs: { rel: 'apple-touch-icon', href: '/assets/brand/apple-touch-icon.png' },
@@ -70,49 +86,7 @@ export default defineConfig({
           },
         },
       ],
-      sidebar: [
-        {
-          label: 'Start Here',
-          items: [
-            { label: 'Overview', slug: 'index' },
-            { label: 'Quickstart', slug: 'quickstart' },
-            { label: 'Rosetta Stone', slug: 'rosetta-stone' },
-            { label: 'Playground', slug: 'playground' },
-          ],
-        },
-        {
-          label: 'Language (.num)',
-          items: [
-            { label: 'Syntax & Modules', slug: 'language/syntax' },
-            { label: 'Dims, Plates & Scan', slug: 'language/dims-and-plates' },
-            { label: 'Supports & Stages', slug: 'language/supports-and-stages' },
-            { label: 'Custom Extensions', slug: 'language/custom-extensions' },
-          ],
-        },
-        {
-          label: 'Compiler & Verification',
-          items: [
-            { label: 'Pass 0–6 Stack', slug: 'compiler/passes' },
-            { label: 'Certificates & Lean 4', slug: 'compiler/certificates' },
-            { label: 'Diagnostics (N00–N30)', slug: 'compiler/diagnostics' },
-          ],
-        },
-        {
-          label: 'Tooling & Agents',
-          items: [
-            { label: 'CLI Reference', slug: 'tooling/cli' },
-            { label: 'LSP Server', slug: 'tooling/lsp' },
-            { label: 'MCP Agent Server', slug: 'tooling/mcp' },
-          ],
-        },
-        {
-          label: 'Agent Feeds',
-          items: [
-            { label: 'llms.txt', link: 'https://numenomics.com/llms.txt' },
-            { label: 'llms-full.txt', link: 'https://numenomics.com/llms-full.txt' },
-          ],
-        },
-      ],
+      sidebar,
     }),
   ],
 });

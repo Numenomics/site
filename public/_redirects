@@ -1,0 +1,5 @@
+/docs/rosetta-stone /docs/coming-from-other-ppls/ 301
+/docs/rosetta-stone/ /docs/coming-from-other-ppls/ 301
+/docs/rosetta-stone.md /docs/coming-from-other-ppls.md 301
+/gallery /docs/gallery/ 301
+/gallery/* /docs/gallery/:splat 301

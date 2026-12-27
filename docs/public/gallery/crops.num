@@ -1,0 +1,16 @@
+model crops[Plot, Harvest](
+    plot: index[Plot][Harvest],
+    dose: real[Harvest],
+    crop: real[Harvest]
+) {
+    mu ~ normal(5, 2)
+    slope ~ normal(0, 1)
+    tau: positive ~ half_normal(1)
+    sigma: positive ~ half_normal(1)
+    plate p in Plot {
+        a[p] ~ normal(mu, tau)
+    }
+    plate i in Harvest {
+        observe crop[i] ~ normal(a[plot[i]] + slope * dose[i], sigma)
+    }
+}

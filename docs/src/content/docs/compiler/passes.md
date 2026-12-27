@@ -1,5 +1,5 @@
 ---
-title: Pass 0–6 Stack
+title: Compiler Pipeline
 description: "Compiler passes over ModelGraph v2: static checks, sufficient statistics, HMM marginalization, LogQuad elimination, non-centering, bijectors, and lowering."
 ---
 

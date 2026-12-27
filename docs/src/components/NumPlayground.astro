@@ -1,1685 +1,482 @@
 ---
-const SCHOOLS_SOURCE = `module demo.schools
+import presets from '../data/playground-presets.json';
+import { prettyJson } from '../playground/playground';
 
-model schools[School, Obs](
-    school: index[School][Obs],
-    y: real[Obs]
-) {
-    mu ~ normal(0, 5)
-    tau: positive ~ half_normal(5)
-    sigma: positive ~ exponential(1)
-    plate g in School {
-        alpha[g] ~ normal(mu, tau)
-    }
-    plate i in Obs {
-        observe y[i] ~ normal(alpha[school[i]], sigma)
-    }
-    emit school_mean = alpha
-}`;
-
-const SCHOOLS_DATA_8 = JSON.stringify(
-  {
-    dims: { School: 8, Obs: 8 },
-    school: [0, 1, 2, 3, 4, 5, 6, 7],
-    y: [28.0, 8.0, -3.0, 7.0, -1.0, 1.0, 18.0, 12.0],
-  },
-  null,
-  2,
-);
-
-const SCHOOLS_DATA_10K = JSON.stringify({ School: 10000, Obs: 50000 }, null, 2);
-
-const SCHOOLS_EXPLAIN = `  10003 → 3 sampling dimensions  (99.97% reduced)
-  [pass 2] sufficient_stats             FIRED   (Obs → School sufficient stats at data load)
-  [pass 4] logquad.eliminate            FIRED   (alpha[School], cert=Proved@..., tono_cert)
-  [pass 5] non_center_chart             SKIPPED (alpha already eliminated by Pass 4)
-  [pass 6] bijectors                    FIRED   (tau: Exp, sigma: Exp)
-  Execution: WASM · f64 · exact conditional reconstruction enabled`;
-
-const SCHOOLS_LOGIT_SOURCE = `module demo.schools_logit
-
-model schools_logit[School, Obs: nested(School, school)](
-    school: index[School][Obs],
-    y: int[Obs]
-) {
-    mu ~ normal(0, 5)
-    tau: positive ~ half_normal(5)
-    plate g in School {
-        alpha[g] ~ normal(mu, tau)
-    }
-    plate i in Obs {
-        observe y[i] ~ bernoulli_logit(alpha[school[i]])
-    }
-    emit school_effect = alpha
-}`;
-
-const SCHOOLS_LOGIT_DATA = JSON.stringify(
-  {
-    dims: { School: 5, Obs: 10 },
-    school: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4],
-    y: [1, 1, 0, 1, 0, 0, 1, 0, 1, 1],
-  },
-  null,
-  2,
-);
-
-const SCHOOLS_LOGIT_EXPLAIN = `  7 → 7 sampling dimensions  (0.00% reduced)
-  [pass 4] logquad.eliminate            SKIPPED (non-conjugate bernoulli_logit likelihood)
-  [pass 5] non_center_chart             FIRED   (alpha → alpha_z = (alpha - mu) / tau, cert=Proved@...)
-  [pass 6] bijectors                    FIRED   (tau: Exp)
-  Execution: WASM · f64 · non-centered reconstruction enabled`;
-
-const HMM_SOURCE = `module demo.hmm
-
-model hmm[seq Time, State](y: real[Time]) {
-    pi: simplex[State] ~ dirichlet(ones(State))
-    plate s in State {
-        trans[s]: simplex[State] ~ dirichlet(ones(State))
-        mu[s] ~ normal(0, 5)
-        sigma[s]: positive ~ half_normal(2)
-    }
-    plate t in Time {
-        z[t]: finite[State] ~ categorical(select(t == 0, pi, trans[z[t - 1]]))
-        observe y[t] ~ normal(mu[z[t]], sigma[z[t]])
-    }
-}`;
-
-const HMM_DATA = JSON.stringify(
-  {
-    dims: { Time: 10, State: 2 },
-    y: [-2.2, -1.9, -2.1, -1.8, 2.0, 2.3, 1.9, 2.1, -2.0, 2.2],
-  },
-  null,
-  2,
-);
-
-const HMM_EXPLAIN = `  20 → 10 sampling dimensions  (50.00% reduced)
-  [pass 3] hmm.forward_marginal         FIRED   (z[Time]: finite[State] eliminated via Pass 3 exact forward algorithm; reconstructed via FFBS, cert=Proved@...)
-  [pass 6] bijectors                    FIRED   (pi: Simplex, trans: Simplex, sigma: Exp)
-  Execution: WASM · f64 · FFBS discrete reconstruction enabled`;
-
-const CUSTOM_DIST_SOURCE = `// Tier 2 extensibility: pure helper \`fn\` + custom \`dist\` family
-module demo.custom_dist
-
-// Pure helper compiled inline into ModelGraph v2 IR
-fn shifted_loc(mu: real, x: real, beta: real) -> real {
-    return mu + beta * x
-}
-
-// Custom bounded distribution on (0, 1) with exact Jacobian
-dist logit_normal(mu: real, sigma: real) |y| {
-    z = logit(y)
-    return -0.5 * ((z - mu) / sigma)^2 - log(sigma) - 0.5 * log(2.0 * 3.141592653589793) - log(y) - log1p(-y)
-}
-
-model custom_dist[Obs](
-    x: real[Obs],
-    y: real[Obs]
-) {
-    // Population-level hyperparameters
-    mu ~ normal(0.0, 2.0)
-    beta ~ normal(0.0, 1.0)
-    sigma: positive ~ exponential(1.0)
-    plate i in Obs {
-        loc = shifted_loc(mu, x[i], beta)
-        observe y[i] ~ logit_normal(loc, sigma)
-    }
-}`;
-
-const CUSTOM_DIST_DATA = JSON.stringify(
-  {
-    dims: { Obs: 6 },
-    x: [-1.5, -0.8, -0.2, 0.3, 0.9, 1.6],
-    y: [0.18, 0.32, 0.46, 0.57, 0.71, 0.84],
-  },
-  null,
-  2,
-);
-
-const CUSTOM_DIST_EXPLAIN = `  3 → 3 sampling dimensions  (0.00% reduced)
-  [pass 6] bijectors                    FIRED   (sigma: Exp)
-  Execution: WASM · f64 · custom fn/dist inlined to ModelGraph v2 Potential`;
-
-const HMM_BAD_SOURCE = `model bad_hmm[seq Time, State](
-    pi: simplex[State],
-    trans: simplex[State][State],
-    mu: real[State],
-    sigma: positive,
-    y: real[Time]
-) {
-    plate t in Time {
-        z[t]: finite[State] ~ categorical(trans[z[t - 1]])
-        observe y[t] ~ normal(mu[z[t]], sigma)
-    }
-}`;
-
-const HMM_BAD_DIAG = `{
-  "ok": false,
-  "stage": "check",
-  "diagnostics": [
-    {
-      "kind": "UnguardedIndex",
-      "code": "N30",
-      "counterexample": { "Time": 0 },
-      "missing_fact": "1 <= Time",
-      "message": "sequence index z[t - 1] may go negative when Time = 0; guard with select(t == 0, ...)"
-    }
-  ]
-}`;
-
-const SCHOOLS_STAN_SOURCE = `data {
-  int<lower=1> School;
-  int<lower=1> Obs;
-  array[Obs] int<lower=1, upper=School> school;
-  vector[Obs] y;
-}
-parameters {
-  real mu;
-  real<lower=0> tau;
-  real<lower=0> sigma;
-  vector[School] alpha;
-}
-model {
-  mu ~ normal(0, 5);
-  tau ~ normal(0, 5);
-  sigma ~ exponential(1);
-  alpha ~ normal(mu, tau);
-  y ~ normal(alpha[school], sigma);
-}
-generated quantities {
-  vector[School] school_mean = alpha;
-}`;
-
-const SCHOOLS_STAN_PREVIEW = `Stan / brms import ready.
-Click "Import Stan → .num" to translate this .stan program into
-canonical ModelGraph v2 .num source without C++ or stanc, then run
-Explain or Sample to verify the SHA-256 hash and Pass 4 collapse.`;
-
-const RADON_SOURCE = `module demo.radon
-
-model varying_slopes[Group, K, Obs](
-    X: real[Obs, K],
-    group: index[Group][Obs],
-    y: real[Obs]
-) {
-    mu: real[K] ~ normal(0, 5)
-    tau: positive[K] ~ half_normal(2)
-    l_omega: chol_corr[K] ~ lkj_corr_chol(2)
-    sigma: positive ~ half_normal(2)
-    l_cov = diag(tau) @ l_omega
-    plate g in Group {
-        beta[g]: real[K] ~ mv_normal_chol(mu, l_cov)
-    }
-    plate i in Obs {
-        observe y[i] ~ normal(dot(X[i], beta[group[i]]), sigma)
-    }
-}`;
-
-const RADON_DATA = JSON.stringify(
-  {
-    dims: { Group: 6, K: 2, Obs: 18 },
-    X: [
-      1.0, -1.2, 1.0, 0.1, 1.0, 1.1,
-      1.0, -0.9, 1.0, 0.2, 1.0, 1.4,
-      1.0, -1.4, 1.0, -0.1, 1.0, 0.9,
-      1.0, -0.7, 1.0, 0.3, 1.0, 1.3,
-      1.0, -1.1, 1.0, 0.0, 1.0, 1.2,
-      1.0, -1.0, 1.0, 0.4, 1.0, 1.5,
-    ],
-    group: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
-    y: [
-      2.95, 1.65, 0.78,
-      1.61, 1.16, 0.45,
-      3.21, 1.66, 0.56,
-      1.14, 0.84, 0.34,
-      3.04, 2.02, 1.19,
-      2.05, 1.31, 0.55,
-    ],
-  },
-  null,
-  2,
-);
-
-const RADON_DATA_10K = JSON.stringify({ Group: 1000, K: 2, Obs: 5000 }, null, 2);
-
-const RADON_EXPLAIN = `  21 → 9 sampling dimensions  (57.1% reduced)
-  [pass 2] sufficient_stats                 FIRED   (Obs → Group k×k sufficient stats at data load)
-  [pass 4] logquad.block_diag_mv_eliminate  FIRED   (beta[Group, K]: Group*K varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@...)
-  [pass 5] non_center_chart                 SKIPPED (beta already eliminated by Pass 4)
-  [pass 6] bijectors                        FIRED   (tau: Exp, l_omega: CorrCholesky, sigma: Exp)
-  Execution: WASM · f64 · k×k BlockDiag Cholesky exact conditional reconstruction enabled`;
-
-const FIXTURES = {
-  schools: {
-    lang: 'num',
-    model: 'schools',
-    module: 'demo.schools',
-    source: SCHOOLS_SOURCE,
-    dataJson: SCHOOLS_DATA_8,
-    explainDataJson: SCHOOLS_DATA_10K,
-    explain: SCHOOLS_EXPLAIN,
-    check:
-      '{\n  "ok": true,\n  "model_name": "schools",\n  "dims": ["School", "Obs"],\n  "params": 4,\n  "factors": 2,\n  "emits": 1,\n  "diagnostics": []\n}',
-  },
-  schools_logit: {
-    lang: 'num',
-    model: 'schools_logit',
-    module: 'demo.schools_logit',
-    source: SCHOOLS_LOGIT_SOURCE,
-    dataJson: SCHOOLS_LOGIT_DATA,
-    explainDataJson: SCHOOLS_LOGIT_DATA,
-    explain: SCHOOLS_LOGIT_EXPLAIN,
-    check:
-      '{\n  "ok": true,\n  "model_name": "schools_logit",\n  "dims": ["School", "Obs"],\n  "params": 3,\n  "factors": 2,\n  "emits": 1,\n  "diagnostics": []\n}',
-  },
-  hmm: {
-    lang: 'num',
-    model: 'hmm',
-    module: 'demo.hmm',
-    source: HMM_SOURCE,
-    dataJson: HMM_DATA,
-    explainDataJson: HMM_DATA,
-    explain: HMM_EXPLAIN,
-    check:
-      '{\n  "ok": true,\n  "model_name": "hmm",\n  "dims": ["Time", "State"],\n  "params": 5,\n  "factors": 6,\n  "emits": 0,\n  "diagnostics": []\n}',
-  },
-  hmm_n30: {
-    lang: 'num',
-    model: 'bad_hmm',
-    module: '',
-    source: HMM_BAD_SOURCE,
-    dataJson: '{}',
-    explainDataJson: '{}',
-    explain: HMM_BAD_DIAG,
-    check: HMM_BAD_DIAG,
-  },
-  custom_dist: {
-    lang: 'num',
-    model: 'custom_dist',
-    module: 'demo.custom_dist',
-    source: CUSTOM_DIST_SOURCE,
-    dataJson: CUSTOM_DIST_DATA,
-    explainDataJson: CUSTOM_DIST_DATA,
-    explain: CUSTOM_DIST_EXPLAIN,
-    check:
-      '{\n  "ok": true,\n  "model_name": "custom_dist",\n  "dims": ["Obs"],\n  "params": 3,\n  "factors": 4,\n  "emits": 0,\n  "diagnostics": []\n}',
-  },
-  schools_stan: {
-    lang: 'stan',
-    model: 'schools',
-    module: 'demo.schools',
-    source: SCHOOLS_STAN_SOURCE,
-    dataJson: SCHOOLS_DATA_8,
-    explainDataJson: SCHOOLS_DATA_10K,
-    explain: SCHOOLS_STAN_PREVIEW,
-    check: SCHOOLS_STAN_PREVIEW,
-  },
-  radon: {
-    lang: 'num',
-    model: 'varying_slopes',
-    module: 'demo.radon',
-    source: RADON_SOURCE,
-    dataJson: RADON_DATA,
-    explainDataJson: RADON_DATA_10K,
-    explain: RADON_EXPLAIN,
-    check:
-      '{\n  "ok": true,\n  "model_name": "varying_slopes",\n  "dims": ["Group", "K", "Obs"],\n  "params": 5,\n  "factors": 6,\n  "emits": 0,\n  "diagnostics": []\n}',
-  },
-};
+const [first] = presets;
 ---
 
 <section
-  class="num-playground not-content"
+  class="num-pg not-content"
   data-num-playground
   data-wasm-entry="/docs/wasm/numenomics_wasm.js"
-  aria-label="Interactive .num playground"
+  aria-label="Playground"
 >
-  <div class="num-pg-toolbar">
-    <div class="num-pg-presets" role="group" aria-label="Model presets">
-      <button type="button" class="num-pg-btn is-active" data-preset="schools" aria-pressed="true">
-        schools.num
-      </button>
-      <button type="button" class="num-pg-btn" data-preset="schools_logit" aria-pressed="false">
-        schools_logit.num
-      </button>
-      <button type="button" class="num-pg-btn" data-preset="hmm" aria-pressed="false">
-        hmm.num
-      </button>
-      <button type="button" class="num-pg-btn" data-preset="hmm_n30" aria-pressed="false">
-        hmm_n30.num
-      </button>
-      <button type="button" class="num-pg-btn" data-preset="custom_dist" aria-pressed="false">
-        custom_dist.num
-      </button>
-      <button type="button" class="num-pg-btn" data-preset="schools_stan" aria-pressed="false">
-        schools.stan
-      </button>
-      <button type="button" class="num-pg-btn" data-preset="radon" aria-pressed="false">
-        radon.num
-      </button>
-    </div>
+  <div class="num-pg-tabs" role="group" aria-label="Examples">
+    {
+      presets.map((p) => (
+        <button type="button" data-preset={p.id} aria-pressed={String(p === first)}>
+          {p.title}
+        </button>
+      ))
+    }
   </div>
+  <p class="num-pg-description" data-pg="description">{first.description}</p>
 
-  <div class="num-pg-actions-bar">
-    <div class="num-pg-actions">
-      <button type="button" class="num-pg-action" data-action="check">Check</button>
-      <button type="button" class="num-pg-action" data-action="format">Format</button>
-      <button type="button" class="num-pg-action" data-action="explain">Explain</button>
-      <button type="button" class="num-pg-action num-pg-primary" data-action="sample">
-        Sample (Browser WASM)
-      </button>
-      <button type="button" class="num-pg-action num-pg-accent" data-action="import_stan">
-        Import Stan → .num
+  <div class="num-pg-bar">
+    <div class="num-pg-group">
+      <button type="button" class="is-primary" data-pg-action="sample" disabled>Sample</button>
+      <button type="button" data-pg-action="explain" disabled>Explain</button>
+      <button type="button" data-pg-action="check" disabled>Check</button>
+      <button type="button" data-pg-action="format" data-pg="format" disabled>Format</button>
+      <button type="button" data-pg-action="import" data-pg="import" disabled hidden>
+        Convert to .num
       </button>
     </div>
-
-    <div class="num-pg-sampler-opts" role="group" aria-label="Sampling settings">
-      <label class="num-pg-opt">
-        <span>chains</span>
-        <input type="number" min="1" max="4" value="2" data-pg-chains />
+    <div class="num-pg-group" role="group" aria-label="Sampling settings">
+      <label>
+        Sampler
+        <select data-pg="sampler" autocomplete="off">
+          <option value="nuts">NUTS</option>
+        </select>
       </label>
-      <label class="num-pg-opt">
-        <span>warmup</span>
-        <input type="number" min="10" max="500" step="10" value="100" data-pg-warmup />
+      <label>
+        Chains
+        <input type="number" min="1" max="4" value="4" autocomplete="off" data-pg="chains" />
       </label>
-      <label class="num-pg-opt">
-        <span>draws</span>
-        <input type="number" min="10" max="500" step="10" value="120" data-pg-draws />
+      <label>
+        Warmup
+        <input
+          type="number"
+          min="10"
+          max="500"
+          step="10"
+          value="500"
+          autocomplete="off"
+          data-pg="warmup"
+        />
       </label>
-    </div>
-
-    <div class="num-pg-status-wrap">
-      <span class="num-badge num-pg-badge-pending" data-pg-badge>
-        Static preview (loading WASM)
-      </span>
+      <label>
+        Draws
+        <input
+          type="number"
+          min="10"
+          max="500"
+          step="10"
+          value="500"
+          autocomplete="off"
+          data-pg="draws"
+        />
+      </label>
     </div>
   </div>
 
   <div class="num-pg-grid">
-    <div class="num-pg-editor-wrap">
-      <div class="num-pg-label-row">
-        <label class="num-pg-label" for="num-pg-editor" data-pg-source-label>
-          Model source (<code>.num</code>)
-        </label>
-        <div class="num-pg-data-chips" role="group" aria-label="Data size">
-          <button type="button" class="num-pg-chip" data-data-mode="sample" aria-pressed="true">8 schools</button>
-          <button type="button" class="num-pg-chip" data-data-mode="scale10k" aria-pressed="false">10k dims</button>
-        </div>
+    <div class="num-pg-pane">
+      <div class="num-pg-pane-head">
+        <label for="num-pg-source" data-pg="source-label">Model (.num)</label>
+        <button type="button" data-pg="reset" hidden>Reset example</button>
       </div>
       <textarea
-        id="num-pg-editor"
-        class="num-pg-editor"
-        data-pg-editor
+        id="num-pg-source"
+        class="num-pg-source"
+        data-pg="source"
         spellcheck="false"
-        rows="17"
-      >{SCHOOLS_SOURCE}</textarea>
-
-      <details class="num-pg-data-panel">
-        <summary class="num-pg-data-summary">
-          Data JSON (used by <code>Explain</code> &amp; <code>Sample</code>)
-        </summary>
-        <textarea
-          class="num-pg-data-editor"
-          data-pg-data
-          aria-label="Model data (JSON)"
-          spellcheck="false"
-          rows="7"
-        >{SCHOOLS_DATA_8}</textarea>
-      </details>
+        autocomplete="off"
+        autocapitalize="off"
+        wrap="off">{first.source}</textarea>
+      <div class="num-pg-pane-head">
+        <label for="num-pg-data">Data (JSON)</label>
+        <button type="button" data-pg="scale" hidden>Explain at scale</button>
+      </div>
+      <textarea
+        id="num-pg-data"
+        class="num-pg-data"
+        data-pg="data"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        wrap="off">{prettyJson(first.data)}</textarea>
     </div>
 
-    <div class="num-pg-output-wrap">
-      <div class="num-pg-label-row">
-        <span class="num-pg-label" data-pg-mode-label>Precomputed explain preview</span>
-        <span class="num-pg-timing" data-pg-timing></span>
+    <div class="num-pg-pane">
+      <div class="num-pg-pane-head">
+        <span>Result</span>
+        <span role="status" data-pg="status">Loading compiler…</span>
       </div>
-
-      <div class="num-pg-structured" data-pg-structured hidden></div>
-      <pre class="num-pg-output" data-pg-output aria-live="polite" tabindex="0"><code>{SCHOOLS_EXPLAIN}</code></pre>
-      <div class="num-pg-pipeline-slot" data-pg-pipeline hidden></div>
+      <div class="num-pg-output-wrap">
+        <div class="num-pg-output" data-pg="output" tabindex="0" role="region" aria-label="Result">
+          <noscript>
+            <p>Enable JavaScript to run the playground, or run models locally with the CLI.</p>
+          </noscript>
+        </div>
+      </div>
     </div>
   </div>
-
-  <p class="num-pg-note">
-    When <code>numenomics-wasm</code> is bundled at <code>/docs/wasm/numenomics_wasm.js</code>,
-    all actions run locally in WebAssembly, including certificate checks in
-    <code>numenomics-cert</code> and NUTS sampling over <code>ReducedPosterior</code>.
-  </p>
-
-  <script
-    type="application/json"
-    data-pg-fixtures
-    set:html={JSON.stringify(FIXTURES)}
-  />
 </section>
 
 <script>
-  type PresetKey =
-    | 'schools'
-    | 'schools_logit'
-    | 'hmm'
-    | 'hmm_n30'
-    | 'custom_dist'
-    | 'schools_stan'
-    | 'radon';
-  type Fixture = {
-    lang: 'num' | 'stan';
-    model: string;
-    module: string;
-    source: string;
-    dataJson: string;
-    explainDataJson: string;
-    explain: string;
-    check: string;
-  };
-
-  type CheckDiag = {
-    kind?: string;
-    code?: string;
-    span?: string;
-    message?: string;
-    missing_fact?: string;
-    counterexample?: Record<string, unknown>;
-  };
-
-  type CheckResult = {
-    ok: boolean;
-    stage?: string;
-    hash?: string | null;
-    model_name?: string | null;
-    params?: number;
-    factors?: number;
-    emits?: number;
-    diagnostics: CheckDiag[];
-  };
-
-  type DecisionJson = {
-    pass: number;
-    rule: string;
-    status: string;
-    reason: string;
-    certificate_digest?: string | null;
-  };
-
-  type ProvenRewriteEntry = {
-    rule: string;
-    theorem: string;
-    cert_digest: string;
-    pre_hash: string;
-    post_hash: string;
-  };
-
-  type UnverifiedEntry = {
-    pass: number;
-    rule: string;
-    reason: string;
-  };
-
-  type VerificationReceipt = {
-    schema_version: string;
-    model_name: string;
-    model_hash: string;
-    proven: ProvenRewriteEntry[];
-    assumed: { key: string; by: string; reason: string }[];
-    unverified: UnverifiedEntry[];
-    all_certificates_verified: boolean;
-    receipt_digest: string;
-  };
-
-  type ExplainResult = {
-    model_name: string;
-    model_hash: string;
-    orig_dim: number;
-    reduced_dim: number;
-    certificates_verified: number;
-    hmm_marginals?: number;
-    eliminations: number;
-    mv_eliminations?: number;
-    non_centerings: number;
-    explain_text: string;
-    mermaid?: string;
-    receipt?: VerificationReceipt;
-    decisions: DecisionJson[];
-  };
-
-  type StanImportResult = {
-    num_source: string;
-    model_hash: string;
-    warnings: string[];
-    evidence: unknown;
-  };
-
-  type ParamSummary = {
-    name: string;
-    mean: number | null;
-    sd: number | null;
-    q05: number | null;
-    q50: number | null;
-    q95: number | null;
-    rhat: number | null;
-    ess_bulk: number;
-  };
-
-  type SampleResult = {
-    model_name: string;
-    model_hash: string;
-    orig_dim: number;
-    reduced_dim: number;
-    total_params: number;
-    certificates_verified: number;
-    hmm_marginals?: number;
-    mv_eliminations?: number;
-    chains: number;
-    warmup: number;
-    draws: number;
-    divergences: number;
-    total_draws: number;
-    summaries: ParamSummary[];
-  };
-
-  type WasmApi = {
-    check_num?: (src: string, model?: string) => string;
-    format_num?: (src: string) => string;
-    explain_num?: (src: string, dataJson: string, model?: string, optimize?: number) => string;
-    import_stan_to_num?: (stanSource: string, moduleName?: string, modelName?: string) => string;
-    sample_num?: (
-      src: string,
-      dataJson: string,
-      model?: string,
-      chains?: number,
-      warmup?: number,
-      draws?: number,
-      seed?: bigint,
-    ) => string;
-  };
-
-  const fmtNum = (val: number | null | undefined, digits = 3): string =>
-    typeof val === 'number' && Number.isFinite(val) ? val.toFixed(digits) : '—';
-
-  const makeEl = <K extends keyof HTMLElementTagNameMap>(
-    tag: K,
-    className?: string,
-    text?: string,
-  ): HTMLElementTagNameMap[K] => {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (text !== undefined) el.textContent = text;
-    return el;
-  };
-
-  const makeSvgEl = <K extends keyof SVGElementTagNameMap>(
-    tag: K,
-    attrs: Record<string, string | number>,
-  ): SVGElementTagNameMap[K] => {
-    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      el.setAttribute(k, String(v));
-    }
-    return el;
-  };
-
-  const buildCollapseBanner = (
-    origDim: number,
-    reducedDim: number,
-    certsVerified: number,
-    hash: string,
-    extra?: { label: string; value: string; tone?: 'ok' | 'warn' }[],
-    passBadges?: { text: string; tone: 'signal' | 'ok' | 'hmm' }[],
-  ): HTMLElement => {
-    const banner = makeEl('div', 'num-pg-banner');
-    const pct =
-      origDim > 0 ? Math.max(0, (100 * (origDim - reducedDim)) / origDim) : 0;
-
-    const head = makeEl('div', 'num-pg-banner-main');
-    head.appendChild(
-      makeEl(
-        'strong',
-        'num-pg-collapse-dims',
-        `${origDim.toLocaleString()} → ${reducedDim.toLocaleString()} dims`,
-      ),
-    );
-    if (reducedDim < origDim) {
-      head.appendChild(
-        makeEl('span', 'num-pg-pill num-pg-pill-signal', `${pct.toFixed(pct >= 99 ? 2 : 1)}% reduced`),
-      );
-    } else if (!passBadges || passBadges.length === 0) {
-      head.appendChild(makeEl('span', 'num-pg-pill num-pg-pill-signal', 'Direct / Pass 6'));
-    }
-    if (passBadges) {
-      for (const b of passBadges) {
-        const cls =
-          b.tone === 'hmm'
-            ? 'num-pg-pill num-pg-pill-hmm'
-            : b.tone === 'ok'
-              ? 'num-pg-pill num-pg-pill-ok'
-              : 'num-pg-pill num-pg-pill-signal';
-        head.appendChild(makeEl('span', cls, b.text));
-      }
-    }
-    banner.appendChild(head);
-
-    const pills = makeEl('div', 'num-pg-banner-meta');
-    pills.appendChild(
-      makeEl(
-        'span',
-        certsVerified > 0 ? 'num-pg-pill num-pg-pill-ok' : 'num-pg-pill',
-        `${certsVerified} cert${certsVerified === 1 ? '' : 's'} verified`,
-      ),
-    );
-    pills.appendChild(makeEl('span', 'num-pg-pill', `sha256:${hash.slice(0, 10)}`));
-    if (extra) {
-      for (const item of extra) {
-        const cls =
-          item.tone === 'warn'
-            ? 'num-pg-pill num-pg-pill-warn'
-            : item.tone === 'ok'
-              ? 'num-pg-pill num-pg-pill-ok'
-              : 'num-pg-pill';
-        pills.appendChild(makeEl('span', cls, `${item.label}: ${item.value}`));
-      }
-    }
-    banner.appendChild(pills);
-    return banner;
-  };
-
-  const buildN30Card = (diag: CheckDiag): HTMLElement => {
-    const card = makeEl('div', 'num-pg-n30-card');
-    const top = makeEl('div', 'num-pg-n30-head');
-    top.appendChild(makeEl('span', 'num-pg-pill num-pg-pill-err', diag.code ?? 'ERROR'));
-    top.appendChild(makeEl('strong', undefined, diag.kind ?? 'StaticError'));
-    card.appendChild(top);
-
-    if (diag.message) {
-      card.appendChild(makeEl('p', 'num-pg-n30-msg', diag.message));
-    }
-
-    const facts = makeEl('div', 'num-pg-n30-facts');
-    if (diag.counterexample) {
-      const cx = makeEl('div', 'num-pg-n30-kv');
-      cx.appendChild(makeEl('span', 'num-pg-n30-k', 'Counterexample'));
-      cx.appendChild(makeEl('code', undefined, JSON.stringify(diag.counterexample)));
-      facts.appendChild(cx);
-    }
-    if (diag.missing_fact) {
-      const mf = makeEl('div', 'num-pg-n30-kv');
-      mf.appendChild(makeEl('span', 'num-pg-n30-k', 'Missing guard fact'));
-      mf.appendChild(makeEl('code', undefined, diag.missing_fact));
-      facts.appendChild(mf);
-    }
-    if (facts.childNodes.length > 0) card.appendChild(facts);
-    return card;
-  };
-
-  const buildIntervalChart = (summaries: ParamSummary[]): HTMLElement | null => {
-    const valid = summaries.filter(
-      (s) =>
-        typeof s.q05 === 'number' &&
-        typeof s.q50 === 'number' &&
-        typeof s.q95 === 'number' &&
-        Number.isFinite(s.q05) &&
-        Number.isFinite(s.q50) &&
-        Number.isFinite(s.q95),
-    );
-    if (valid.length === 0) return null;
-
-    let minX = Math.min(...valid.map((s) => s.q05 as number));
-    let maxX = Math.max(...valid.map((s) => s.q95 as number));
-    if (minX === maxX) {
-      minX -= 1;
-      maxX += 1;
-    }
-    const pad = (maxX - minX) * 0.08;
-    minX -= pad;
-    maxX += pad;
-
-    const width = 340;
-    // 12px monospace is about 7.3 units per character.
-    const labelW = Math.max(60, Math.min(200, 14 + 7.3 * Math.max(...valid.map((s) => s.name.length))));
-    const rightPad = 14;
-    const plotW = width - labelW - rightPad;
-    const rowH = 24;
-    const topPad = 10;
-    const bottomPad = 24;
-    const height = topPad + valid.length * rowH + bottomPad;
-
-    const scaleX = (x: number) => labelW + ((x - minX) / (maxX - minX)) * plotW;
-
-    const svg = makeSvgEl('svg', {
-      viewBox: `0 0 ${width} ${height}`,
-      class: 'num-pg-svg',
-      role: 'img',
-      'aria-label': '90% posterior credible intervals',
-    });
-
-    if (minX < 0 && maxX > 0) {
-      const zx = scaleX(0);
-      svg.appendChild(
-        makeSvgEl('line', {
-          x1: zx,
-          y1: topPad - 2,
-          x2: zx,
-          y2: height - bottomPad,
-          class: 'num-pg-svg-zero',
-        }),
-      );
-    }
-
-    valid.forEach((s, idx) => {
-      const cy = topPad + idx * rowH + rowH / 2;
-      const lbl = makeSvgEl('text', {
-        x: labelW - 8,
-        y: cy + 4,
-        'text-anchor': 'end',
-        class: 'num-pg-svg-label',
-      });
-      lbl.textContent = s.name;
-      svg.appendChild(lbl);
-
-      svg.appendChild(
-        makeSvgEl('line', {
-          x1: scaleX(s.q05 as number),
-          y1: cy,
-          x2: scaleX(s.q95 as number),
-          y2: cy,
-          class: 'num-pg-svg-interval',
-        }),
-      );
-      svg.appendChild(
-        makeSvgEl('circle', {
-          cx: scaleX(s.q50 as number),
-          cy,
-          r: 4,
-          class: 'num-pg-svg-dot',
-        }),
-      );
-    });
-
-    const axisY = height - bottomPad + 2;
-    svg.appendChild(
-      makeSvgEl('line', {
-        x1: labelW,
-        y1: axisY,
-        x2: width - rightPad,
-        y2: axisY,
-        class: 'num-pg-svg-axis',
-      }),
-    );
-
-    const ticks = [minX + pad, (minX + maxX) / 2, maxX - pad];
-    ticks.forEach((t, idx) => {
-      const anchor = idx === 0 ? 'start' : idx === 2 ? 'end' : 'middle';
-      const txt = makeSvgEl('text', {
-        x: scaleX(t),
-        y: height - 5,
-        'text-anchor': anchor,
-        class: 'num-pg-svg-tick',
-      });
-      txt.textContent = t.toFixed(1);
-      svg.appendChild(txt);
-    });
-
-    const wrap = makeEl('div', 'num-pg-chart-wrap');
-    wrap.appendChild(makeEl('div', 'num-pg-subhead', '90% credible intervals (q05 – q50 – q95)'));
-    wrap.appendChild(svg);
-    return wrap;
-  };
-
-  const buildSummaryTable = (res: SampleResult): HTMLElement => {
-    const wrap = makeEl('div', 'num-pg-table-wrap');
-    const note =
-      res.total_params > res.summaries.length
-        ? ` (showing ${res.summaries.length} of ${res.total_params.toLocaleString()} params)`
-        : '';
-    wrap.appendChild(makeEl('div', 'num-pg-subhead', `Posterior summaries${note}`));
-
-    const table = makeEl('table', 'num-pg-table');
-    const thead = makeEl('thead');
-    const hrow = makeEl('tr');
-    for (const col of ['param', 'mean', 'sd', 'q05', 'q50', 'q95', 'R-hat', 'ESS']) {
-      hrow.appendChild(makeEl('th', col === 'param' ? 'is-left' : undefined, col));
-    }
-    thead.appendChild(hrow);
-    table.appendChild(thead);
-
-    const tbody = makeEl('tbody');
-    for (const s of res.summaries) {
-      const tr = makeEl('tr');
-      tr.appendChild(makeEl('td', 'is-left is-mono', s.name));
-      tr.appendChild(makeEl('td', 'is-mono', fmtNum(s.mean, 2)));
-      tr.appendChild(makeEl('td', 'is-mono', fmtNum(s.sd, 2)));
-      tr.appendChild(makeEl('td', 'is-mono', fmtNum(s.q05, 2)));
-      tr.appendChild(makeEl('td', 'is-mono', fmtNum(s.q50, 2)));
-      tr.appendChild(makeEl('td', 'is-mono', fmtNum(s.q95, 2)));
-      const rhatCls =
-        typeof s.rhat === 'number' && s.rhat > 1.05 ? 'is-mono is-warn' : 'is-mono';
-      tr.appendChild(makeEl('td', rhatCls, fmtNum(s.rhat, 3)));
-      tr.appendChild(makeEl('td', 'is-mono', s.ess_bulk.toFixed(0)));
-      tbody.appendChild(tr);
-    }
-    table.appendChild(tbody);
-    wrap.appendChild(table);
-    return wrap;
-  };
-
-  const buildPipelineAndReceipt = (res: ExplainResult): HTMLElement => {
-    const card = makeEl('div', 'num-pg-pipeline-card');
-    card.appendChild(makeEl('div', 'num-pg-subhead', 'Rewrite Pipeline & Receipt'));
-
-    const track = makeEl('div', 'num-pg-pipeline-track');
-    const addStage = (title: string, meta: string, tone?: 'ok' | 'hmm' | 'signal') => {
-      const node = makeEl(
-        'div',
-        tone ? `num-pg-stage num-pg-stage-${tone}` : 'num-pg-stage',
-      );
-      node.appendChild(makeEl('span', 'num-pg-stage-title', title));
-      node.appendChild(makeEl('span', 'num-pg-stage-meta', meta));
-      track.appendChild(node);
-    };
-    const addArrow = () => track.appendChild(makeEl('span', 'num-pg-stage-arrow', '→'));
-
-    addStage(res.model_name, `${res.orig_dim.toLocaleString()} dims`);
-
-    const fired = res.decisions.filter((d) => d.status === 'fired');
-    for (const d of fired) {
-      addArrow();
-      const tone =
-        d.pass === 3 ? 'hmm' : d.pass === 4 ? 'ok' : d.pass === 5 ? 'signal' : undefined;
-      const digest = d.certificate_digest ? `cert:${d.certificate_digest.slice(0, 8)}` : 'pass';
-      addStage(`P${d.pass} ${d.rule}`, digest, tone);
-    }
-
-    addArrow();
-    addStage('ReducedPosterior', `${res.reduced_dim.toLocaleString()} dims`, 'ok');
-    card.appendChild(track);
-
-    if (res.mermaid || res.receipt) {
-      const details = makeEl('details', 'num-pg-receipt-details');
-      details.appendChild(
-        makeEl('summary', 'num-pg-receipt-summary', 'Mermaid source & SHA-256 Receipt'),
-      );
-      const body = makeEl('div', 'num-pg-receipt-body');
-
-      if (res.receipt) {
-        const metaRow = makeEl('div', 'num-pg-banner-meta');
-        metaRow.appendChild(
-          makeEl(
-            'span',
-            res.receipt.all_certificates_verified
-              ? 'num-pg-pill num-pg-pill-ok'
-              : 'num-pg-pill num-pg-pill-err',
-            res.receipt.all_certificates_verified ? 'all certs verified' : 'verification failed',
-          ),
-        );
-        metaRow.appendChild(
-          makeEl('span', 'num-pg-pill', `receipt:${res.receipt.receipt_digest}`),
-        );
-        body.appendChild(metaRow);
-
-        if (res.receipt.proven.length > 0) {
-          const list = makeEl('ul', 'num-pg-proven-list');
-          for (const entry of res.receipt.proven) {
-            const li = makeEl('li');
-            li.appendChild(makeEl('code', undefined, entry.theorem));
-            li.append(` · ${entry.rule} (${entry.cert_digest.slice(0, 8)})`);
-            list.appendChild(li);
-          }
-          body.appendChild(list);
-        }
-      }
-
-      if (res.mermaid) {
-        const pre = makeEl('pre', 'num-pg-mermaid-pre');
-        pre.appendChild(makeEl('code', undefined, res.mermaid));
-        body.appendChild(pre);
-      }
-
-      details.appendChild(body);
-      card.appendChild(details);
-    }
-
-    return card;
-  };
+  import presets from '../data/playground-presets.json';
+  import { mount } from '../playground/playground';
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-num-playground]')) {
-    const editor = root.querySelector<HTMLTextAreaElement>('[data-pg-editor]');
-    const dataEditor = root.querySelector<HTMLTextAreaElement>('[data-pg-data]');
-    const output = root.querySelector<HTMLElement>('[data-pg-output] code');
-    const structured = root.querySelector<HTMLElement>('[data-pg-structured]');
-    const pipelineSlot = root.querySelector<HTMLElement>('[data-pg-pipeline]');
-    const modeLabel = root.querySelector<HTMLElement>('[data-pg-mode-label]');
-    const sourceLabel = root.querySelector<HTMLElement>('[data-pg-source-label]');
-    const badge = root.querySelector<HTMLElement>('[data-pg-badge]');
-    const timingEl = root.querySelector<HTMLElement>('[data-pg-timing]');
-    const chainsInput = root.querySelector<HTMLInputElement>('[data-pg-chains]');
-    const warmupInput = root.querySelector<HTMLInputElement>('[data-pg-warmup]');
-    const drawsInput = root.querySelector<HTMLInputElement>('[data-pg-draws]');
-    const fixtureEl = root.querySelector<HTMLScriptElement>('[data-pg-fixtures]');
-    if (
-      !editor ||
-      !dataEditor ||
-      !output ||
-      !structured ||
-      !pipelineSlot ||
-      !modeLabel ||
-      !sourceLabel ||
-      !badge ||
-      !timingEl ||
-      !chainsInput ||
-      !warmupInput ||
-      !drawsInput ||
-      !fixtureEl
-    ) {
-      continue;
-    }
-
-    const fixtures = JSON.parse(fixtureEl.textContent ?? '{}') as Record<PresetKey, Fixture>;
-    let activePreset: PresetKey = 'schools';
-    let wasmApi: WasmApi | null = null;
-    const wasmEntry = root.dataset.wasmEntry;
-
-    const clearStructured = () => {
-      structured.replaceChildren();
-      structured.hidden = true;
-      pipelineSlot.replaceChildren();
-      pipelineSlot.hidden = true;
-    };
-
-    const setStructured = (...nodes: (HTMLElement | null)[]) => {
-      structured.replaceChildren();
-      let count = 0;
-      for (const n of nodes) {
-        if (n) {
-          structured.appendChild(n);
-          count += 1;
-        }
-      }
-      structured.hidden = count === 0;
-    };
-
-    const updateSourceLabel = (lang: 'num' | 'stan') => {
-      sourceLabel.replaceChildren();
-      sourceLabel.append('Model source (');
-      sourceLabel.appendChild(makeEl('code', undefined, lang === 'stan' ? '.stan' : '.num'));
-      sourceLabel.append(')');
-    };
-
-    const activeModelOpt = (): string | undefined => {
-      const m = fixtures[activePreset].model.trim();
-      return m.length > 0 ? m : undefined;
-    };
-
-    const activeModuleOpt = (): string | undefined => {
-      const m = fixtures[activePreset].module.trim();
-      return m.length > 0 ? m : undefined;
-    };
-
-    // Edited data matches neither button, so both are released.
-    const setDataMode = (mode?: string) => {
-      for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-data-mode]')) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.dataMode === mode));
-      }
-    };
-
-    const setPreset = (key: PresetKey) => {
-      activePreset = key;
-      const fx = fixtures[key];
-      editor.value = fx.source;
-      dataEditor.value = fx.dataJson;
-      setDataMode('sample');
-      updateSourceLabel(fx.lang);
-      clearStructured();
-      output.textContent = fx.explain;
-      timingEl.textContent = '';
-      modeLabel.textContent = wasmApi
-        ? 'WASM ready — click an action'
-        : 'Precomputed explain preview';
-      for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
-        const active = btn.dataset.preset === key;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      }
-    };
-
-    if (wasmEntry) {
-      import(/* @vite-ignore */ wasmEntry)
-        .then(async (mod) => {
-          if (typeof mod.default === 'function') await mod.default();
-          wasmApi = mod as WasmApi;
-          badge.textContent = 'WASM ready (local)';
-          badge.classList.remove('num-pg-badge-pending');
-          badge.classList.add('num-pg-badge-live');
-        })
-        .catch(() => {
-          badge.textContent = 'Static preview (WASM unavailable)';
-          badge.classList.remove('num-pg-badge-pending');
-          badge.classList.add('num-pg-badge-fallback');
-        });
-    }
-
-    const renderCheck = (src: string) => {
-      modeLabel.textContent = wasmApi?.check_num ? 'check_num() — live WASM' : 'Check preview';
-      if (wasmApi?.check_num) {
-        const t0 = performance.now();
-        const raw = wasmApi.check_num(src, activeModelOpt());
-        timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
-        const parsed = JSON.parse(raw) as CheckResult;
-        if (!parsed.ok && parsed.diagnostics.length > 0) {
-          setStructured(...parsed.diagnostics.map((d) => buildN30Card(d)));
-        } else {
-          clearStructured();
-        }
-        output.textContent = JSON.stringify(parsed, null, 2);
-        return;
-      }
-      timingEl.textContent = '';
-      const hasLag = /\[\s*[a-zA-Z_]\w*\s*-\s*1\s*\]/.test(src);
-      const hasSelectGuard = /select\s*\(\s*[a-zA-Z_]\w*\s*==\s*0\s*,/.test(src);
-      if (hasLag && !hasSelectGuard) {
-        const parsed = JSON.parse(fixtures.hmm_n30.check) as CheckResult;
-        setStructured(...parsed.diagnostics.map((d) => buildN30Card(d)));
-        output.textContent = fixtures.hmm_n30.check;
-        return;
-      }
-      clearStructured();
-      output.textContent = fixtures[activePreset].check;
-    };
-
-    const renderFormat = (src: string) => {
-      if (!wasmApi?.format_num) {
-        clearStructured();
-        timingEl.textContent = '';
-        modeLabel.textContent = 'Format preview';
-        output.textContent =
-          'Canonical formatting runs in numenomics-wasm or via `numenomics fmt --write <file.num>`.';
-        return;
-      }
-      const t0 = performance.now();
-      const formatted = wasmApi.format_num(src);
-      timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
-      editor.value = formatted;
-      clearStructured();
-      modeLabel.textContent = 'format_num() — live WASM';
-      output.textContent = 'Canonically formatted via numenomics-wasm (idempotent round-trip).';
-    };
-
-    const renderExplain = (src: string) => {
-      if (!wasmApi?.explain_num) {
-        clearStructured();
-        timingEl.textContent = '';
-        modeLabel.textContent = 'Precomputed explain preview';
-        output.textContent = fixtures[activePreset].explain;
-        return;
-      }
-      const t0 = performance.now();
-      const raw = wasmApi.explain_num(src, dataEditor.value, activeModelOpt(), 6);
-      timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
-      const res = JSON.parse(raw) as ExplainResult;
-      const hmmCount = res.hmm_marginals ?? 0;
-      const mvCount = res.mv_eliminations ?? 0;
-      const passBadges: { text: string; tone: 'signal' | 'ok' | 'hmm' }[] = [];
-      if (hmmCount > 0) {
-        passBadges.push({ text: 'Pass 3 HMM + FFBS', tone: 'hmm' });
-      }
-      if (res.eliminations > 0) {
-        passBadges.push({ text: 'Pass 4 LogQuad', tone: 'ok' });
-      }
-      if (mvCount > 0) {
-        passBadges.push({ text: 'Pass 4 BlockDiag(k)', tone: 'ok' });
-      }
-      if (res.non_centerings > 0) {
-        passBadges.push({ text: 'Pass 5 chart', tone: 'signal' });
-      }
-      const extra: { label: string; value: string; tone?: 'ok' | 'warn' }[] = [];
-      if (hmmCount > 0) {
-        extra.push({ label: 'hmm marginals', value: String(hmmCount), tone: 'ok' });
-      }
-      extra.push({ label: 'eliminations', value: String(res.eliminations) });
-      if (mvCount > 0) {
-        extra.push({ label: 'mv eliminations', value: String(mvCount), tone: 'ok' });
-      }
-      extra.push({ label: 'non-centered', value: String(res.non_centerings) });
-      modeLabel.textContent = 'explain_num() — live WASM';
-      setStructured(
-        buildCollapseBanner(
-          res.orig_dim,
-          res.reduced_dim,
-          res.certificates_verified,
-          res.model_hash,
-          extra,
-          passBadges,
-        ),
-      );
-      output.textContent = res.explain_text;
-      pipelineSlot.replaceChildren(buildPipelineAndReceipt(res));
-      pipelineSlot.hidden = false;
-    };
-
-    const renderSample = (src: string) => {
-      if (!wasmApi?.sample_num) {
-        clearStructured();
-        timingEl.textContent = '';
-        modeLabel.textContent = 'Sample requires WASM';
-        output.textContent =
-          'Live browser NUTS sampling runs once numenomics-wasm is built at /docs/wasm/numenomics_wasm.js.';
-        return;
-      }
-      const chains = Math.max(1, Math.min(4, Number(chainsInput.value) || 2));
-      const warmup = Math.max(10, Math.min(500, Number(warmupInput.value) || 100));
-      const draws = Math.max(10, Math.min(500, Number(drawsInput.value) || 120));
-      const t0 = performance.now();
-      const raw = wasmApi.sample_num(src, dataEditor.value, activeModelOpt(), chains, warmup, draws, 42n);
-      timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
-      const res = JSON.parse(raw) as SampleResult;
-      const hmmCount = res.hmm_marginals ?? 0;
-      const mvCount = res.mv_eliminations ?? 0;
-      const passBadges: { text: string; tone: 'signal' | 'ok' | 'hmm' }[] = [];
-      if (hmmCount > 0) {
-        passBadges.push({ text: 'Pass 3 HMM + FFBS', tone: 'hmm' });
-      }
-      if (mvCount > 0) {
-        passBadges.push({ text: 'Pass 4 BlockDiag(k)', tone: 'ok' });
-      }
-      const extra: { label: string; value: string; tone?: 'ok' | 'warn' }[] = [];
-      if (hmmCount > 0) {
-        extra.push({ label: 'hmm marginals', value: String(hmmCount), tone: 'ok' });
-      }
-      if (mvCount > 0) {
-        extra.push({ label: 'mv eliminations', value: String(mvCount), tone: 'ok' });
-      }
-      extra.push({ label: 'draws', value: String(res.total_draws) });
-      extra.push({
-        label: 'divergences',
-        value: String(res.divergences),
-        tone: res.divergences > 0 ? 'warn' : 'ok',
-      });
-      modeLabel.textContent = `sample_num() — ${res.chains}×${res.draws} live WASM NUTS`;
-      setStructured(
-        buildCollapseBanner(
-          res.orig_dim,
-          res.reduced_dim,
-          res.certificates_verified,
-          res.model_hash,
-          extra,
-          passBadges,
-        ),
-        buildIntervalChart(res.summaries),
-        buildSummaryTable(res),
-      );
-      output.textContent = JSON.stringify(res, null, 2);
-    };
-
-    const renderImportStan = (src: string) => {
-      if (!wasmApi?.import_stan_to_num) {
-        clearStructured();
-        timingEl.textContent = '';
-        modeLabel.textContent = 'Stan import requires WASM';
-        output.textContent =
-          'Direct Stan → .num import runs once numenomics-wasm is built at /docs/wasm/numenomics_wasm.js.';
-        return;
-      }
-      const t0 = performance.now();
-      const raw = wasmApi.import_stan_to_num(src, activeModuleOpt(), activeModelOpt());
-      timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
-      const res = JSON.parse(raw) as StanImportResult;
-      editor.value = res.num_source;
-      updateSourceLabel('num');
-      modeLabel.textContent = 'import_stan_to_num() — live WASM';
-
-      const card = makeEl('div', 'num-pg-banner');
-      const top = makeEl('div', 'num-pg-banner-main');
-      top.appendChild(makeEl('strong', undefined, 'Imported Stan → canonical .num'));
-      top.appendChild(makeEl('span', 'num-pg-pill num-pg-pill-warn', 'Evidence: Assumed (stan-import)'));
-      top.appendChild(makeEl('span', 'num-pg-pill', `sha256:${res.model_hash.slice(0, 10)}`));
-      card.appendChild(top);
-      if (res.warnings.length > 0) {
-        const ul = makeEl('ul', 'num-pg-warn-list');
-        for (const w of res.warnings) {
-          ul.appendChild(makeEl('li', undefined, w));
-        }
-        card.appendChild(ul);
-      }
-      setStructured(card);
-      output.textContent =
-        'Canonical .num source loaded into the editor.\nRun Explain or Sample (Browser WASM) to inspect the SHA-256 hash and Pass 4 collapse.';
-    };
-
-    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.preset as PresetKey | undefined;
-        if (key && fixtures[key]) setPreset(key);
-      });
-    }
-
-    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-data-mode]')) {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.dataMode;
-        if (mode === 'sample') {
-          dataEditor.value = fixtures[activePreset].dataJson;
-        } else if (mode === 'scale10k') {
-          dataEditor.value = fixtures[activePreset].explainDataJson;
-        }
-        setDataMode(mode);
-      });
-    }
-    dataEditor.addEventListener('input', () => setDataMode());
-
-    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-action]')) {
-      btn.addEventListener('click', () => {
-        const action = btn.dataset.action;
-        const src = editor.value;
-        try {
-          if (action === 'check') renderCheck(src);
-          else if (action === 'format') renderFormat(src);
-          else if (action === 'explain') renderExplain(src);
-          else if (action === 'sample') renderSample(src);
-          else if (action === 'import_stan') renderImportStan(src);
-        } catch (err) {
-          clearStructured();
-          timingEl.textContent = '';
-          modeLabel.textContent = `${action} error`;
-          output.textContent = err instanceof Error ? err.message : String(err);
-        }
-      });
-    }
+    mount(root, presets);
   }
 </script>
 
-{/* Global because the script creates most of these elements, and scoped styles would miss them. */}
+{/* Global because the script creates the result panels, and scoped styles would miss them. */}
 <style is:global>
-  .num-playground {
-    margin-block: 1.5rem;
+  .num-pg {
+    margin-top: 1rem;
     border: 1px solid var(--num-edge);
     border-radius: 6px;
-    overflow: hidden;
     background: var(--num-sheet);
     color: var(--num-body);
     font-size: 0.9375rem;
     line-height: 1.5;
+    overflow: hidden;
   }
 
-  .num-playground :focus-visible {
+  .num-pg [hidden] {
+    display: none !important;
+  }
+
+  .num-pg :focus-visible {
     outline: 2px solid var(--num-plum);
     outline-offset: -2px;
   }
 
-  .num-pg-toolbar,
-  .num-pg-actions-bar,
-  .num-pg-label-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding-inline: 1rem;
-    border-bottom: 1px solid var(--num-line);
-    background: var(--num-wash);
+  .num-pg :is(p, ul, ol, h3) {
+    margin: 0;
   }
 
-  .num-pg-actions-bar {
-    padding-block: 0.65rem;
+  .num-pg h3 {
+    margin-bottom: 0.35rem;
+    color: var(--num-ink);
+    font: 500 0.9375rem/1.4 var(--num-sans);
   }
 
-  .num-playground [hidden] {
-    display: none;
+  .num-pg code {
+    font-family: var(--num-mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
   }
 
-  /* Presets are files, so they read as file tabs. */
-  .num-pg-presets {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    gap: 0 1.1rem;
-    min-width: 0;
-  }
-
-  .num-pg-btn {
-    flex: none;
-    min-height: 2.75rem;
-    padding: 0;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    color: var(--num-body);
-    font: 0.8125rem/1 var(--num-mono);
-    cursor: pointer;
-  }
-
-  .num-pg-btn:hover {
-    color: var(--num-plum);
-  }
-
-  .num-pg-btn.is-active {
-    border-bottom-color: var(--num-plum);
-    color: var(--num-plum);
-  }
-
-  .num-pg-actions,
-  .num-pg-sampler-opts,
-  .num-pg-data-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .num-pg-action,
-  .num-pg-chip {
+  .num-pg button,
+  .num-pg select,
+  .num-pg input {
     min-height: 2.25rem;
-    padding: 0.25rem 0.75rem;
     border: 1px solid var(--num-edge);
     border-radius: 4px;
     background: var(--num-sheet);
     color: var(--num-ink);
     font: 500 0.9375rem/1.2 var(--num-sans);
+  }
+
+  .num-pg button {
+    padding: 0.25rem 0.8rem;
     cursor: pointer;
   }
 
-  .num-pg-action:hover,
-  .num-pg-chip:hover,
-  .num-pg-accent {
+  .num-pg button:hover:not(:disabled) {
     border-color: var(--num-plum);
     color: var(--num-plum);
   }
 
-  .num-pg-primary,
-  .num-pg-primary:hover {
+  .num-pg button.is-primary,
+  .num-pg button.is-primary:hover:not(:disabled) {
     border-color: var(--num-plum);
     background: var(--num-plum);
     color: var(--num-on-accent);
   }
 
-  .num-pg-primary:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  .num-pg-primary:focus-visible {
+  .num-pg button.is-primary:focus-visible {
     outline-offset: 2px;
   }
 
-  .num-pg-chip {
-    min-height: 1.75rem;
-    padding: 0.1rem 0.55rem;
-    font-size: 0.875rem;
+  .num-pg :disabled {
+    cursor: default;
+    opacity: 0.55;
   }
 
-  .num-pg-chip[aria-pressed='true'] {
-    border-color: var(--num-plum);
-    background: var(--num-plum-wash);
+  .num-pg select {
+    padding: 0.2rem 0.4rem;
+  }
+
+  .num-pg input {
+    width: 4.25rem;
+    padding: 0.15rem 0.4rem;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.35rem;
+    padding-inline: 1rem;
+    border-bottom: 1px solid var(--num-line);
+    background: var(--num-wash);
+  }
+
+  .num-pg .num-pg-tabs button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--num-body);
+    font-size: 0.9375rem;
+  }
+
+  .num-pg .num-pg-tabs button[aria-pressed='true'] {
+    border-bottom-color: var(--num-plum);
     color: var(--num-plum);
   }
 
-  .num-pg-opt {
+  .num-pg-description {
+    padding: 0.75rem 1rem;
+    max-width: 110ch;
+  }
+
+  .num-pg-bar,
+  .num-pg-group,
+  .num-pg-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .num-pg-bar {
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0 1rem 0.85rem;
+  }
+
+  .num-pg-group label {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    font-size: 0.875rem;
-  }
-
-  .num-pg-opt input {
-    width: 4rem;
-    min-height: 2rem;
-    padding: 0.15rem 0.35rem;
-    border: 1px solid var(--num-edge);
-    border-radius: 4px;
-    background: var(--num-sheet);
-    color: var(--num-ink);
-    font: 0.8125rem/1.2 var(--num-mono);
-  }
-
-  .num-badge.num-pg-badge-live {
-    border-color: var(--num-moss);
-    background: var(--num-moss-wash);
-    color: var(--num-moss);
-  }
-
-  .num-badge.num-pg-badge-pending,
-  .num-badge.num-pg-badge-fallback {
-    border-color: var(--num-edge);
-    background: transparent;
-    color: var(--num-muted);
+    gap: 0.4rem;
+    margin-inline-end: 0.35rem;
   }
 
   .num-pg-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    border-top: 1px solid var(--num-line);
   }
 
-  .num-pg-editor-wrap,
-  .num-pg-output-wrap {
+  .num-pg-pane {
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
 
-  .num-pg-editor-wrap {
-    border-right: 1px solid var(--num-line);
+  .num-pg-pane:first-child {
+    border-inline-end: 1px solid var(--num-line);
   }
 
-  .num-pg-label-row {
-    min-height: 2.75rem;
-    padding-block: 0.4rem;
+  .num-pg-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.5rem;
+    padding: 0.25rem 1rem;
+    border-bottom: 1px solid var(--num-line);
+    background: var(--num-wash);
     font-size: 0.875rem;
   }
 
-  .num-playground code {
-    font-family: var(--num-mono);
-    font-size: 0.9em;
+  .num-pg .num-pg-pane-head button {
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.875rem;
   }
 
-  .num-pg-timing {
-    color: var(--num-moss);
-    font: 0.8125rem/1.4 var(--num-mono);
-  }
-
-  .num-pg-editor,
-  .num-pg-data-editor,
-  .num-pg-output {
+  .num-pg textarea {
+    display: block;
+    width: 100%;
     margin: 0;
     padding: 0.85rem 1rem;
     border: 0;
     background: var(--num-sheet);
     color: var(--num-ink);
-    font: 0.8125rem/1.55 var(--num-mono);
-    overflow: auto;
-  }
-
-  .num-pg-output code {
-    font-size: inherit;
-  }
-
-  .num-pg-editor {
-    flex: 1;
-    min-height: 17.5rem;
+    font: 0.8125rem/1.6 var(--num-mono);
     resize: vertical;
-    white-space: pre;
+    tab-size: 4;
+  }
+
+  .num-pg-source {
+    height: 30rem;
+    min-height: 12rem;
+    border-bottom: 1px solid var(--num-line) !important;
+  }
+
+  .num-pg-data {
+    height: 15rem;
+    min-height: 7rem;
+  }
+
+  /* Out of flow, so a long result scrolls instead of stretching the editors' row. */
+  .num-pg-output-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 29.5rem;
   }
 
   .num-pg-output {
-    flex: 1;
-    min-height: 10rem;
-    max-height: 24rem;
-  }
-
-  .num-pg-data-panel {
-    border-top: 1px solid var(--num-line);
-    background: var(--num-wash);
-  }
-
-  .num-pg-data-summary,
-  .num-pg-receipt-summary {
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    cursor: pointer;
-  }
-
-  .num-pg-data-editor {
-    display: block;
-    width: 100%;
-    border-top: 1px solid var(--num-line);
-    resize: vertical;
-  }
-
-  .num-pg-structured {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 1.25rem;
     padding: 1rem;
-    border-bottom: 1px solid var(--num-line);
+    overflow: auto;
   }
 
-  .num-pg-banner,
-  .num-pg-n30-card {
+  .num-pg-output > * {
+    flex: none;
+  }
+
+  .num-pg[aria-busy] .num-pg-output {
+    opacity: 0.55;
+  }
+
+  .num-pg-stack,
+  .num-pg-card,
+  .num-pg-pipeline {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  .num-pg-card {
     padding: 0.75rem 0.9rem;
-    border: 1px solid var(--num-moss);
+    border: 1px solid var(--num-edge);
     border-radius: 4px;
-    background: var(--num-moss-wash);
     color: var(--num-ink);
+    overflow-wrap: anywhere;
   }
 
-  .num-pg-banner-main,
-  .num-pg-banner-meta,
-  .num-pg-n30-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem 0.5rem;
+  .num-pg-card.is-ok {
+    border-color: var(--num-moss);
+    background: var(--num-moss-wash);
   }
 
-  .num-pg-collapse-dims {
-    margin-inline-end: 0.35rem;
+  .num-pg-card.is-err {
+    border-color: var(--num-clay);
+    background: var(--num-clay-wash);
+  }
+
+  .num-pg-headline {
     font: 550 1.5rem/1.15 var(--num-serif);
     font-variant-numeric: lining-nums;
   }
 
   .num-pg-pill {
-    display: inline-block;
-    max-width: 100%;
     padding: 0.05rem 0.45rem;
     border: 1px solid var(--num-edge);
     border-radius: 4px;
     background: var(--num-sheet);
     color: var(--num-body);
-    font: 0.8125rem/1.45 var(--num-mono);
-    overflow-wrap: anywhere;
+    font-size: 0.875rem;
   }
 
-  .num-pg-pill-hmm {
-    border-color: var(--num-plum);
-    color: var(--num-plum);
-  }
-
-  .num-pg-pill-ok {
+  .num-pg-pill.is-ok {
     border-color: var(--num-moss);
     color: var(--num-moss);
   }
 
-  .num-pg-pill-signal,
-  .num-pg-pill-warn {
+  .num-pg-pill.is-warn {
     border-color: var(--num-copper);
     color: var(--num-copper);
   }
 
-  .num-pg-pill-err {
+  .num-pg-pill.is-err {
     border-color: var(--num-clay);
     color: var(--num-clay);
   }
 
-  .num-pg-n30-card {
-    border-color: var(--num-clay);
-    background: var(--num-clay-wash);
+  .num-pg-pipeline ol {
+    padding: 0;
+    list-style: none;
   }
 
-  .num-pg-n30-msg {
-    margin: 0;
-  }
-
-  .num-pg-n30-facts {
+  .num-pg-pipeline ol > li {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 1.25rem;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--num-line);
   }
 
-  .num-pg-n30-kv {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.4rem;
-    font-size: 0.875rem;
+  .num-pg-pipeline strong {
+    color: var(--num-ink);
+    font-weight: 500;
   }
 
-  .num-pg-n30-k {
-    color: var(--num-body);
-  }
-
-  .num-pg-warn-list,
-  .num-pg-proven-list {
+  .num-pg-code {
     margin: 0;
-    padding-left: 1.2rem;
-    font-size: 0.875rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 4px;
+    background: var(--num-wash);
+    color: var(--num-ink);
+    font: 0.8125rem/1.55 var(--num-mono);
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 
-  .num-pg-subhead {
-    margin-bottom: 0.35rem;
-    color: var(--num-body);
-    font: 500 0.9375rem/1.4 var(--num-sans);
-  }
-
-  .num-pg-chart-wrap,
-  .num-pg-table-wrap {
-    overflow-x: auto;
+  .num-pg-details summary {
+    padding-block: 0.25rem;
+    cursor: pointer;
   }
 
   .num-pg-svg {
     display: block;
     width: 100%;
-    min-width: 19rem;
-    max-width: 32rem;
+    max-width: 40rem;
     height: auto;
   }
 
-  .num-pg-svg-zero {
+  .num-pg-svg line {
     stroke: var(--num-edge);
+  }
+
+  .num-pg-svg .is-zero {
     stroke-dasharray: 3 3;
-    stroke-width: 1;
   }
 
-  .num-pg-svg-axis {
-    stroke: var(--num-edge);
-    stroke-width: 1;
-  }
-
-  .num-pg-svg-interval {
+  .num-pg-svg .is-interval {
     stroke: var(--num-plum);
     stroke-width: 2.5;
     stroke-linecap: round;
   }
 
-  .num-pg-svg-dot {
+  .num-pg-svg circle {
     fill: var(--num-copper);
     stroke: var(--num-sheet);
     stroke-width: 1.5;
   }
 
-  .num-pg-svg-label,
-  .num-pg-svg-tick {
+  .num-pg-svg text {
     fill: var(--num-body);
-    font-family: var(--num-mono);
-    font-size: 12px;
+    font: 12px var(--num-mono);
   }
 
   .num-pg-table {
+    overflow-x: auto;
+  }
+
+  .num-pg-table table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.875rem;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
-  .num-pg-table th,
-  .num-pg-table td {
+  .num-pg-table :is(th, td) {
     padding: 0.3rem 0.5rem;
     border-bottom: 1px solid var(--num-line);
     text-align: right;
@@ -1687,18 +484,14 @@ const FIXTURES = {
   }
 
   .num-pg-table th {
-    color: var(--num-body);
     font-weight: 500;
   }
 
-  .num-pg-table .is-left {
+  .num-pg-table th:first-child {
+    padding-inline-start: 0;
     text-align: left;
-  }
-
-  .num-pg-table .is-mono {
-    color: var(--num-ink);
     font-family: var(--num-mono);
-    font-size: 0.8125rem;
+    font-weight: 400;
   }
 
   .num-pg-table .is-warn {
@@ -1706,101 +499,25 @@ const FIXTURES = {
     color: var(--num-copper);
   }
 
-  .num-pg-pipeline-slot {
-    padding: 1rem;
-    border-top: 1px solid var(--num-line);
-    background: var(--num-wash);
+  @media (min-width: 64rem) {
+    .num-pg-grid {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    }
   }
 
-  .num-pg-pipeline-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .num-pg-pipeline-track {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .num-pg-stage {
-    display: inline-flex;
-    flex-direction: column;
-    max-width: 100%;
-    padding: 0.3rem 0.6rem;
-    border: 1px solid var(--num-edge);
-    border-radius: 4px;
-    background: var(--num-sheet);
-    font: 0.8125rem/1.4 var(--num-mono);
-    overflow-wrap: anywhere;
-  }
-
-  .num-pg-stage-ok {
-    border-color: var(--num-moss);
-  }
-
-  .num-pg-stage-hmm {
-    border-color: var(--num-plum);
-  }
-
-  .num-pg-stage-signal {
-    border-color: var(--num-copper);
-  }
-
-  .num-pg-stage-title {
-    color: var(--num-ink);
-  }
-
-  .num-pg-stage-meta,
-  .num-pg-stage-arrow {
-    color: var(--num-muted);
-  }
-
-  .num-pg-receipt-details {
-    border: 1px solid var(--num-edge);
-    border-radius: 4px;
-    background: var(--num-sheet);
-  }
-
-  .num-pg-receipt-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    padding: 0.75rem 1rem;
-    border-top: 1px solid var(--num-line);
-  }
-
-  .num-pg-mermaid-pre {
-    margin: 0;
-    padding: 0.6rem 0.75rem;
-    border-radius: 4px;
-    background: var(--num-wash);
-    color: var(--num-ink);
-    font: 0.8125rem/1.5 var(--num-mono);
-    overflow: auto;
-  }
-
-  .num-pg-note {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    border-top: 1px solid var(--num-line);
-    background: var(--num-wash);
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
-  }
-
-  @media (max-width: 48rem) {
-    .num-pg-presets {
+  @media (max-width: 63.99rem) {
+    .num-pg-tabs {
       flex-wrap: nowrap;
-      padding-bottom: 0.4rem;
       overflow-x: auto;
     }
 
-    .num-pg-editor-wrap {
-      border-right: 0;
+    .num-pg-pane:first-child {
+      border-inline-end: 0;
       border-bottom: 1px solid var(--num-line);
+    }
+
+    .num-pg-source {
+      height: 22rem;
     }
   }
 </style>

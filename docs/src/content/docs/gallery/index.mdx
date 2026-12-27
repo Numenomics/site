@@ -1,0 +1,27 @@
+---
+title: Gallery
+description: Worked Bayesian modeling examples with downloadable .num models, data, and diagnostics.
+tableOfContents: false
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+
+Worked examples with downloadable `.num` models, JSON data files, compiler reports, and posterior diagnostics.
+
+<div class="num-directory">
+  <LinkCard title="Hidden Regimes" href="/docs/gallery/hidden-regimes/" description="Detect pump strain intervals in hourly vibration data with a two-state HMM." />
+  <LinkCard title="Varying Slopes" href="/docs/gallery/varying-slopes/" description="Estimate county-level basement and floor radon effects with correlated varying slopes." />
+  <LinkCard title="Nested Groups" href="/docs/gallery/nested-groups/" description="Compare district-level and school-level variation in exam pass rates with a three-level logistic model." />
+  <LinkCard title="Noisy and Missing Data" href="/docs/gallery/noisy-and-missing-data/" description="Account for measurement error and missing covariates instead of dropping incomplete rows." />
+  <LinkCard title="Full Workflow" href="/docs/gallery/full-workflow/" description="Check, audit, sample, compare with LOO, test prior sensitivity and SBC, and predict across CLI, Python, R, and Julia." />
+</div>
+
+## Contribute an example
+
+Contributions from any domain are welcome. Open a pull request on [Numenomics/site](https://github.com/Numenomics/site) with:
+
+1. A page under `docs/src/content/docs/gallery/` that states the modeling problem, includes the `.num` model, and reports posterior estimates with uncertainty, plus an entry in `docs/sidebar.mjs`.
+2. Matching `<name>.num` and `<name>.json` files in `docs/public/gallery/`. Submit only data you have permission to redistribute, and note clearly if the data are simulated.
+3. Reproducible diagnostics: `explain` output, R-hat, bulk ESS, divergence count, and random seed.
+
+Run `npm run check:examples` in `docs/` before opening the PR to verify that the code block matches the `.num` file and passes `check`, `explain`, and `audit`.

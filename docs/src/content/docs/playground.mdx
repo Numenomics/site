@@ -1,69 +1,25 @@
 ---
 title: Playground
-description: Run .num checking, formatting, Pass 0–6 explain(), Stan import, and WASM NUTS sampling in the browser.
+description: Write, check, explain, and sample .num models in your browser with WebAssembly.
+tableOfContents: false
 ---
 
+import { LinkCard } from '@astrojs/starlight/components';
 import NumPlayground from '../../components/NumPlayground.astro';
-
-Run `.num` models locally in the browser across seven presets:
-
-| Preset | Pass / feature | Behavior |
-| --- | --- | --- |
-| `schools.num` | Pass 2 + Pass 4 (`LogQuad` / `BlockDiag`) | Centered hierarchical schools with automatic collapse (`10,003 → 3` with 10k dims, `11 → 3` with 8 schools). |
-| `schools_logit.num` | Pass 5 (`non_center_chart`) | Non-conjugate logistic hierarchy triggering automatic non-centering (`alpha → alpha_z`). |
-| `hmm.num` | Pass 3 (`hmm.forward_marginal` + FFBS) | Two-state normal-emission HMM (`T = 10`) with exact forward marginalization (`20 → 10`) and FFBS reconstruction. |
-| `hmm_n30.num` | Pass 0 (`N30` static check) | Unguarded sequence lag returning counterexample `{"Time": 0}`. |
-| `custom_dist.num` | Tier 2 `fn` and `dist` | Pure `fn` helper and custom `dist logit_normal(mu: real, sigma: real) \|y\|` with comments preserved by Format. |
-| `schools.stan` | Stan / `brms` import | Translates `.stan` into canonical `.num` with the same SHA-256 hash and Pass 4 collapse. |
-| `radon.num` | Pass 2 + Pass 4 (`logquad.block_diag_mv_eliminate`) | Varying-slopes regression (`Group × K`) eliminated by `k × k` BlockDiag Cholesky (`21 → 9` on 6 groups). |
 
 <NumPlayground />
 
-## `numenomics-wasm` exports
+<div class="num-directory">
+  <LinkCard title="Inference Atlas" href="https://atlas.numenomics.com/" description="Compare sampling algorithms across benchmark posteriors." />
+  <LinkCard title="Gallery" href="/docs/gallery/" description="Worked examples with downloadable models, data, and diagnostics." />
+</div>
 
-The playground loads `/docs/wasm/numenomics_wasm.js` (built from `numenomics/bindings/numenomics-wasm` with `wasm-bindgen --target web`) and binds five functions:
+## Notes
 
-- `check_num(source: string, model?: string): string`: Parses, lowers, runs Pass 0 checks, and returns JSON with the canonical IR hash and any `N00`–`N30` diagnostics.
-- `format_num(source: string): string`: Formats `.num` source via `numenomics_syntax::format_source`.
-- `explain_num(source: string, dataJson: string, model?: string, optimize?: number): string`: Runs `compile_plan`, checks Pass 3–5 certificates with `numenomics_cert::verify_certificate`, and returns pass decisions, `hmm_marginals`, `eliminations`, `non_centerings`, and `orig_dim → reduced_dim`.
-- `import_stan_to_num(stanSource: string, moduleName?: string, modelName?: string): string`: Translates supported Stan and `brms` models to `.num` without C++ or `stanc`.
-- `sample_num(source: string, dataJson: string, model?: string, chains?: number, warmup?: number, draws?: number, seed?: bigint): string`: Checks Pass 3–5 certificates, runs sequential multinomial NUTS over `ReducedPosterior` (`chains <= 4`, `warmup <= 500`, `draws <= 500`), reconstructs continuous and FFBS discrete draws, and returns rank-normalized split-`R-hat` and bulk ESS.
+Compilation and sampling run locally in WebAssembly; neither your model nor your data leaves your browser.
 
-## Building the WASM bundle
+`Explain` lists which compiler passes fire and the resulting sampling dimension. `Sample` runs up to 4 chains with 500 warmup iterations and 500 draws each; use the [CLI](/docs/tooling/cli/) for larger runs.
 
-```bash
-cargo build --manifest-path numenomics/Cargo.toml \
-  --target wasm32-unknown-unknown --release -p numenomics-wasm
+`NUTS` is the default sampler. Switch to `Cascade` (which schedules its own warmup) or `MAMS` to compare samplers on the same posterior.
 
-wasm-bindgen --target web --out-dir site/docs/public/wasm \
-  numenomics/target/wasm32-unknown-unknown/release/numenomics_wasm.wasm
-```
-
-## No-JavaScript fallback (`schools.num`)
-
-When JavaScript is disabled, the centered hierarchical model and its `explain()` output remain visible:
-
-```num
-module demo.schools
-
-model schools[School, Obs](school: index[School][Obs], y: real[Obs]) {
-    mu ~ normal(0, 5)
-    tau: positive ~ half_normal(5)
-    sigma: positive ~ exponential(1)
-    plate g in School {
-        alpha[g] ~ normal(mu, tau)
-    }
-    plate i in Obs {
-        observe y[i] ~ normal(alpha[school[i]], sigma)
-    }
-    emit school_mean = alpha
-}
-```
-
-```text
-10003 → 3 sampling dimensions  (99.97% reduced)
-[pass 2] sufficient_stats             FIRED   (Obs → School sufficient stats at data load)
-[pass 4] logquad.eliminate            FIRED   (alpha[School], cert=Proved@..., tono_cert)
-[pass 5] non_center_chart             SKIPPED (alpha already eliminated by Pass 4)
-[pass 6] bijectors                    FIRED   (tau: Exp, sigma: Exp)
-```
+Select **Reset example** to restore the original model and data. See [Functions & Distributions](/docs/reference/functions-and-distributions/) for all built-in distributions, functions, and supports.

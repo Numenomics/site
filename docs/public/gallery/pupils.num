@@ -1,0 +1,19 @@
+model pupils[District, School, Pupil](
+    district: index[District][School],
+    school: index[School][Pupil],
+    passed: int[Pupil]
+) {
+    mu ~ normal(0, 1.5)
+    tau_district: positive ~ half_normal(1)
+    tau_school: positive ~ half_normal(1)
+    plate d in District {
+        a[d] ~ normal(mu, tau_district)
+    }
+    plate s in School {
+        b[s] ~ normal(a[district[s]], tau_school)
+    }
+    plate i in Pupil {
+        observe passed[i] ~ bernoulli_logit(b[school[i]])
+    }
+    emit pass_rate = sigmoid(mu)
+}

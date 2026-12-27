@@ -9,7 +9,9 @@
     "build": "astro build && node scripts/generate-llms.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "generate:llms": "node scripts/generate-llms.mjs"
+    "generate:llms": "node scripts/generate-llms.mjs",
+    "generate:reference": "node scripts/generate-reference.mjs",
+    "check:examples": "node scripts/check-examples.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.37.7",
