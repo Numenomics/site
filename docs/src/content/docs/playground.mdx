@@ -1,27 +1,46 @@
 ---
 title: Interactive Playground
-description: Inspect schools.num, hmm.num, and N30 counterexamples with static previews and a ready WASM hook.
+description: Run live .num checking, formatting, Pass 0–6 explain(), Stan import, and browser-WASM NUTS sampling directly in your browser.
 ---
 
 import NumPlayground from '../../components/NumPlayground.astro';
 
-Explore canonical `.num` models directly in your browser. Switch presets between **`schools.num`** (Pass 4 `10,003 → 3` collapse), **`hmm.num`** (guarded `select`), and **`hmm (N30 error)`** (unguarded sequence lag counterexample).
+Explore canonical `.num` models directly in your browser with zero server calls. Switch presets between:
+
+- **`schools.num`** — hierarchical schools with automatic Pass 4 `LogQuad`/`BlockDiag` collapse (`10,003 → 3` with **10k dims** or `11 → 3` with **8 schools**).
+- **`schools_logit.num`** — non-conjugate logistic funnel triggering automatic Pass 5 non-centering (`alpha → alpha_z`).
+- **`hmm_n30.num`** — unguarded sequence lag emitting a live Lyren `N30` counterexample card (`{"Time": 0}`).
+- **`schools.stan`** — Stan/`brms` import via **Import Stan → .num**, yielding the exact same SHA-256 hash and Pass 4 collapse.
 
 <NumPlayground />
 
-## Connecting Live `numenomics-wasm`
+## Live `numenomics-wasm` Exports
 
-The component checks for `/docs/wasm/numenomics_wasm.js` at runtime and automatically upgrades from static preview mode to live Rust-in-WASM execution exporting:
+At runtime the playground dynamically loads `/docs/wasm/numenomics_wasm.js` (generated from `numenomics/bindings/numenomics-wasm` via `wasm-bindgen --target web`) and binds:
 
-- `check_num(source: string): string` — parses, lowers, Pass-0 checks, and returns JSON diagnostics including `N30` counterexamples.
-- `format_num(source: string): string` — runs `numenomics_syntax::format_source`.
-- `explain_num(source: string, dataJson: string): string` — compiles `CompiledPlan` and returns Pass 0–6 decisions.
+- `check_num(source: string, model?: string): string` — parses, lowers, Pass-0 validates, and returns JSON including canonical hash and `N30` counterexamples.
+- `format_num(source: string): string` — canonical idempotent formatting via `numenomics_syntax::format_source`.
+- `explain_num(source: string, dataJson: string, model?: string, optimize?: number): string` — runs `compile_plan`, verifies every emitted certificate via `numenomics_cert::verify_certificate`, and returns decisions + `orig_dim → reduced_dim`.
+- `import_stan_to_num(stanSource: string, moduleName?: string, modelName?: string): string` — translates supported Stan/`brms` models directly to canonical `.num` (zero C++ / zero `stanc`).
+- `sample_num(source: string, dataJson: string, model?: string, chains?: number, warmup?: number, draws?: number, seed?: bigint): string` — runs sequential browser-WASM Multinomial NUTS over `ReducedPosterior` (clamped to `chains <= 4`, `warmup <= 500`, `draws <= 500`), reconstructs full-space draws, and summarizes with rank-normalized split-`R-hat` and bulk ESS.
+
+## Building the WASM Bundle
+
+```bash
+cargo build --manifest-path numenomics/Cargo.toml \
+  --target wasm32-unknown-unknown --release -p numenomics-wasm
+
+wasm-bindgen --target web --out-dir site/docs/public/wasm \
+  numenomics/target/wasm32-unknown-unknown/release/numenomics_wasm.wasm
+```
 
 ## No-JS Fallback (`schools.num`)
 
 Even with JavaScript disabled, the canonical centered hierarchical model and its `explain()` summary stay readable:
 
 ```num
+module demo.schools
+
 model schools[School, Obs](
     school: index[School][Obs],
     y: real[Obs]
@@ -40,9 +59,9 @@ model schools[School, Obs](
 ```
 
 ```text
-10,003 → 3 sampling dimensions  (99.97% reduced)
-[pass 2] sufficient_stats   FIRED   (Obs=50,000 → School=10,000)
-[pass 4] logquad.eliminate  FIRED   (alpha[School], solver=BlockDiag, tono_cert=25 words)
-[pass 5] non_center_chart   SKIPPED (alpha already eliminated)
-[pass 6] bijectors          FIRED   (tau: Exp, sigma: Exp)
+10003 → 3 sampling dimensions  (99.97% reduced)
+[pass 2] sufficient_stats             FIRED   (Obs → School sufficient stats at data load)
+[pass 4] logquad.eliminate            FIRED   (alpha[School], cert=Proved@..., tono_cert)
+[pass 5] non_center_chart             SKIPPED (alpha already eliminated by Pass 4)
+[pass 6] bijectors                    FIRED   (tau: Exp, sigma: Exp)
 ```

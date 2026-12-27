@@ -2,6 +2,7 @@
 node_modules/
 docs/node_modules/
 docs/.astro/
+docs/public/wasm/
 public/docs/
 public/llms.txt
 public/llms-full.txt
