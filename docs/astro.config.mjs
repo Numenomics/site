@@ -70,6 +70,7 @@ export default defineConfig({
             { label: 'Syntax & Modules', slug: 'language/syntax' },
             { label: 'Dims, Plates & Scan', slug: 'language/dims-and-plates' },
             { label: 'Supports & Stages', slug: 'language/supports-and-stages' },
+            { label: 'Custom Extensions', slug: 'language/custom-extensions' },
           ],
         },
         {
