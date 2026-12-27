@@ -1,0 +1,23 @@
+model exposure[Clinic, Person](
+    clinic: index[Clinic][Person],
+    age: real[Person],
+    reading: real[Person],
+    missing: bool[Person],
+    y: real[Person]
+) {
+    mu_a ~ normal(0, 2)
+    tau_a: positive ~ half_normal(1)
+    b_x ~ normal(0, 1)
+    b_age ~ normal(0, 1)
+    sigma: positive ~ half_normal(1)
+    mu_x ~ normal(0, 1)
+    tau_x: positive ~ half_normal(1)
+    plate c in Clinic {
+        a[c] ~ normal(mu_a, tau_a)
+    }
+    plate i in Person {
+        x[i] ~ normal(mu_x, tau_x)
+        observe reading[i] ~ normal(x[i], 0.5) | mi(missing[i])
+        observe y[i] ~ normal(a[clinic[i]] + b_x * x[i] + b_age * age[i], sigma)
+    }
+}

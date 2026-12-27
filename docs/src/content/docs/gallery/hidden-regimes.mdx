@@ -1,0 +1,79 @@
+---
+title: Hidden Regimes
+description: Detect when a pump switches between normal and strained operation using a hidden Markov model.
+---
+
+A sensor records pump vibration once per hour for 120 hours. The pump operates in one of two unobserved states, normal or strained, and we want to infer when it was under strain.
+
+Files: [`regimes.num`](/docs/gallery/regimes.num), [`regimes.json`](/docs/gallery/regimes.json) (simulated data with known ground truth).
+
+## Model
+
+The discrete latent state `z[t]` depends only on `z[t - 1]`, and each state has its own mean vibration level.
+
+```num
+model regimes[seq Time, State](y: real[Time]) {
+    start: simplex[State] ~ dirichlet(ones(State))
+    plate s in State {
+        trans[s]: simplex[State] ~ dirichlet(ones(State))
+    }
+    level: ordered[State] ~ normal(2, 2)
+    sigma: positive ~ half_normal(1)
+    plate t in Time {
+        z[t]: finite[State] ~ categorical(select(t == 0, start, trans[z[t - 1]]))
+        observe y[t] ~ normal(level[z[t]], sigma)
+    }
+}
+```
+
+- `select(t == 0, start, ...)` guards the first step so `z[t - 1]` is never evaluated at `t = 0`. Omitting it triggers compile error `N30`.
+- `ordered[State]` constrains the state means in ascending order to prevent label switching across chains.
+
+## Compiler output
+
+```sh
+numenomics explain regimes.num --data regimes.json
+```
+
+```text
+129 → 6 sampling dimensions  (95.35% reduced)
+[pass 3] hmm.forward_marginal FIRED   (z[Time]: finite[State] eliminated via Pass 3
+         exact forward algorithm; reconstructed via FFBS, cert=Proved@dc1a4d)
+```
+
+Gradient-based samplers cannot sample discrete parameters directly. Instead of hand-coding the forward algorithm as in Stan, you declare `z[t]: finite[State]` and Pass 3 marginalizes it analytically. After sampling, forward-filtering backward-sampling (FFBS) reconstructs the discrete state sequence for all 120 hours.
+
+## Results
+
+```sh
+numenomics sample regimes.num --data regimes.json \
+  --chains 4 --warmup 1000 --draws 1000 --seed 1 --save-fit regimes.numfit
+```
+
+| Parameter | Mean | SD | R-hat | True value |
+| --- | ---: | ---: | ---: | ---: |
+| `level[0]` (normal) | 1.14 | 0.07 | 1.001 | 1.0 |
+| `level[1]` (strained) | 2.90 | 0.12 | 1.001 | 3.0 |
+| `sigma` | 0.60 | 0.04 | 1.000 | 0.6 |
+| stay normal | 0.965 | 0.020 | 1.001 | 0.92 |
+| stay strained | 0.931 | 0.045 | 1.000 | 0.88 |
+
+Sampling finished with zero divergences.
+
+The posterior identifies strained intervals at hours 72–98 and from hour 117 onward. The most probable state matches ground truth in 119 of 120 hours, missing one isolated strained hour at hour 52.
+
+## Model checking
+
+```sh
+numenomics loo regimes.numfit --data regimes.json
+```
+
+```text
+PSIS-LOO: regimes (4000 draws, 120 obs)
+  elpd_loo:    -114.172 (se 8.773)
+  Pareto k:  max=0.486 | good(<=0.5)=120
+```
+
+Leave-one-out validation on a time series is delicate because neighboring observations are correlated. Here `loo` evaluates the marginal predictive density of each hour given the remaining hours, summed analytically over the hidden states. All 120 Pareto k values fall below 0.5, indicating reliable PSIS estimates.
+
+Fitting a three-state model (by setting `"State": 3` in `regimes.json`) lowers `elpd_loo` by 0.8 (SE 0.2), showing no gain from adding a third state.

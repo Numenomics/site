@@ -12,12 +12,12 @@
     } catch {}
   </script>
   <title>Numenomics</title>
-  <meta name="description" content="Open research in Bayesian posterior inference: the .num modeling language, Cascade benchmarks, interactive sampler visualizations, papers, and Lean 4 proofs.">
+  <meta name="description" content="Open research for Bayesian posterior samplers: the .num modeling language, apin, Inference Atlas, evaluation, and research papers.">
   <link rel="canonical" href="https://numenomics.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Numenomics">
   <meta property="og:title" content="Numenomics">
-  <meta property="og:description" content="Open research in Bayesian posterior inference: models, samplers, benchmarks, papers, and proofs.">
+  <meta property="og:description" content="Open research for Bayesian posterior samplers: the .num language, apin, Inference Atlas, evaluation, and papers.">
   <meta property="og:url" content="https://numenomics.com/">
   <meta property="og:image" content="https://numenomics.com/assets/brand/og.png">
   <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="Numenomics, with a watercolor of a snail pulling a plow under the Big Dipper">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Numenomics">
-  <meta name="twitter:description" content="Open research in Bayesian posterior inference: models, samplers, benchmarks, papers, and proofs.">
+  <meta name="twitter:description" content="Open research for Bayesian posterior samplers: the .num language, apin, Inference Atlas, evaluation, and papers.">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
@@ -34,10 +34,9 @@
   <link rel="stylesheet" href="/assets/chrome.css">
   <link rel="stylesheet" href="/assets/site.css">
   <script defer src="/assets/theme.js"></script>
-  <script defer src="/assets/density.js"></script>
-  <noscript><style>.figure { display: none; } .sites { margin-top: 2rem; }</style></noscript>
+  <script defer src="/assets/gallery.js"></script>
 </head>
-<body>
+<body class="home">
   <header class="num-header">
     <div class="num-nav">
       <a class="num-brand" href="/" aria-current="page">
@@ -64,33 +63,95 @@
   </header>
 
   <main>
-    <section class="intro" aria-labelledby="name">
-      <div>
+    <div class="hero">
+      <section class="intro" aria-labelledby="name">
+        <img class="painting" src="/assets/brand/logo-480.webp" srcset="/assets/brand/logo-480.webp 480w, /assets/brand/logo-720.webp 720w" sizes="(width &gt;= 104rem) 23rem, (width &gt;= 88rem) 20rem, 17.5rem" width="480" height="480" fetchpriority="high" alt="A snail pulling a plow under the Big Dipper, painted in watercolor">
         <h1 id="name">Numenomics</h1>
-        <p class="intro-text">We study how much a Bayesian posterior sampler can learn in a fixed time. Every model, benchmark, compiler pass, and proof is published so others can check the results.</p>
-      </div>
-      <img class="painting" src="/assets/brand/logo-480.webp" srcset="/assets/brand/logo-480.webp 480w, /assets/brand/logo-720.webp 720w" sizes="(width &lt; 51rem) min(54vw, 15rem), 18.5rem" width="480" height="480" fetchpriority="high" alt="A snail pulling a plow under the Big Dipper, painted in watercolor">
-    </section>
+        <p>Open research for Bayesian posterior samplers.</p>
+      </section>
 
-    <figure class="figure">
-      <canvas role="img"></canvas>
-      <figcaption>
-        <button type="button" aria-label="Previous density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-        <span aria-live="polite" aria-atomic="true"></span>
-        <button type="button" aria-label="Next density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-      </figcaption>
-    </figure>
+      <section class="showcase" aria-label="Example models">
+        <div class="model-tabs" role="tablist" aria-label="Choose an example model" hidden>
+          <button type="button" role="tab" id="tab-hmm" aria-controls="panel-hmm" aria-selected="true">Hidden regimes</button>
+          <button type="button" role="tab" id="tab-slopes" aria-controls="panel-slopes" aria-selected="false" tabindex="-1">Varying slopes</button>
+          <button type="button" role="tab" id="tab-funnel" aria-controls="panel-funnel" aria-selected="false" tabindex="-1">Nested groups</button>
+          <button type="button" role="tab" id="tab-mi" aria-controls="panel-mi" aria-selected="false" tabindex="-1">Noisy and missing</button>
+        </div>
+        <div class="models">
+        <article class="model is-active" id="panel-hmm" aria-labelledby="title-hmm">
+          <svg viewBox="0 0 240 156" class="plate" role="img" aria-label="Noisy observations over time with a step curve for the hidden state"><path class="grid" d="M12 118H228M12 76H228M12 34H228"/><path d="M12 12V144H230"/><path class="points" d="M18.0 118.3h0M22.3 121.7h0M26.7 114.3h0M31.0 120.8h0M35.4 125.4h0M39.7 121.3h0M44.0 130.5h0M48.4 110.9h0M52.7 118.5h0M57.1 28.4h0M61.4 27.7h0M65.7 32.5h0M70.1 35.8h0M74.4 37.4h0M78.8 38.1h0M83.1 51.9h0M87.4 40.9h0M91.8 21.2h0M96.1 35.6h0M100.5 29.0h0M104.8 71.9h0M109.1 86.4h0M113.5 74.2h0M117.8 60.4h0M122.2 78.5h0M126.5 73.7h0M130.9 66.6h0M135.2 68.6h0M139.5 113.0h0M143.9 117.8h0M148.2 114.6h0M152.6 118.6h0M156.9 132.7h0M161.2 111.6h0M165.6 111.5h0M169.9 74.0h0M174.3 84.8h0M178.6 70.4h0M182.9 87.5h0M187.3 65.5h0M191.6 67.7h0M196.0 33.6h0M200.3 27.1h0M204.6 29.1h0M209.0 37.6h0M213.3 39.8h0M217.7 34.9h0M222.0 31.8h0"/><path class="series" d="M18.0 118.0L54.9 118.0L54.9 34.0L102.6 34.0L102.6 76.0L137.4 76.0L137.4 118.0L167.7 118.0L167.7 76.0L193.8 76.0L193.8 34.0L222.0 34.0"/></svg>
+          <pre tabindex="0" aria-label="Hidden regimes excerpt"><code><span class="k">plate</span> t <span class="k">in</span> <span class="t">Time</span> {
+    z[t]: <span class="t">finite</span>[<span class="t">State</span>] <span class="k">~</span> categorical(select(t == <span class="n">0</span>, start, trans[z[t - <span class="n">1</span>]]))
+    <span class="k">observe</span> y[t] <span class="k">~</span> normal(level[z[t]], sigma)
+}</code></pre>
+          <div class="model-note">
+            <h3 id="title-hmm">Hidden regimes</h3>
+            <p>The compiler sums out the discrete states, cutting a 120-hour model from <span class="dims">129 → 6</span> sampled dimensions.</p>
+            <a href="/docs/gallery/hidden-regimes/" aria-label="Full example: Hidden regimes">Full example</a>
+          </div>
+        </article>
+        <article class="model" id="panel-slopes" aria-labelledby="title-slopes">
+          <svg viewBox="0 0 240 156" class="plate" role="img" aria-label="Group regression lines around a shared average line"><path class="contours" d="M14.0 60.7L228.0 14.0M14.0 102.9L228.0 125.8M14.0 58.7L228.0 14.0M14.0 93.1L228.0 66.6M14.0 60.9L228.0 44.9M14.0 97.4L228.0 90.8M14.0 113.1L228.0 116.2M14.0 82.1L228.0 71.6M14.0 132.8L228.0 141.0M14.0 69.1L228.0 60.6M14.0 85.8L228.0 71.0M14.0 77.4L228.0 56.0M14.0 89.2L228.0 66.6M14.0 104.8L228.0 114.1M14.0 50.0L228.0 14.0M14.0 57.0L228.0 14.0M14.0 56.0L228.0 14.0"/><path d="M12 12V144H230"/><path class="series" d="M14 84L228 70"/></svg>
+          <pre tabindex="0" aria-label="Varying slopes excerpt"><code>l_cov = diag(tau) @ l_omega
+<span class="k">plate</span> c <span class="k">in</span> <span class="t">County</span> {
+    beta[c]: <span class="t">real</span>[<span class="t">Coef</span>] <span class="k">~</span> mv_normal_chol(mu, l_cov)
+}
+<span class="k">plate</span> i <span class="k">in</span> <span class="t">Home</span> {
+    <span class="k">observe</span> log_radon[i] <span class="k">~</span> normal(dot(X[i], beta[county[i]]), sigma)
+}</code></pre>
+          <div class="model-note">
+            <h3 id="title-slopes">Varying slopes</h3>
+            <p>Each county has its own intercept and slope. Integrating out all 85 counties cuts sampling from <span class="dims">179 → 6</span> dimensions.</p>
+            <a href="/docs/gallery/varying-slopes/" aria-label="Full example: Varying slopes">Full example</a>
+          </div>
+        </article>
+        <article class="model" id="panel-funnel" aria-labelledby="title-funnel">
+          <svg viewBox="0 0 240 156" class="plate" role="img" aria-label="One upper funnel splitting into three smaller funnels below"><path class="contours" d="M26.8 14.0L37.9 17.2L47.7 20.5L56.4 23.8L63.9 27.0L70.6 30.2L76.4 33.5L81.6 36.8L86.1 40.0L90.0 43.2L93.5 46.5L96.6 49.8L99.3 53.0L101.6 56.2L103.7 59.5L105.5 62.8L107.2 66.0L108.6 69.2L109.8 72.5L110.9 75.8L111.9 79.0L112.7 82.2L113.4 85.5L114.1 88.8L114.7 92.0L125.3 92.0L125.9 88.8L126.6 85.5L127.3 82.2L128.1 79.0L129.1 75.8L130.2 72.5L131.4 69.2L132.8 66.0L134.5 62.8L136.3 59.5L138.4 56.2L140.7 53.0L143.4 49.8L146.5 46.5L150.0 43.2L153.9 40.0L158.4 36.8L163.6 33.5L169.4 30.2L176.1 27.0L183.6 23.8L192.3 20.5L202.1 17.2L213.2 14.0ZM47.0 14.0L55.7 17.2L63.4 20.5L70.1 23.8L76.0 27.0L81.2 30.2L85.7 33.5L89.7 36.8L93.3 40.0L96.4 43.2L99.1 46.5L101.5 49.8L103.6 53.0L105.4 56.2L107.0 59.5L108.5 62.8L109.7 66.0L110.8 69.2L111.8 72.5L112.6 75.8L113.4 79.0L114.0 82.2L114.6 85.5L115.1 88.8L115.6 92.0L124.4 92.0L124.9 88.8L125.4 85.5L126.0 82.2L126.6 79.0L127.4 75.8L128.2 72.5L129.2 69.2L130.3 66.0L131.5 62.8L133.0 59.5L134.6 56.2L136.4 53.0L138.5 49.8L140.9 46.5L143.6 43.2L146.7 40.0L150.3 36.8L154.3 33.5L158.8 30.2L164.0 27.0L169.9 23.8L176.6 20.5L184.3 17.2L193.0 14.0ZM66.4 14.0L72.7 17.2L78.3 20.5L83.2 23.8L87.5 27.0L91.3 30.2L94.6 33.5L97.6 36.8L100.1 40.0L102.4 43.2L104.4 46.5L106.1 49.8L107.7 53.0L109.0 56.2L110.2 59.5L111.2 62.8L112.2 66.0L113.0 69.2L113.7 72.5L114.3 75.8L114.8 79.0L115.3 82.2L115.7 85.5L116.1 88.8L116.4 92.0L123.6 92.0L123.9 88.8L124.3 85.5L124.7 82.2L125.2 79.0L125.7 75.8L126.3 72.5L127.0 69.2L127.8 66.0L128.8 62.8L129.8 59.5L131.0 56.2L132.3 53.0L133.9 49.8L135.6 46.5L137.6 43.2L139.9 40.0L142.4 36.8L145.4 33.5L148.7 30.2L152.5 27.0L156.8 23.8L161.7 20.5L167.3 17.2L173.6 14.0ZM84.8 14.0L88.9 17.2L92.5 20.5L95.7 23.8L98.5 27.0L101.0 30.2L103.1 33.5L105.0 36.8L106.7 40.0L108.2 43.2L109.4 46.5L110.6 49.8L111.6 53.0L112.5 56.2L113.2 59.5L113.9 62.8L114.5 66.0L115.0 69.2L115.5 72.5L115.9 75.8L116.2 79.0L116.5 82.2L116.8 85.5L117.1 88.8L117.3 92.0L122.7 92.0L122.9 88.8L123.2 85.5L123.5 82.2L123.8 79.0L124.1 75.8L124.5 72.5L125.0 69.2L125.5 66.0L126.1 62.8L126.8 59.5L127.5 56.2L128.4 53.0L129.4 49.8L130.6 46.5L131.8 43.2L133.3 40.0L135.0 36.8L136.9 33.5L139.0 30.2L141.5 27.0L144.3 23.8L147.5 20.5L151.1 17.2L155.2 14.0ZM102.2 14.0L104.2 17.2L106.0 20.5L107.6 23.8L108.9 27.0L110.1 30.2L111.2 33.5L112.1 36.8L112.9 40.0L113.6 43.2L114.2 46.5L114.8 49.8L115.3 53.0L115.7 56.2L116.1 59.5L116.4 62.8L116.7 66.0L117.0 69.2L117.2 72.5L117.4 75.8L117.5 79.0L117.7 82.2L117.8 85.5L118.0 88.8L118.1 92.0L121.9 92.0L122.0 88.8L122.2 85.5L122.3 82.2L122.5 79.0L122.6 75.8L122.8 72.5L123.0 69.2L123.3 66.0L123.6 62.8L123.9 59.5L124.3 56.2L124.7 53.0L125.2 49.8L125.8 46.5L126.4 43.2L127.1 40.0L127.9 36.8L128.8 33.5L129.9 30.2L131.1 27.0L132.4 23.8L134.0 20.5L135.8 17.2L137.8 14.0Z"/><path class="series" d="M23.8 100.0L27.1 101.9L29.9 103.8L32.5 105.8L34.7 107.7L36.6 109.6L38.4 111.5L39.9 113.4L41.2 115.3L42.4 117.2L43.4 119.2L44.3 121.1L45.1 123.0L45.8 124.9L46.4 126.8L46.9 128.8L47.4 130.7L47.8 132.6L48.2 134.5L48.5 136.4L48.8 138.3L49.0 140.2L49.2 142.2L49.4 144.1L49.6 146.0L54.4 146.0L54.6 144.1L54.8 142.2L55.0 140.2L55.2 138.3L55.5 136.4L55.8 134.5L56.2 132.6L56.6 130.7L57.1 128.8L57.6 126.8L58.2 124.9L58.9 123.0L59.7 121.1L60.6 119.2L61.6 117.2L62.8 115.3L64.1 113.4L65.6 111.5L67.4 109.6L69.3 107.7L71.5 105.8L74.1 103.8L76.9 101.9L80.2 100.0ZM34.6 100.0L36.6 101.9L38.3 103.8L39.8 105.8L41.1 107.7L42.3 109.6L43.3 111.5L44.2 113.4L45.0 115.3L45.7 117.2L46.3 119.2L46.9 121.1L47.4 123.0L47.8 124.9L48.1 126.8L48.5 128.8L48.7 130.7L49.0 132.6L49.2 134.5L49.4 136.4L49.6 138.3L49.7 140.2L49.9 142.2L50.0 144.1L50.1 146.0L53.9 146.0L54.0 144.1L54.1 142.2L54.3 140.2L54.4 138.3L54.6 136.4L54.8 134.5L55.0 132.6L55.3 130.7L55.5 128.8L55.9 126.8L56.2 124.9L56.6 123.0L57.1 121.1L57.7 119.2L58.3 117.2L59.0 115.3L59.8 113.4L60.7 111.5L61.7 109.6L62.9 107.7L64.2 105.8L65.7 103.8L67.4 101.9L69.4 100.0ZM44.0 100.0L44.9 101.9L45.6 103.8L46.2 105.8L46.8 107.7L47.3 109.6L47.7 111.5L48.1 113.4L48.4 115.3L48.7 117.2L48.9 119.2L49.2 121.1L49.4 123.0L49.5 124.9L49.7 126.8L49.8 128.8L49.9 130.7L50.0 132.6L50.1 134.5L50.2 136.4L50.3 138.3L50.4 140.2L50.4 142.2L50.5 144.1L50.5 146.0L53.5 146.0L53.5 144.1L53.6 142.2L53.6 140.2L53.7 138.3L53.8 136.4L53.9 134.5L54.0 132.6L54.1 130.7L54.2 128.8L54.3 126.8L54.5 124.9L54.6 123.0L54.8 121.1L55.1 119.2L55.3 117.2L55.6 115.3L55.9 113.4L56.3 111.5L56.7 109.6L57.2 107.7L57.8 105.8L58.4 103.8L59.1 101.9L60.0 100.0ZM91.8 100.0L95.1 101.9L97.9 103.8L100.5 105.8L102.7 107.7L104.6 109.6L106.4 111.5L107.9 113.4L109.2 115.3L110.4 117.2L111.4 119.2L112.3 121.1L113.1 123.0L113.8 124.9L114.4 126.8L114.9 128.8L115.4 130.7L115.8 132.6L116.2 134.5L116.5 136.4L116.8 138.3L117.0 140.2L117.2 142.2L117.4 144.1L117.6 146.0L122.4 146.0L122.6 144.1L122.8 142.2L123.0 140.2L123.2 138.3L123.5 136.4L123.8 134.5L124.2 132.6L124.6 130.7L125.1 128.8L125.6 126.8L126.2 124.9L126.9 123.0L127.7 121.1L128.6 119.2L129.6 117.2L130.8 115.3L132.1 113.4L133.6 111.5L135.4 109.6L137.3 107.7L139.5 105.8L142.1 103.8L144.9 101.9L148.2 100.0ZM102.6 100.0L104.6 101.9L106.3 103.8L107.8 105.8L109.1 107.7L110.3 109.6L111.3 111.5L112.2 113.4L113.0 115.3L113.7 117.2L114.3 119.2L114.9 121.1L115.4 123.0L115.8 124.9L116.1 126.8L116.5 128.8L116.7 130.7L117.0 132.6L117.2 134.5L117.4 136.4L117.6 138.3L117.7 140.2L117.9 142.2L118.0 144.1L118.1 146.0L121.9 146.0L122.0 144.1L122.1 142.2L122.3 140.2L122.4 138.3L122.6 136.4L122.8 134.5L123.0 132.6L123.3 130.7L123.5 128.8L123.9 126.8L124.2 124.9L124.6 123.0L125.1 121.1L125.7 119.2L126.3 117.2L127.0 115.3L127.8 113.4L128.7 111.5L129.7 109.6L130.9 107.7L132.2 105.8L133.7 103.8L135.4 101.9L137.4 100.0ZM112.0 100.0L112.9 101.9L113.6 103.8L114.2 105.8L114.8 107.7L115.3 109.6L115.7 111.5L116.1 113.4L116.4 115.3L116.7 117.2L116.9 119.2L117.2 121.1L117.4 123.0L117.5 124.9L117.7 126.8L117.8 128.8L117.9 130.7L118.0 132.6L118.1 134.5L118.2 136.4L118.3 138.3L118.4 140.2L118.4 142.2L118.5 144.1L118.5 146.0L121.5 146.0L121.5 144.1L121.6 142.2L121.6 140.2L121.7 138.3L121.8 136.4L121.9 134.5L122.0 132.6L122.1 130.7L122.2 128.8L122.3 126.8L122.5 124.9L122.6 123.0L122.8 121.1L123.1 119.2L123.3 117.2L123.6 115.3L123.9 113.4L124.3 111.5L124.7 109.6L125.2 107.7L125.8 105.8L126.4 103.8L127.1 101.9L128.0 100.0ZM159.8 100.0L163.1 101.9L165.9 103.8L168.5 105.8L170.7 107.7L172.6 109.6L174.4 111.5L175.9 113.4L177.2 115.3L178.4 117.2L179.4 119.2L180.3 121.1L181.1 123.0L181.8 124.9L182.4 126.8L182.9 128.8L183.4 130.7L183.8 132.6L184.2 134.5L184.5 136.4L184.8 138.3L185.0 140.2L185.2 142.2L185.4 144.1L185.6 146.0L190.4 146.0L190.6 144.1L190.8 142.2L191.0 140.2L191.2 138.3L191.5 136.4L191.8 134.5L192.2 132.6L192.6 130.7L193.1 128.8L193.6 126.8L194.2 124.9L194.9 123.0L195.7 121.1L196.6 119.2L197.6 117.2L198.8 115.3L200.1 113.4L201.6 111.5L203.4 109.6L205.3 107.7L207.5 105.8L210.1 103.8L212.9 101.9L216.2 100.0ZM170.6 100.0L172.6 101.9L174.3 103.8L175.8 105.8L177.1 107.7L178.3 109.6L179.3 111.5L180.2 113.4L181.0 115.3L181.7 117.2L182.3 119.2L182.9 121.1L183.4 123.0L183.8 124.9L184.1 126.8L184.5 128.8L184.7 130.7L185.0 132.6L185.2 134.5L185.4 136.4L185.6 138.3L185.7 140.2L185.9 142.2L186.0 144.1L186.1 146.0L189.9 146.0L190.0 144.1L190.1 142.2L190.3 140.2L190.4 138.3L190.6 136.4L190.8 134.5L191.0 132.6L191.3 130.7L191.5 128.8L191.9 126.8L192.2 124.9L192.6 123.0L193.1 121.1L193.7 119.2L194.3 117.2L195.0 115.3L195.8 113.4L196.7 111.5L197.7 109.6L198.9 107.7L200.2 105.8L201.7 103.8L203.4 101.9L205.4 100.0ZM180.1 100.0L180.9 101.9L181.6 103.8L182.2 105.8L182.8 107.7L183.3 109.6L183.7 111.5L184.1 113.4L184.4 115.3L184.7 117.2L184.9 119.2L185.2 121.1L185.4 123.0L185.5 124.9L185.7 126.8L185.8 128.8L185.9 130.7L186.0 132.6L186.1 134.5L186.2 136.4L186.3 138.3L186.4 140.2L186.4 142.2L186.5 144.1L186.5 146.0L189.5 146.0L189.5 144.1L189.6 142.2L189.6 140.2L189.7 138.3L189.8 136.4L189.9 134.5L190.0 132.6L190.1 130.7L190.2 128.8L190.3 126.8L190.5 124.9L190.6 123.0L190.8 121.1L191.1 119.2L191.3 117.2L191.6 115.3L191.9 113.4L192.3 111.5L192.7 109.6L193.2 107.7L193.8 105.8L194.4 103.8L195.1 101.9L195.9 100.0Z"/><path class="reference" d="M120 98 52 100M120 98 188 100"/></svg>
+          <pre tabindex="0" aria-label="Nested groups excerpt"><code><span class="k">plate</span> d <span class="k">in</span> <span class="t">District</span> {
+    a[d] <span class="k">~</span> normal(mu, tau_district)
+}
+<span class="k">plate</span> s <span class="k">in</span> <span class="t">School</span> {
+    b[s] <span class="k">~</span> normal(a[district[s]], tau_school)
+}
+<span class="k">plate</span> i <span class="k">in</span> <span class="t">Pupil</span> {
+    <span class="k">observe</span> passed[i] <span class="k">~</span> bernoulli_logit(b[school[i]])
+}</code></pre>
+          <div class="model-note">
+            <h3 id="title-funnel">Nested groups</h3>
+            <p>With binary outcomes, all <span class="dims">33</span> dimensions stay. The compiler non-centers both district and school funnels.</p>
+            <a href="/docs/gallery/nested-groups/" aria-label="Full example: Nested groups">Full example</a>
+          </div>
+        </article>
+        <article class="model" id="panel-mi" aria-labelledby="title-mi">
+          <svg viewBox="0 0 240 156" class="plate" role="img" aria-label="Data points with horizontal error bars along a regression line, and hollow circles for missing readings"><path d="M12 12V144H230"/><path class="contours" d="M14.4 128.5L40.4 128.5M24.3 112.0L50.3 112.0M53.3 109.4L79.3 109.4M64.4 90.4L90.4 90.4M55.0 102.2L81.0 102.2M68.0 89.5L94.0 89.5M101.0 78.1L127.0 78.1M121.9 73.1L147.9 73.1M113.7 82.7L139.7 82.7M123.9 67.4L149.9 67.4M141.5 52.0L167.5 52.0M162.6 45.7L188.6 45.7M168.7 36.4L194.7 36.4M178.3 25.9L204.3 25.9M186.8 32.8L212.8 32.8"/><path class="reference" d="M19.3 115.7L87.3 115.7M66.9 88.2L134.9 88.2M117.9 65.0L185.9 65.0M165.7 32.6L228.0 32.6"/><path class="series" d="M20 129L222 28"/><path class="points" d="M27.4 128.5h0M37.3 112.0h0M66.3 109.4h0M77.4 90.4h0M68.0 102.2h0M81.0 89.5h0M114.0 78.1h0M134.9 73.1h0M126.7 82.7h0M136.9 67.4h0M154.5 52.0h0M175.6 45.7h0M181.7 36.4h0M191.3 25.9h0M199.8 32.8h0"/><g class="missing-x"><circle cx="53.3" cy="115.7" r="4"/><circle cx="100.9" cy="88.2" r="4"/><circle cx="151.9" cy="65.0" r="4"/><circle cx="199.7" cy="32.6" r="4"/></g></svg>
+          <pre tabindex="0" aria-label="Noisy and missing data excerpt"><code><span class="k">plate</span> i <span class="k">in</span> <span class="t">Person</span> {
+    x[i] <span class="k">~</span> normal(mu_x, tau_x)
+    <span class="k">observe</span> reading[i] <span class="k">~</span> normal(x[i], <span class="n">0.5</span>) | mi(missing[i])
+    <span class="k">observe</span> y[i] <span class="k">~</span> normal(a[clinic[i]] + b_x * x[i] + b_age * age[i], sigma)
+}</code></pre>
+          <div class="model-note">
+            <h3 id="title-mi">Noisy and missing data</h3>
+            <p>Mark missing readings with <code>| mi(missing[i])</code> instead of dropping rows. Sampling runs over all <span class="dims">199</span> dimensions.</p>
+            <a href="/docs/gallery/noisy-and-missing-data/" aria-label="Full example: Noisy and missing data">Full example</a>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
 
     <section class="sites" aria-label="Tools and publications">
       <article class="site site-ppl">
         <div>
           <h2><a href="/docs/">Numenomics PPL</a></h2>
-          <p>Write hierarchical and state-space models in .num. The compiler eliminates tractable latent variables and checks a proof certificate for each rewrite.</p>
+          <p>Write hierarchical and state-space models in .num.</p>
         </div>
-        <pre><code>mu <span class="k">~</span> normal(<span class="n">0</span>, <span class="n">5</span>)
-tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span class="n">5</span>)
-<span class="k">plate</span> g <span class="k">in</span> <span class="t">School</span> {
-    alpha[g] <span class="k">~</span> normal(mu, tau)
+        <pre tabindex="0" aria-label="Eight schools in .num"><code><span class="k">model</span> schools[<span class="t">School</span>](y: <span class="t">real</span>[<span class="t">School</span>], se: <span class="t">positive</span>[<span class="t">School</span>]) {
+    mu <span class="k">~</span> normal(<span class="n">0</span>, <span class="n">5</span>)
+    tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span class="n">5</span>)
+    <span class="k">plate</span> j <span class="k">in</span> <span class="t">School</span> {
+        theta[j] <span class="k">~</span> normal(mu, tau)
+        <span class="k">observe</span> y[j] <span class="k">~</span> normal(theta[j], se[j])
+    }
 }</code></pre>
       </article>
       <article class="site">
@@ -103,7 +164,7 @@ tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span 
         </svg>
         <div>
           <h2><a href="https://apin.numenomics.com/">apin</a></h2>
-          <p>Submit a Python or Rust sampler via CLI, HTTP, or MCP. Independent reruns score accuracy on public and holdout targets.</p>
+          <p>Auto-research on posterior samplers in pure Rust.</p>
         </div>
       </article>
       <article class="site">
@@ -122,10 +183,10 @@ tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span 
         </svg>
         <div>
           <h2><a href="https://atlas.numenomics.com/">Inference Atlas</a></h2>
-          <p>Watch NUTS, Cascade v0.2–v0.5, and samplers from Harlequin and our papers explore two-dimensional posteriors in the browser.</p>
+          <p>Watch different samplers explore posteriors in the browser.</p>
         </div>
       </article>
-      <article class="site">
+      <article class="site site-title">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
           <path class="grid" d="M10 21H102M10 35H102M10 49H102M10 63H102M10 77H102"/>
           <path class="reference" d="M61 8V86"/>
@@ -133,11 +194,10 @@ tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span 
           <path class="estimates" d="M46 21h0M71 35h0M38 49h0M78 63h0M54 77h0"/>
         </svg>
         <div>
-          <h2><a href="https://eval.numenomics.com/">Cascade Benchmarks</a></h2>
-          <p>Compare Cascade, Prism SBI, and epistemic PFN releases on posterior, simulation-based, and joint predictive benchmarks.</p>
+          <h2><a href="https://eval.numenomics.com/">Evaluation</a></h2>
         </div>
       </article>
-      <article class="site">
+      <article class="site site-title">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
           <path class="contours" d="M24 16 11 81 63 92M28 12 19 84 74 91"/>
           <g transform="rotate(5 58 50)">
@@ -149,8 +209,7 @@ tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span 
           </g>
         </svg>
         <div>
-          <h2><a href="https://papers.numenomics.com/">Research Papers</a></h2>
-          <p>Read 17 working papers and technical notes on sampling, estimation, and verification, in HTML and PDF.</p>
+          <h2><a href="https://papers.numenomics.com/">Research Papers and Technical Notes</a></h2>
         </div>
       </article>
     </section>

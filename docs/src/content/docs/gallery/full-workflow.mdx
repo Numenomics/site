@@ -1,0 +1,333 @@
+---
+title: Full Workflow
+description: Check, audit, sample, compare with LOO, check prior sensitivity and SBC, and predict across CLI, Python, R, and Julia.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+This walkthrough follows a hierarchical crop-yield experiment (six fertilizer doses tested on each of 12 plots) from initial validation through model comparison, prior sensitivity, SBC, and out-of-sample prediction.
+
+Files: [`crops.num`](/docs/gallery/crops.num), [`crops_pooled.num`](/docs/gallery/crops_pooled.num), [`crops.json`](/docs/gallery/crops.json), [`crops_new.json`](/docs/gallery/crops_new.json) (simulated data with known ground truth).
+
+## 1. Write the model
+
+Each plot receives its own baseline intercept `a[p]` to capture soil differences across plots.
+
+<Tabs>
+  <TabItem label="CLI">
+    ```num
+    model crops[Plot, Harvest](
+        plot: index[Plot][Harvest],
+        dose: real[Harvest],
+        crop: real[Harvest]
+    ) {
+        mu ~ normal(5, 2)
+        slope ~ normal(0, 1)
+        tau: positive ~ half_normal(1)
+        sigma: positive ~ half_normal(1)
+        plate p in Plot {
+            a[p] ~ normal(mu, tau)
+        }
+        plate i in Harvest {
+            observe crop[i] ~ normal(a[plot[i]] + slope * dose[i], sigma)
+        }
+    }
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    import json
+    from numenomics import HalfNormal, Index, Normal, Positive, Real, model
+
+    data = json.load(open("crops.json"))
+
+    with model("crops") as m:
+        Plot = m.dim_set("Plot")
+        Harvest = m.dim_set("Harvest")
+        plot = m.data("plot", Index(Plot)[Harvest])
+        dose = m.data("dose", Real[Harvest])
+        crop = m.data("crop", Real[Harvest])
+        mu = m.rv("mu", Normal(5, 2))
+        slope = m.rv("slope", Normal(0, 1))
+        tau = m.rv("tau", HalfNormal(1), support=Positive)
+        sigma = m.rv("sigma", HalfNormal(1), support=Positive)
+        with m.plate("p", Plot) as p:
+            a = m.rv("a", Normal(mu, tau), index=p)
+        with m.plate("i", Harvest) as i:
+            m.observe(crop[i], Normal(a[plot[i]] + slope * dose[i], sigma))
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    library(numenomics)
+
+    data <- jsonlite::fromJSON("crops.json")
+
+    m <- model({
+      Plot <- dim_set()
+      Harvest <- dim_set()
+      plot[Harvest] <- data(index(Plot))
+      dose[Harvest] <- data(real())
+      crop[Harvest] <- data(real())
+      mu ~ normal(5, 2)
+      slope ~ normal(0, 1)
+      tau:positive() ~ half_normal(1)
+      sigma:positive() ~ half_normal(1)
+      plate(p, Plot, {
+        a[p] ~ normal(mu, tau)
+      })
+      plate(i, Harvest, {
+        observe(crop[i] ~ normal(a[plot[i]] + slope * dose[i], sigma))
+      })
+    }, name = "crops")
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    using Numenomics, JSON3
+
+    m = read("crops.num", String)
+    data = JSON3.read(read("crops.json", String), Dict{String, Any})
+    ```
+  </TabItem>
+</Tabs>
+
+## 2. Check and explain
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics check crops.num
+    numenomics explain crops.num --data crops.json
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    m.check()
+    print(m.explain(data)["explain"])
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    check_num(m)
+    cat(explain_num(m, data)$explain)
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    check_num(m)
+    println(explain_num(m, data)["explain"])
+    ```
+  </TabItem>
+</Tabs>
+
+```text
+16 → 16 sampling dimensions  (0.00% reduced)
+[pass 5] non_center_chart FIRED   (a[Plot] = loc + scale * a_z, cert=Proved@f4a399)
+```
+
+Pass 5 non-centers `a[Plot]`. Exact elimination does not fire here because the linear predictor combines `a[plot[i]]` with a shared covariate term `slope * dose[i]`.
+
+## 3. Audit
+
+`audit` evaluates the log density with both the compiled plan and an independent reference interpreter (`numenomics-ref`), and replays every rewrite certificate.
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics audit crops.num --data crops.json
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    m.audit(data)["passed"]
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    audit_num(m, data)$passed
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    audit_num(m, data)["passed"]
+    ```
+  </TabItem>
+</Tabs>
+
+```text
+AUDIT PASSED (1 cert(s) verified, max discrepancy 2.274e-13, grad discrepancy 5.063e-8)
+```
+
+## 4. Sample
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics sample crops.num --data crops.json \
+      --chains 4 --warmup 1000 --draws 1000 --seed 1 --save-fit crops.numfit
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    import arviz as az
+
+    fit = m.sample(data, chains=4, warmup=1000, draws=1000, seed=1)
+    idata = fit.to_arviz(data=data)
+    az.summary(idata, var_names=["mu", "slope", "tau", "sigma"])
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    fit <- sample_num(m, data, chains = 4, warmup = 1000, draws = 1000, seed = 1)
+    posterior::summarise_draws(posterior::as_draws_df(fit))
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    using MCMCChains
+
+    fit = sample_num(m, data; chains = 4, warmup = 1000, draws = 1000, seed = 1)
+    to_chains(fit)
+    ```
+  </TabItem>
+</Tabs>
+
+| Parameter | Mean | SD | R-hat | ESS | True value |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `slope` | 0.39 | 0.04 | 1.002 | 3747 | 0.35 |
+| `tau` | 0.78 | 0.19 | 1.003 | 914 | 0.70 |
+| `sigma` | 0.52 | 0.05 | 1.002 | 3133 | 0.50 |
+
+Sampling finished with zero divergences. Yield increases by about 0.39 per fertilizer dose (90% interval 0.32 to 0.45).
+
+## 5. Compare with a simpler model
+
+To test whether plot-level intercepts improve out-of-sample prediction, fit `crops_pooled.num` (which replaces `a[plot[i]]` with a single intercept) and compare both fits with PSIS-LOO:
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics sample crops_pooled.num --data crops.json \
+      --chains 4 --warmup 1000 --draws 1000 --seed 1 --save-fit crops_pooled.numfit
+    numenomics loo-compare crops.numfit crops_pooled.numfit \
+      --data crops.json --names plots,pooled
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    import numenomics as nm
+
+    # `pooled` is the fit of the simpler model.
+    nm.loo_compare({"plots": fit.loo(data), "pooled": pooled.loo(data)})
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    # `pooled` is the fit of the simpler model.
+    loo_compare_num(list(plots = loo_num(fit, data), pooled = loo_num(pooled, data)))
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    Not yet exposed in the Julia package; run this step from the CLI.
+  </TabItem>
+</Tabs>
+
+```text
+model    |   elpd_loo |  elpd_diff |  se_diff |  max_k |  weight
+---------+------------+------------+----------+--------+--------
+plots    |    -62.358 |      0.000 |    0.000 |  0.550 |  1.0000
+pooled   |    -93.827 |    -31.469 |    6.415 |  0.374 |  0.0000
+```
+
+The hierarchical model outperforms the pooled model by 31.5 ELPD points (nearly five times the standard error of 6.4).
+
+## 6. Check prior sensitivity
+
+`priorsense` power-scales the prior and likelihood to check whether small prior changes shift the posterior:
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics priorsense crops.numfit --data crops.json
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    fit.priorsense(data)
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    priorsense_num(fit, data)
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    Not yet exposed in the Julia package; run this step from the CLI.
+  </TabItem>
+</Tabs>
+
+All values in the `prior` column stay below the 0.05 threshold (`tau` is highest at 0.043), indicating low prior sensitivity.
+
+## 7. Run simulation-based calibration
+
+Simulation-based calibration (SBC) draws parameters from the prior, simulates synthetic datasets, and refits the model to verify that posterior ranks are uniform.
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics sbc crops.num --data crops.json \
+      --sims 100 --chains 2 --warmup 200 --draws 200
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    m.sbc(data, sims=100, chains=2, warmup=200, draws=200)
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    sbc_num(m, data, sims = 100, chains = 2, warmup = 200, draws = 200)
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    Not yet exposed in the Julia package; run this step from the CLI.
+  </TabItem>
+</Tabs>
+
+All 13 monitored quantities pass. Keep at least 100 simulations and 200 draws per chain to avoid false failures from Monte Carlo noise.
+
+## 8. Predict
+
+`crops_new.json` requests three predictions: plot 0 at dose 2, plot 0 at dose 6, and an unobserved plot at dose 2.
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics predict crops.numfit --newdata crops_new.json
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    new = json.load(open("crops_new.json"))
+    fit.posterior_predict(new)["summaries"]
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    new <- jsonlite::fromJSON("crops_new.json")
+    posterior_predict(fit, new)$summaries
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    Not yet exposed in the Julia package; run this step from the CLI.
+  </TabItem>
+</Tabs>
+
+| Harvest | Mean | 90% interval |
+| --- | ---: | ---: |
+| Plot 0, dose 2 | 4.74 | 3.81 to 5.67 |
+| Plot 0, dose 6 | 6.30 | 5.33 to 7.28 |
+| New plot, dose 2 | 4.72 | 3.12 to 6.32 |
+
+The interval for the new plot is wider because its baseline intercept is drawn from the population prior `normal(mu, tau)`. Dose 6 extrapolates beyond the observed 0–5 dose range, assuming the linear trend holds.

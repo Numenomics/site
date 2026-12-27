@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { routes } from '../sidebar.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DOCS_SRC = join(__dirname, '..', 'src', 'content', 'docs');
@@ -8,22 +9,9 @@ const PUBLIC_ROOT = join(__dirname, '..', '..', 'public');
 const OUT_DOCS = join(PUBLIC_ROOT, 'docs');
 const SITE_ORIGIN = 'https://numenomics.com';
 
-const ROUTE_ORDER = [
-  'index',
-  'quickstart',
-  'rosetta-stone',
-  'playground',
-  'language/syntax',
-  'language/dims-and-plates',
-  'language/supports-and-stages',
-  'language/custom-extensions',
-  'compiler/passes',
-  'compiler/certificates',
-  'compiler/diagnostics',
-  'tooling/cli',
-  'tooling/lsp',
-  'tooling/mcp',
-];
+const presets = JSON.parse(
+  readFileSync(join(__dirname, '..', 'src', 'data', 'playground-presets.json'), 'utf8'),
+);
 
 function walkDocs(dir) {
   const results = [];
@@ -71,9 +59,8 @@ function dedent(text) {
 function convertMdxToMarkdown(body, meta) {
   let out = body;
 
-  // Strip ESM imports / exports at top-level.
-  out = out.replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
-  out = out.replace(/^export\s+[\s\S]*?;?\s*$/gm, '');
+  // Strip the ESM imports at the top. Code samples further down have imports of their own.
+  out = out.replace(/^(?:\s*import\s[^\n]*\sfrom\s+['"][^'"\n]+['"];?[ \t]*\n)+/, '');
 
   // Convert <TabItem label="...">...</TabItem> to clean Markdown subheadings.
   out = out.replace(
@@ -107,7 +94,7 @@ function convertMdxToMarkdown(body, meta) {
   );
   out = out.replace(/<CardGrid[^>]*>|<\/CardGrid>/g, '');
   out = out.replace(
-    /<LinkCard\s+([^>]*)\/>/g,
+    /[ \t]*<LinkCard\s+([^>]*)\/>/g,
     (_, attrs) => {
       const title = /title="([^"]+)"/.exec(attrs)?.[1] ?? 'Link';
       const href = /href="([^"]+)"/.exec(attrs)?.[1] ?? '';
@@ -120,7 +107,7 @@ function convertMdxToMarkdown(body, meta) {
   // Replace self-closing interactive playground component with a concise Markdown note.
   out = out.replace(
     /<NumPlayground\s*\/>/g,
-    `> Interactive browser playground: [${SITE_ORIGIN}/docs/playground/](${SITE_ORIGIN}/docs/playground/). Includes 7 presets: \`schools.num\`, \`schools_logit.num\`, \`hmm.num\`, \`hmm_n30.num\`, \`custom_dist.num\`, \`schools.stan\`, and \`radon.num\`.`,
+    `> Interactive browser playground: [${SITE_ORIGIN}/docs/playground/](${SITE_ORIGIN}/docs/playground/). Examples: ${presets.map((p) => p.title).join(', ')}.`,
   );
 
   // Strip remaining JSX/HTML wrapper tags while preserving inner text.
@@ -136,12 +123,12 @@ function convertMdxToMarkdown(body, meta) {
 
 function routeFromFile(filePath) {
   const rel = relative(DOCS_SRC, filePath).split(sep).join('/');
-  return rel.replace(/\.(md|mdx)$/, '');
+  return rel.replace(/\.(md|mdx)$/, '').replace(/\/index$/, '');
 }
 
 function sortPages(a, b) {
-  const ai = ROUTE_ORDER.indexOf(a.route);
-  const bi = ROUTE_ORDER.indexOf(b.route);
+  const ai = routes.indexOf(a.route);
+  const bi = routes.indexOf(b.route);
   if (ai !== -1 && bi !== -1) return ai - bi;
   if (ai !== -1) return -1;
   if (bi !== -1) return 1;

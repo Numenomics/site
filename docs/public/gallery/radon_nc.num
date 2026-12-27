@@ -1,0 +1,20 @@
+model radon_nc[County, Home](
+    county: index[County][Home],
+    floor: real[Home],
+    log_radon: real[Home]
+) {
+    mu_a ~ normal(0, 2)
+    mu_b ~ normal(0, 2)
+    tau_a: positive ~ half_normal(1)
+    tau_b: positive ~ half_normal(1)
+    sigma: positive ~ half_normal(1)
+    plate c in County {
+        z_a[c] ~ normal(0, 1)
+        z_b[c] ~ normal(0, 1)
+    }
+    a = mu_a + tau_a * z_a
+    b = mu_b + tau_b * z_b
+    plate i in Home {
+        observe log_radon[i] ~ normal(a[county[i]] + floor[i] * b[county[i]], sigma)
+    }
+}

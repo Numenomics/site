@@ -1,0 +1,12 @@
+model crops_pooled[Plot, Harvest](
+    plot: index[Plot][Harvest],
+    dose: real[Harvest],
+    crop: real[Harvest]
+) {
+    mu ~ normal(5, 2)
+    slope ~ normal(0, 1)
+    sigma: positive ~ half_normal(1)
+    plate i in Harvest {
+        observe crop[i] ~ normal(mu + slope * dose[i], sigma)
+    }
+}

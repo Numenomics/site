@@ -1,0 +1,61 @@
+---
+title: Nested Groups
+description: Compare district-level and school-level variation in exam pass rates with a three-level logistic model.
+---
+
+This example models exam outcomes for 576 pupils nested inside 24 schools across 6 districts, comparing variation between districts with variation between schools in the same district.
+
+Files: [`pupils.num`](/docs/gallery/pupils.num), [`pupils.json`](/docs/gallery/pupils.json) (simulated data with known ground truth).
+
+## Model
+
+School log-odds `b[s]` vary around their district mean `a[d]`, and district means vary around the overall intercept `mu`.
+
+```num
+model pupils[District, School, Pupil](
+    district: index[District][School],
+    school: index[School][Pupil],
+    passed: int[Pupil]
+) {
+    mu ~ normal(0, 1.5)
+    tau_district: positive ~ half_normal(1)
+    tau_school: positive ~ half_normal(1)
+    plate d in District {
+        a[d] ~ normal(mu, tau_district)
+    }
+    plate s in School {
+        b[s] ~ normal(a[district[s]], tau_school)
+    }
+    plate i in Pupil {
+        observe passed[i] ~ bernoulli_logit(b[school[i]])
+    }
+    emit pass_rate = sigmoid(mu)
+}
+```
+
+## Compiler output
+
+```text
+33 → 33 sampling dimensions  (0.00% reduced)
+[pass 5] non_center_chart FIRED   (a[District] = loc + scale * a_z, cert=Proved@0b38e7)
+[pass 5] non_center_chart FIRED   (b[School] = loc + scale * b_z, cert=Proved@da7e7c)
+```
+
+With binary outcomes, group effects cannot be integrated out analytically, so all 33 dimensions remain in the sampler. In centered form, small values of `tau_school` or `tau_district` create narrow funnel geometry that causes divergences. Pass 5 non-centers both nested levels automatically and verifies proof certificates showing that the posterior is unchanged, while keeping the original parameter names in the output.
+
+## Results
+
+```sh
+numenomics sample pupils.num --data pupils.json \
+  --chains 4 --warmup 1000 --draws 1000 --seed 1 --save-fit pupils.numfit
+```
+
+| Parameter | Mean | SD | R-hat | ESS | True value |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `pass_rate` | 0.61 | 0.07 | 1.001 | 1782 | 0.60 |
+| `tau_district` | 0.69 | 0.27 | 1.000 | 1465 | 0.50 |
+| `tau_school` | 0.30 | 0.17 | 1.002 | 1217 | 0.35 |
+
+Sampling finished with zero divergences.
+
+The posterior points to more variation across districts than across schools, though six districts leave wide uncertainty: the 90% interval is 0.34 to 1.21 for `tau_district` and 0.04 to 0.59 for `tau_school`. All Pareto k values from `loo` fall below 0.5.

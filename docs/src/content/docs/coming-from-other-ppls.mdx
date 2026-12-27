@@ -1,19 +1,21 @@
 ---
-title: Rosetta Stone
+title: Coming from Other PPLs
 description: Twelve models written in .num, R, Python, Stan, and PyMC.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Twelve models written in `.num`, R (`model({ ... })`), Python (`with model(...) as m:`), Stan, and PyMC.
+Twelve standard Bayesian models written side by side in `.num`, R, Python, Stan, and PyMC, followed by distribution modifiers.
 
-Every `.num`, R, and Python snippet in Sections 1–12 matches the shipped `numenomics-syntax` parser, `bindings/numenomics-r`, and `bindings/numenomics-py` APIs. Section 13 shows distribution modifiers (`trunc`, `cens`, `weight`, `mi`).
+Coming from Stan or PyMC, three differences stand out: dimensions are named types (`School`, `Time`) checked at compile time; discrete latent parameters (`finite[State]`) are declared directly and marginalized by the compiler instead of writing `log_sum_exp` loops by hand; and hierarchical models can be written in centered form while the compiler handles exact marginalization or non-centering.
+
+To translate an existing Stan or `brms` program automatically, run [`numenomics import-stan`](/docs/tooling/cli/#import-stan).
 
 ## 1. Hierarchical varying intercepts (eight schools)
 
-Write the centered parameterization. Pass 2 aggregates observations to per-school sufficient statistics (`Obs → School`) and Pass 4 eliminates `alpha[School]` by `LogQuad` / `BlockDiag` marginalization (`10,003 → 3 → 10,003`).
+Write the centered parameterization. Pass 2 aggregates observations into per-school sufficient statistics (`Obs → School`), and Pass 4 eliminates `alpha[School]` by `LogQuad` / `BlockDiag` marginalization (for 10,000 schools, sampling drops from 10,003 dimensions to 3, then reconstructs all 10,003).
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model schools[School, Obs](school: index[School][Obs], y: real[Obs]) {
@@ -106,7 +108,7 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
 
 ## 2. Horseshoe shrinkage regression
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model horseshoe[Obs, P](
@@ -201,7 +203,7 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
 
 `Obs: nested(County, county)` binds the validated `IndexMap` into the dimension type. Pass 0 checks index domains and codomains, and Pass 2 uses the map for group aggregation.
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model radon_poisson[County, Obs: nested(County, county), Feature](
@@ -307,9 +309,9 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
 
 ## 4. Discrete HMM with `seq Time` and guarded `select`
 
-In `.num`, discrete states are declared with `finite[State]` rather than marginalized manually with `log_sum_exp`. Pass 0 checks sequence bounds (`N30`): omitting `select(t == 0, ...)` fails with counterexample `{"Time": 0}`.
+In `.num`, declare discrete states with `finite[State]` instead of marginalizing by hand with `log_sum_exp`. Pass 0 checks sequence bounds (`N30`): omitting `select(t == 0, ...)` fails with counterexample `{"Time": 0}`.
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model hmm[seq Time, State](
@@ -409,9 +411,9 @@ In `.num`, discrete states are declared with `finite[State]` rather than margina
 
 ## 5. Gaussian process with `rbf + diag`
 
-Composing `LinOp` terms (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) preserves positive definiteness by algebra rather than manual Cholesky decomposition.
+Composing `LinOp` terms (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) preserves positive definiteness by algebra without writing Cholesky decompositions by hand.
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model gp_reg[N](
@@ -494,7 +496,7 @@ Composing `LinOp` terms (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) preserve
 
 Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-event dimensions into plates automatically.
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model bnn[Obs, In, H](
@@ -589,7 +591,7 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 `a = varying_intercept[School](mu)` namespaces internal parameters as `a.tau` and `a.alpha` so repeated calls do not collide.
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     module hierarchy
@@ -668,7 +670,7 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 `emit` evaluates against the Level 1 `Model` using reconstructed constrained draws, so Pass 2 and Pass 4 eliminations do not invalidate it.
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model logistic[Obs, P](
@@ -739,7 +741,7 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 ## 9. AR(1) state-space sequence with `scan_all`
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model ar1[seq Time](
@@ -796,7 +798,7 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 ## 10. Ordered cutpoints
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model ordinal_base[Obs, Cut](
@@ -865,7 +867,7 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 ## 11. Simplex and mixture components
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model gmm[Obs, K](
@@ -943,7 +945,7 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 ## 12. Correlated random effects with LKJ Cholesky
 
-<Tabs syncKey="surface">
+<Tabs>
   <TabItem label=".num">
     ```num
     model corr_slopes[Group, K](

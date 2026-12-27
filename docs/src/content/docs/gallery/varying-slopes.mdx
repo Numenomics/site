@@ -1,0 +1,99 @@
+---
+title: Varying Slopes
+description: Estimate county-level basement and floor radon effects with correlated varying intercepts and slopes.
+---
+
+Radon enters houses from the ground, so basement readings tend to exceed first-floor readings. This example models 848 simulated houses across 85 counties (some with as few as two houses) to estimate the average floor effect and how it varies by county.
+
+Files: [`radon.num`](/docs/gallery/radon.num), [`radon.json`](/docs/gallery/radon.json), [`radon_nc.num`](/docs/gallery/radon_nc.num), [`radon_nc.json`](/docs/gallery/radon_nc.json) (simulated data with known ground truth).
+
+## Model
+
+Each county gets a correlated pair of coefficients: its baseline basement level and the shift for first-floor readings.
+
+```num
+model radon[County, Coef, Home](
+    county: index[County][Home],
+    X: real[Home, Coef],
+    log_radon: real[Home]
+) {
+    mu: real[Coef] ~ normal(0, 2)
+    tau: positive[Coef] ~ half_normal(1)
+    l_omega: chol_corr[Coef] ~ lkj_corr_chol(2)
+    sigma: positive ~ half_normal(1)
+    l_cov = diag(tau) @ l_omega
+    plate c in County {
+        beta[c]: real[Coef] ~ mv_normal_chol(mu, l_cov)
+    }
+    plate i in Home {
+        observe log_radon[i] ~ normal(dot(X[i], beta[county[i]]), sigma)
+    }
+}
+```
+
+## Compiler output
+
+```text
+179 → 6 sampling dimensions  (96.65% reduced)
+[pass 2] sufficient_stats FIRED   (Home → County k×k sufficient stats at data load)
+[pass 4] logquad.block_diag_mv_eliminate FIRED   (beta[County, Coef]: County*Coef
+         varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@49033c)
+```
+
+Because both the county coefficients and the likelihood are normal, Pass 2 collapses the 848 observations into per-county sufficient statistics and Pass 4 integrates out all 170 county coefficients in 2 × 2 blocks. Sampling runs in 6 dimensions, and the 170 county coefficients are reconstructed conditionally afterward.
+
+### Non-centered parameterization
+
+Existing Stan models often write an explicit non-centered form to avoid funnel divergences. Pass 4 recognizes and eliminates that form as well:
+
+```num
+model radon_nc[County, Home](
+    county: index[County][Home],
+    floor: real[Home],
+    log_radon: real[Home]
+) {
+    mu_a ~ normal(0, 2)
+    mu_b ~ normal(0, 2)
+    tau_a: positive ~ half_normal(1)
+    tau_b: positive ~ half_normal(1)
+    sigma: positive ~ half_normal(1)
+    plate c in County {
+        z_a[c] ~ normal(0, 1)
+        z_b[c] ~ normal(0, 1)
+    }
+    a = mu_a + tau_a * z_a
+    b = mu_b + tau_b * z_b
+    plate i in Home {
+        observe log_radon[i] ~ normal(a[county[i]] + floor[i] * b[county[i]], sigma)
+    }
+}
+```
+
+```text
+175 → 5 sampling dimensions  (97.14% reduced)
+[pass 4] logquad.non_centered_block_diag_mv_eliminate FIRED   ([z_a, z_b][County]:
+         2×2 non-centered BlockDiag QR elimination, cert=Proved@3d0f1c)
+```
+
+This variant omits the intercept-slope correlation, leaving 5 sampled dimensions instead of 6.
+
+## Results
+
+```sh
+numenomics sample radon.num --data radon.json \
+  --chains 4 --warmup 1000 --draws 1000 --seed 1 --save-fit radon.numfit
+```
+
+| Parameter | Mean | SD | R-hat | ESS | True value |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `mu[0]` (basement) | 1.43 | 0.04 | 1.000 | 3808 | 1.45 |
+| `mu[1]` (change on first floor) | −0.74 | 0.07 | 1.001 | 3237 | −0.68 |
+| `tau[0]` (spread of basement levels) | 0.27 | 0.04 | 1.001 | 3270 | 0.33 |
+| `tau[1]` (spread of changes) | 0.11 | 0.08 | 1.001 | 2218 | 0.25 |
+| `sigma` | 0.76 | 0.02 | 1.001 | 3715 | 0.73 |
+
+Sampling finished with zero divergences.
+
+First-floor readings average 0.74 lower on the log scale (90% interval 0.62 to 0.86), roughly half the basement level. Basement levels vary clearly across counties (`tau[0]`), while the county-level slope spread `tau[1]` remains uncertain (90% interval 0.01 to 0.26) because few houses have first-floor readings.
+
+All 848 Pareto k values from `loo` fall below 0.5.

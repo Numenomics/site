@@ -1,0 +1,17 @@
+model radon[County, Coef, Home](
+    county: index[County][Home],
+    X: real[Home, Coef],
+    log_radon: real[Home]
+) {
+    mu: real[Coef] ~ normal(0, 2)
+    tau: positive[Coef] ~ half_normal(1)
+    l_omega: chol_corr[Coef] ~ lkj_corr_chol(2)
+    sigma: positive ~ half_normal(1)
+    l_cov = diag(tau) @ l_omega
+    plate c in County {
+        beta[c]: real[Coef] ~ mv_normal_chol(mu, l_cov)
+    }
+    plate i in Home {
+        observe log_radon[i] ~ normal(dot(X[i], beta[county[i]]), sigma)
+    }
+}

@@ -1,6 +1,6 @@
 # Numenomics
 
-[Numenomics](https://numenomics.com/) connects the apin arena, Inference Atlas, Cascade Benchmarks, research papers, and open-source repositories.
+[Numenomics](https://numenomics.com/) hosts the landing page and Numenomics PPL docs, and links to apin, Inference Atlas, Evaluation, and research papers.
 
 ## Local preview
 
@@ -19,13 +19,13 @@ Open [the home page](http://localhost:8000/) or [the error page](http://localhos
 
 ## Editing
 
-- Colours and fonts live in [tokens.css](public/assets/tokens.css), which the landing page, the docs, the canvas, and the syntax themes all read. Do not write hex values anywhere else.
+- Colors and fonts live in [tokens.css](public/assets/tokens.css), which the landing page, docs, and syntax themes share. Do not write hex values anywhere else.
 - [chrome.css](public/assets/chrome.css) styles the header and footer on every page. Keep the links in `public/index.html`, `public/404.html`, and `docs/src/components/SiteLinks.astro` in sync.
 - The images in `public/assets/brand/` come from the painted logo in the [.github repository](https://github.com/Numenomics/.github/tree/main/assets/branding). The favicon is a crop of the shell. `docs/public/favicon.png` is a copy of `favicon-32.png`.
 - `public/assets/mark.svg` is the previous logo. It stays for sibling sites that may still link to it.
-- The example densities in `public/assets/density.js` illustrate geometry. Their vertical scales are independent. The directory works without JavaScript.
+- [gallery.js](public/assets/gallery.js) switches between the example models on the landing page. Without JavaScript, every model and the directory stay visible.
 - The site follows system motion preferences. Color follows the system until a reader picks a theme, which the landing page and the docs share through `localStorage`. The self-hosted Alegreya and Alegreya Sans fonts come from apin. Their SIL Open Font License is in [OFL.txt](public/assets/fonts/OFL.txt).
-- Check `node --check public/assets/density.js` and preview both color schemes at narrow and wide widths before publishing.
+- Run `node --check public/assets/gallery.js && node --check public/assets/theme.js` and preview both color schemes at narrow and wide widths before publishing.
 
 ## Deployment
 

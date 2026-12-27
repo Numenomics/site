@@ -1,0 +1,12 @@
+model regimes[seq Time, State](y: real[Time]) {
+    start: simplex[State] ~ dirichlet(ones(State))
+    plate s in State {
+        trans[s]: simplex[State] ~ dirichlet(ones(State))
+    }
+    level: ordered[State] ~ normal(2, 2)
+    sigma: positive ~ half_normal(1)
+    plate t in Time {
+        z[t]: finite[State] ~ categorical(select(t == 0, start, trans[z[t - 1]]))
+        observe y[t] ~ normal(level[z[t]], sigma)
+    }
+}

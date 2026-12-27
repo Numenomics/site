@@ -1,6 +1,6 @@
 ---
 title: CLI Reference
-description: Commands, flags, and data.json format for the numenomics CLI (check, fmt, explain, sample, predict, loo, priorsense, sbc, audit, bisect, import-stan, doc, bench, mcp).
+description: Commands, flags, and data.json format for the numenomics CLI (check, fmt, explain, sample, predict, loo, loo-compare, priorsense, sbc, audit, bisect, import-stan, doc, bench, mcp).
 ---
 
 `numenomics` (`crates/numenomics-cli`) validates, formats, explains, samples, calibrates, audits, imports, benchmarks, and serves `.num` models without a C++ toolchain. Pass `--version` to print the installed version.
@@ -19,8 +19,9 @@ COMMANDS:
     sample      <file.num> --data <data.json> [--model <name>] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--json]
     predict     <fit.numfit> --newdata <data.json> [--kind linpred|epred|predict] [--allow-new-levels|--no-allow-new-levels] [--seed S] [--json]
     loo         <fit.numfit> --data <data.json> [--json]
+    loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json>] [--names <a,b,...>] [--loos <loos.json>] [--json]
     priorsense  <fit.numfit> --data <data.json> [--alpha 1.05] [--json]
-    sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--json]
+    sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
     audit       <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
     bisect      <file.num> --data <data.json> [--model <name>] [--json]
     import-stan <file.stan> [--model <name>] [--module <name>] [--json]
@@ -108,14 +109,16 @@ Computes out-of-sample draws from a saved `.numfit` file. The same three quantit
 | `epred` | Expected response $\mathbb{E}[y \mid \theta]$ | Response scale $g^{-1}(\eta)$, without observation noise. |
 | `predict` | Posterior predictive draws $y^{\text{new}} \sim p(y \mid \theta)$ | Response scale, including observation noise. |
 
-## `loo` and `priorsense`
+## `loo`, `loo-compare`, and `priorsense`
 
 ```sh
 numenomics loo fit.numfit --data schools.json --json
+numenomics loo-compare a.numfit b.numfit --data schools.json --names a,b
 numenomics priorsense fit.numfit --data schools.json --alpha 1.05 --json
 ```
 
 - `loo` computes PSIS-LOO-CV and WAIC (`elpd_loo`, `p_loo`, Pareto $k$ diagnostics) from a `.numfit` artifact and data.
+- `loo-compare` ranks fits of the same data by `elpd_loo`, reporting paired differences, standard errors, and stacking weights. Pass `--loos <loos.json>` to compare saved LOO results.
 - `priorsense` computes Kallioinen et al. (2024) power-scaling prior and likelihood sensitivity diagnostics via importance weighting.
 
 ## `sbc`

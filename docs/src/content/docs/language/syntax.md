@@ -17,13 +17,13 @@ Support  := real | positive | unit | int | bool
           | lower(Expr) | upper(Expr) | interval(Expr, Expr)
           | ordered[Dim] | simplex[Dim] | zero_sum[Dim]
           | chol_corr[Dim] | spd[Dim] | finite[Dim] | index[Dim]
-Stmt     := LValue (: TypeExpr)? ~ Dist(Args) (| Modifier)?    // latent prior
-          | observe Expr ~ Dist(Args) (| Modifier)?            // observed likelihood
-          | Ident (: TypeExpr)? = Expr                         // deterministic bind or submodel call
-          | plate var in Dim { Stmt* }                         // parallel plate
-          | emit Ident = Expr                                  // generated quantity (Stage::Draw)
-          | return Expr                                        // submodel return value
-          | potential(v1, v2) += Expr                          // explicit log-potential
+Stmt     := LValue (: TypeExpr)? ~ Dist(Args) (| Modifier)?  // latent prior
+          | observe Expr ~ Dist(Args) (| Modifier)?          // observed
+          | Ident (: TypeExpr)? = Expr                       // bind or call
+          | plate var in Dim { Stmt* }                       // parallel plate
+          | emit Ident = Expr                                // Stage::Draw
+          | return Expr                                      // submodel return
+          | potential(v1, v2) += Expr                        // log-potential
 Modifier := trunc(Bound, Bound) | cens(Bound, Bound)
           | mi(Expr) | weight(Expr)
 Bound    := _ | Expr
@@ -102,9 +102,6 @@ observe y[i] ~ normal(mu, sigma) | weight(w[i])
 observe y[i] ~ normal(mu, sigma) | mi(is_missing[i])
 ```
 
-## Built-in distributions and primitives
+## Built-in distributions and functions
 
-- Distributions: `normal`, `half_normal`, `student_t`, `half_student_t`, `cauchy`, `half_cauchy`, `exponential`, `gamma`, `inv_gamma`, `beta`, `uniform`, `log_normal`, `bernoulli`, `bernoulli_logit`, `binomial`, `binomial_logit`, `poisson`, `poisson_log`, `neg_binomial_2_log`, `categorical`, `categorical_logit`, `dirichlet`, `mv_normal`, `mv_normal_chol`, `mv_normal_prec`, `lkj_corr_chol`.
-- Pointwise functions: `exp`, `log`, `log1p`, `sqrt`, `abs`, `tanh`, `sigmoid` (`inv_logit`), `softplus`, `logit`, `sin`, `cos`, `square`, `inv`, `relu`.
-- Control and reductions: `select(cond, then_expr, else_expr)`, `sum`, `prod`, `log_sum_exp`, `mean`, `max`, `min`, `dot`, `zeros`, `ones`, `expand`.
-- Structured SPD `LinOp` constructors: `rbf`, `matern32`, `matern52`, `linear_kernel`, `diag`, `dense` (composable with `+` and scalar `*`).
+See [Functions & Distributions](/docs/reference/functions-and-distributions/) for every built-in distribution, function, covariance kernel, and support type.

@@ -1,0 +1,17 @@
+model assay[Person, Visit, Sample](
+    person: index[Person][Sample],
+    X: real[Sample, Visit],
+    value: real[Sample]
+) {
+    mu: real[Visit] ~ normal(5, 3)
+    tau: positive[Visit] ~ half_normal(2)
+    l_omega: chol_corr[Visit] ~ lkj_corr_chol(2)
+    sigma: positive ~ half_normal(1)
+    l_cov = diag(tau) @ l_omega
+    plate p in Person {
+        level[p]: real[Visit] ~ mv_normal_chol(mu, l_cov)
+    }
+    plate i in Sample {
+        observe value[i] ~ normal(dot(X[i], level[person[i]]), sigma)
+    }
+}

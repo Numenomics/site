@@ -121,112 +121,56 @@ starlight-menu-button button {
   border-radius: 4px;
 }
 
-/* Docs home */
-.hero {
-  gap: 1.5rem;
-  padding-block: 0.5rem 1rem;
+/*
+ * Layout. Starlight splits the spare width between the columns; here the table of
+ * contents keeps one width and the page gets the rest. Code and tables use the full
+ * column, and text stops at a comfortable line length.
+ */
+:root {
+  --sl-content-width: 60rem;
+  --sl-sidebar-width: 15.5rem;
+  --num-toc-width: 13.5rem;
+  --num-measure: 47rem;
 }
 
-.hero h1 {
-  font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.25rem);
-}
-
-.hero .stack {
-  text-align: start;
-}
-
-.hero .copy {
-  align-items: flex-start;
-}
-
-.hero .actions {
-  justify-content: flex-start;
-  gap: 0.75rem;
-}
-
-.hero .sl-link-button {
-  border-radius: 4px;
-  font-weight: 500;
-}
-
-.hero .sl-link-button.secondary {
-  border-color: var(--num-edge);
-}
-
-/* The header already carries the painting, so it appears here only where there is room. */
-.hero > .hero-html {
-  display: none;
+.sl-markdown-content > :is(p, ul, ol, blockquote, .starlight-aside) {
+  max-width: var(--num-measure);
 }
 
 @media (min-width: 72rem) {
-  .hero {
-    grid-template-columns: 1fr 9rem;
+  .right-sidebar-container {
+    width: var(--num-toc-width);
   }
 
-  .hero > .hero-html {
-    display: block;
-    width: 9rem;
+  [data-has-toc] .main-pane {
+    width: calc(100% - var(--num-toc-width));
   }
 
-  .hero-html img {
-    width: 100%;
-    height: auto;
+  .right-sidebar-panel .sl-container {
+    width: auto;
+    max-width: none;
   }
 }
 
-.num-metric-strip {
+/* The playground needs room for two panes. */
+:root:has(.num-pg) {
+  --sl-content-width: 96rem;
+}
+
+/* Page directories: two columns of links with a line between rows. */
+.num-directory {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: 1rem 1.75rem;
-  padding-block: 1rem;
-  border-block: 1px solid var(--num-line);
-}
-
-.sl-markdown-content .num-metric-card {
-  margin: 0;
-}
-
-.num-metric-card strong {
-  display: block;
-  font: 550 1.5rem/1.2 var(--num-serif);
-  font-variant-numeric: lining-nums;
-}
-
-.num-metric-card span {
-  display: block;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-
-.num-reasons {
-  columns: 2 17rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   column-gap: 2.5rem;
 }
 
-.num-reasons h3 {
-  margin-top: 0 !important;
-  break-after: avoid;
-}
-
-.num-reasons p {
-  margin: 0.35rem 0 1.5rem !important;
-  break-inside: avoid;
-}
-
-.num-directory {
-  border-block: 1px solid var(--num-ink);
-}
-
-.num-directory .sl-link-card {
+.sl-markdown-content .num-directory .sl-link-card {
   margin: 0;
   padding: 1rem 0;
   border: 0;
+  border-top: 1px solid var(--num-line);
   border-radius: 0;
   box-shadow: none;
-}
-
-.num-directory .sl-link-card + .sl-link-card {
-  border-top: 1px solid var(--num-line);
 }
 
 .num-directory .sl-link-card:hover {
@@ -235,7 +179,7 @@ starlight-menu-button button {
 
 .num-directory .sl-link-card .title {
   color: var(--num-ink);
-  font: 550 1.375rem/1.2 var(--num-serif);
+  font: 550 1.25rem/1.2 var(--num-serif);
 }
 
 .num-directory .sl-link-card:hover .title {
@@ -247,16 +191,4 @@ starlight-menu-button button {
 
 .num-directory .sl-link-card > svg {
   display: none;
-}
-
-.num-badge {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--num-moss);
-  border-radius: 4px;
-  background: var(--num-moss-wash);
-  color: var(--num-moss);
-  font-size: 0.875rem;
-  font-weight: 500;
-  vertical-align: middle;
 }
