@@ -69,6 +69,77 @@ const SCHOOLS_LOGIT_EXPLAIN = `  7 → 7 sampling dimensions  (0.00% reduced)
   [pass 6] bijectors                    FIRED   (tau: Exp)
   Execution: WASM · f64 · non-centered reconstruction enabled`;
 
+const HMM_SOURCE = `module demo.hmm
+
+model hmm[seq Time, State](y: real[Time]) {
+    pi: simplex[State] ~ dirichlet(ones(State))
+    plate s in State {
+        trans[s]: simplex[State] ~ dirichlet(ones(State))
+        mu[s] ~ normal(0, 5)
+        sigma[s]: positive ~ half_normal(2)
+    }
+    plate t in Time {
+        z[t]: finite[State] ~ categorical(select(t == 0, pi, trans[z[t - 1]]))
+        observe y[t] ~ normal(mu[z[t]], sigma[z[t]])
+    }
+}`;
+
+const HMM_DATA = JSON.stringify(
+  {
+    dims: { Time: 10, State: 2 },
+    y: [-2.2, -1.9, -2.1, -1.8, 2.0, 2.3, 1.9, 2.1, -2.0, 2.2],
+  },
+  null,
+  2,
+);
+
+const HMM_EXPLAIN = `  20 → 10 sampling dimensions  (50.00% reduced)
+  [pass 3] hmm.forward_marginal         FIRED   (z[Time]: finite[State] eliminated via Pass 3 exact forward algorithm; reconstructed via FFBS, cert=Proved@...)
+  [pass 6] bijectors                    FIRED   (pi: Simplex, trans: Simplex, sigma: Exp)
+  Execution: WASM · f64 · FFBS discrete reconstruction enabled`;
+
+const CUSTOM_DIST_SOURCE = `// Tier 2 extensibility: pure helper \`fn\` + custom \`dist\` family
+module demo.custom_dist
+
+// Pure helper compiled inline into ModelGraph v2 IR
+fn shifted_loc(mu: real, x: real, beta: real) -> real {
+    return mu + beta * x
+}
+
+// Custom bounded distribution on (0, 1) with exact Jacobian
+dist logit_normal(mu: real, sigma: real) |y| {
+    z = logit(y)
+    return -0.5 * ((z - mu) / sigma)^2 - log(sigma) - 0.5 * log(2.0 * 3.141592653589793) - log(y) - log1p(-y)
+}
+
+model custom_dist[Obs](
+    x: real[Obs],
+    y: real[Obs]
+) {
+    // Population-level hyperparameters
+    mu ~ normal(0.0, 2.0)
+    beta ~ normal(0.0, 1.0)
+    sigma: positive ~ exponential(1.0)
+    plate i in Obs {
+        loc = shifted_loc(mu, x[i], beta)
+        observe y[i] ~ logit_normal(loc, sigma)
+    }
+}`;
+
+const CUSTOM_DIST_DATA = JSON.stringify(
+  {
+    dims: { Obs: 6 },
+    x: [-1.5, -0.8, -0.2, 0.3, 0.9, 1.6],
+    y: [0.18, 0.32, 0.46, 0.57, 0.71, 0.84],
+  },
+  null,
+  2,
+);
+
+const CUSTOM_DIST_EXPLAIN = `  3 → 3 sampling dimensions  (0.00% reduced)
+  [pass 6] bijectors                    FIRED   (sigma: Exp)
+  Execution: WASM · f64 · custom fn/dist inlined to ModelGraph v2 Potential`;
+
 const HMM_BAD_SOURCE = `model bad_hmm[seq Time, State](
     pi: simplex[State],
     trans: simplex[State][State],
@@ -147,6 +218,17 @@ const FIXTURES = {
     check:
       '{\n  "ok": true,\n  "model_name": "schools_logit",\n  "dims": ["School", "Obs"],\n  "params": 3,\n  "factors": 2,\n  "emits": 1,\n  "diagnostics": []\n}',
   },
+  hmm: {
+    lang: 'num',
+    model: 'hmm',
+    module: 'demo.hmm',
+    source: HMM_SOURCE,
+    dataJson: HMM_DATA,
+    explainDataJson: HMM_DATA,
+    explain: HMM_EXPLAIN,
+    check:
+      '{\n  "ok": true,\n  "model_name": "hmm",\n  "dims": ["Time", "State"],\n  "params": 5,\n  "factors": 6,\n  "emits": 0,\n  "diagnostics": []\n}',
+  },
   hmm_n30: {
     lang: 'num',
     model: 'bad_hmm',
@@ -156,6 +238,17 @@ const FIXTURES = {
     explainDataJson: '{}',
     explain: HMM_BAD_DIAG,
     check: HMM_BAD_DIAG,
+  },
+  custom_dist: {
+    lang: 'num',
+    model: 'custom_dist',
+    module: 'demo.custom_dist',
+    source: CUSTOM_DIST_SOURCE,
+    dataJson: CUSTOM_DIST_DATA,
+    explainDataJson: CUSTOM_DIST_DATA,
+    explain: CUSTOM_DIST_EXPLAIN,
+    check:
+      '{\n  "ok": true,\n  "model_name": "custom_dist",\n  "dims": ["Obs"],\n  "params": 3,\n  "factors": 4,\n  "emits": 0,\n  "diagnostics": []\n}',
   },
   schools_stan: {
     lang: 'stan',
@@ -184,8 +277,14 @@ const FIXTURES = {
       <button type="button" class="num-pg-btn" data-preset="schools_logit">
         schools_logit.num
       </button>
+      <button type="button" class="num-pg-btn" data-preset="hmm">
+        hmm.num
+      </button>
       <button type="button" class="num-pg-btn" data-preset="hmm_n30">
         hmm_n30.num
+      </button>
+      <button type="button" class="num-pg-btn" data-preset="custom_dist">
+        custom_dist.num
       </button>
       <button type="button" class="num-pg-btn" data-preset="schools_stan">
         schools.stan
@@ -285,7 +384,13 @@ const FIXTURES = {
 </section>
 
 <script>
-  type PresetKey = 'schools' | 'schools_logit' | 'hmm_n30' | 'schools_stan';
+  type PresetKey =
+    | 'schools'
+    | 'schools_logit'
+    | 'hmm'
+    | 'hmm_n30'
+    | 'custom_dist'
+    | 'schools_stan';
   type Fixture = {
     lang: 'num' | 'stan';
     model: string;
@@ -331,6 +436,7 @@ const FIXTURES = {
     orig_dim: number;
     reduced_dim: number;
     certificates_verified: number;
+    hmm_marginals?: number;
     eliminations: number;
     non_centerings: number;
     explain_text: string;
@@ -362,6 +468,7 @@ const FIXTURES = {
     reduced_dim: number;
     total_params: number;
     certificates_verified: number;
+    hmm_marginals?: number;
     chains: number;
     warmup: number;
     draws: number;
@@ -417,6 +524,7 @@ const FIXTURES = {
     certsVerified: number,
     hash: string,
     extra?: { label: string; value: string; tone?: 'ok' | 'warn' }[],
+    passBadges?: { text: string; tone: 'signal' | 'ok' | 'hmm' }[],
   ): HTMLElement => {
     const banner = makeEl('div', 'num-pg-banner');
     const pct =
@@ -430,13 +538,24 @@ const FIXTURES = {
         `${origDim.toLocaleString()} → ${reducedDim.toLocaleString()} dims`,
       ),
     );
-    head.appendChild(
-      makeEl(
-        'span',
-        'num-pg-pill num-pg-pill-signal',
-        reducedDim < origDim ? `${pct.toFixed(pct >= 99 ? 2 : 1)}% reduced` : 'Pass 5 chart',
-      ),
-    );
+    if (reducedDim < origDim) {
+      head.appendChild(
+        makeEl('span', 'num-pg-pill num-pg-pill-signal', `${pct.toFixed(pct >= 99 ? 2 : 1)}% reduced`),
+      );
+    } else if (!passBadges || passBadges.length === 0) {
+      head.appendChild(makeEl('span', 'num-pg-pill num-pg-pill-signal', 'Direct / Pass 6'));
+    }
+    if (passBadges) {
+      for (const b of passBadges) {
+        const cls =
+          b.tone === 'hmm'
+            ? 'num-pg-pill num-pg-pill-hmm'
+            : b.tone === 'ok'
+              ? 'num-pg-pill num-pg-pill-ok'
+              : 'num-pg-pill num-pg-pill-signal';
+        head.appendChild(makeEl('span', cls, b.text));
+      }
+    }
     banner.appendChild(head);
 
     const pills = makeEl('div', 'num-pg-banner-meta');
@@ -801,12 +920,33 @@ const FIXTURES = {
       const raw = wasmApi.explain_num(src, dataEditor.value, activeModelOpt(), 6);
       timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
       const res = JSON.parse(raw) as ExplainResult;
+      const hmmCount = res.hmm_marginals ?? 0;
+      const passBadges: { text: string; tone: 'signal' | 'ok' | 'hmm' }[] = [];
+      if (hmmCount > 0) {
+        passBadges.push({ text: 'Pass 3 HMM + FFBS', tone: 'hmm' });
+      }
+      if (res.eliminations > 0) {
+        passBadges.push({ text: 'Pass 4 LogQuad', tone: 'ok' });
+      }
+      if (res.non_centerings > 0) {
+        passBadges.push({ text: 'Pass 5 chart', tone: 'signal' });
+      }
+      const extra: { label: string; value: string; tone?: 'ok' | 'warn' }[] = [];
+      if (hmmCount > 0) {
+        extra.push({ label: 'hmm marginals', value: String(hmmCount), tone: 'ok' });
+      }
+      extra.push({ label: 'eliminations', value: String(res.eliminations) });
+      extra.push({ label: 'non-centered', value: String(res.non_centerings) });
       modeLabel.textContent = 'explain_num() — live WASM';
       setStructured(
-        buildCollapseBanner(res.orig_dim, res.reduced_dim, res.certificates_verified, res.model_hash, [
-          { label: 'eliminations', value: String(res.eliminations) },
-          { label: 'non-centered', value: String(res.non_centerings) },
-        ]),
+        buildCollapseBanner(
+          res.orig_dim,
+          res.reduced_dim,
+          res.certificates_verified,
+          res.model_hash,
+          extra,
+          passBadges,
+        ),
       );
       output.textContent = res.explain_text;
     };
@@ -827,16 +967,31 @@ const FIXTURES = {
       const raw = wasmApi.sample_num(src, dataEditor.value, activeModelOpt(), chains, warmup, draws, 42n);
       timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
       const res = JSON.parse(raw) as SampleResult;
+      const hmmCount = res.hmm_marginals ?? 0;
+      const passBadges: { text: string; tone: 'signal' | 'ok' | 'hmm' }[] = [];
+      if (hmmCount > 0) {
+        passBadges.push({ text: 'Pass 3 HMM + FFBS', tone: 'hmm' });
+      }
+      const extra: { label: string; value: string; tone?: 'ok' | 'warn' }[] = [];
+      if (hmmCount > 0) {
+        extra.push({ label: 'hmm marginals', value: String(hmmCount), tone: 'ok' });
+      }
+      extra.push({ label: 'draws', value: String(res.total_draws) });
+      extra.push({
+        label: 'divergences',
+        value: String(res.divergences),
+        tone: res.divergences > 0 ? 'warn' : 'ok',
+      });
       modeLabel.textContent = `sample_num() — ${res.chains}×${res.draws} live WASM NUTS`;
       setStructured(
-        buildCollapseBanner(res.orig_dim, res.reduced_dim, res.certificates_verified, res.model_hash, [
-          { label: 'draws', value: String(res.total_draws) },
-          {
-            label: 'divergences',
-            value: String(res.divergences),
-            tone: res.divergences > 0 ? 'warn' : 'ok',
-          },
-        ]),
+        buildCollapseBanner(
+          res.orig_dim,
+          res.reduced_dim,
+          res.certificates_verified,
+          res.model_hash,
+          extra,
+          passBadges,
+        ),
         buildIntervalChart(res.summaries),
         buildSummaryTable(res),
       );
@@ -1148,6 +1303,12 @@ const FIXTURES = {
   .num-pg-pill-signal {
     border-color: var(--num-signal);
     color: var(--num-signal);
+    font-weight: 600;
+  }
+
+  .num-pg-pill-hmm {
+    border-color: var(--num-blue);
+    color: var(--num-blue);
     font-weight: 600;
   }
 
