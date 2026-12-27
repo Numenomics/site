@@ -1,6 +1,6 @@
 ---
 title: MCP Agent Server
-description: "Built-in zero-dependency JSON-RPC 2.0 MCP server (numenomics mcp) with progressive 6-eager/10-deferred tool discovery, async sampling jobs, num_predict, and actionable next hints."
+description: "Built-in zero-dependency JSON-RPC 2.0 MCP server (numenomics mcp) with progressive 6-eager/11-deferred tool discovery, async sampling jobs, num_predict, num_doc, and actionable next hints."
 ---
 
 `numenomics mcp` (`crates/numenomics-cli/src/mcp.rs`) serves a zero-extra-dependency **JSON-RPC 2.0** Model Context Protocol server over stdio (`protocolVersion: "2024-11-05"`). Every tool accepts inline `.num` source text—no temp files required—shares the exact backend builders used by the CLI `--json` flags, and returns structured responses paired with actionable **`next`** hints.
@@ -18,9 +18,9 @@ description: "Built-in zero-dependency JSON-RPC 2.0 MCP server (numenomics mcp) 
 }
 ```
 
-## Progressive Tool Discovery (6 Eager + 10 Deferred)
+## Progressive Tool Discovery (6 Eager + 11 Deferred)
 
-To keep agent context windows lean, `tools/list` exposes a **6-tool eager core** plus `num_tool_search` and `num_tool_call` to discover and invoke **10 deferred tools** on demand. Direct `tools/call` remains supported for all 16 tools.
+To keep agent context windows lean, `tools/list` exposes a **6-tool eager core** plus `num_tool_search` and `num_tool_call` to discover and invoke **11 deferred tools** on demand. Direct `tools/call` remains supported for all 17 tools.
 
 ### Eager Core Tools (`tools/list`)
 
@@ -38,6 +38,7 @@ To keep agent context windows lean, `tools/list` exposes a **6-tool eager core**
 | Tool | Purpose |
 | :--- | :--- |
 | **`num_fmt`** | Canonically format inline `.num` source via `format_source`. |
+| **`num_doc`** | Serve built-in offline `.num` language docs directly from the binary (`topic`: `"overview" \| "syntax" \| "distributions" \| "passes" \| "diagnostics" \| "workflow" \| "importers"`). |
 | **`num_prior_predictive`** | Deterministic `PriorPredictive` forward simulation over inline `.num` source and data (`seed`). |
 | **`num_predict`** | Generate out-of-sample draws from a persisted `.numfit` artifact (`fitPath`, `newdata`, `kind`: `"linpred" \| "epred" \| "predict"`, `allowNewLevels`). |
 | **`num_loo`** | Compute PSIS-LOO-CV and WAIC (`elpd_loo`, `p_loo`, Pareto `k` diagnostics) directly from a persisted `.numfit` artifact and data. |

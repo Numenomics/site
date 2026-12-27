@@ -1,6 +1,6 @@
 ---
 title: CLI Reference
-description: "Unified zero-extra-dependency numenomics CLI commands (check, fmt, explain, sample, predict, sbc, audit, bisect, mcp), Prior/Posterior SBC, linpred/epred/predict, and --json/--ndjson output."
+description: "Unified zero-extra-dependency numenomics CLI commands (check, fmt, explain, sample, predict, sbc, audit, bisect, doc, bench, mcp), Prior/Posterior SBC, linpred/epred/predict, speedup receipts, and --json/--ndjson output."
 ---
 
 The `numenomics` CLI (`crates/numenomics-cli`) provides a single zero-C++ entry point for validating, formatting, explaining, sampling, calibrating, auditing, and serving `.num` models.
@@ -19,6 +19,8 @@ COMMANDS:
     sbc     <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--json]
     audit   <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
     bisect  <file.num> --data <data.json> [--model <name>] [--json]
+    doc     [topic] [--json]
+    bench   <file.num> --data <data.json> [--iters N] [--card] [--svg <path>] [--json]
     mcp     Serve JSON-RPC 2.0 MCP tools over stdio
 ```
 
@@ -117,3 +119,43 @@ numenomics bisect schools.num --data schools.json --json
 - `audit` replays proof certificates in `numenomics-cert` and checks Bayes factorization (`log p_joint ≈ log p_marg + log p_cond`, `AUDIT_TOL = 1e-10`) against `numenomics-ref`.
 - `audit --ndjson` streams **Tenet-style newline-delimited JSON (NDJSON) verification receipts**—one header line followed by per-entry lines—so CI pipelines and agents can consume or archive receipts incrementally.
 - `bisect` sweeps `--optimize 0..=6` automatically to isolate the exact pass responsible for any numerical discrepancy.
+
+### Offline Language Reference (`doc`)
+
+```sh
+numenomics doc
+numenomics doc syntax
+numenomics doc passes --json
+```
+
+Serves a compact, offline, agent- and human-readable `.num` language reference compiled directly into the `numenomics` binary (inspired by `kova doc` — see RFC-002 Wave 2). No network access or external docs checkout is required.
+
+Available topics: `overview`, `syntax`, `distributions`, `passes`, `diagnostics`, `workflow`, and `importers`.
+
+- Omitting `[topic]` prints the `overview` topic (or index of topics).
+- Passing `--json` returns structured JSON for coding agents and scripts (also exposed via the deferred MCP tool `num_doc`).
+
+### Verifiable Speedup Receipts (`bench`)
+
+```sh
+numenomics bench schools.num --data schools.json --iters 1000 --card
+numenomics bench schools.num --data schools.json --iters 1000 --card --svg schools-receipt.svg
+numenomics bench schools.num --data schools.json --iters 1000 --json
+```
+
+Benchmarks unoptimized (`optimize=0`) versus fully optimized (`optimize=6`) execution over `--iters N` iterations and emits a **verifiable `numenomics speedup receipt`** (inspired by `bloodrust`'s `card --svg` workflow — see RFC-002 Wave 2) pairing median timings with live `RefInterpreter` parity verification, certificate counts, hardware tag, and an exact reproduction command:
+
+```text
+┌─ numenomics speedup receipt ──────────────────────────────────────────┐
+│ model:       schools (sha256: <model_hash>)                           │
+│ optimize=0:  median <t0> ms   (dims: <d0>, RefInterpreter parity N/A) │
+│ optimize=6:  median <t6> ms   (dims: <d6>, certs verified: <k>/<k>)   │
+│ speedup:     <t0/t6>x         parity: PASS (RefInterpreter, tol 1e-10)│
+│ hardware:    <os/arch/cpu>                                            │
+│ repro:       numenomics bench schools.num --data schools.json ...     │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+- `--card` prints the formatted terminal receipt card.
+- `--svg <path>` writes a self-contained SVG speedup receipt card suitable for PRs, docs, and benchmarks.
+- `--json` emits the raw machine-readable receipt payload (timings, speedup ratio, parity status, certificate count, hardware tag, and `repro` command) for CI gates.
