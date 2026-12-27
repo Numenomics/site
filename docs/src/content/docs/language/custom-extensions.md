@@ -60,7 +60,7 @@ model soft_sum[K](y: real[K]) {
 
 Tier 2 extensions stay inside the pure, total, statically-staged `.num` IR so they can be parsed, formatted, type-checked, differentiated, and audited without leaving the language.
 
-> **Status note:** Tier 2 syntax (`fn`, `dist ... |y| { ... }`, and closure-based `ode_rk45`/`ode_bdf` with `|t, y| { ... }`) is being rolled out in the PPL v2 language track. Check `num_capabilities` or `numenomics check` for support in your installed binary.
+> **Status note:** Tier 2 syntax (`fn`, `dist ... |y| { ... }`, and closure-based `ode_rk45`/`ode_bdf` with `|t, y| { ... }`) is being rolled out in the Numenomics PPL language track. Check `num_capabilities` or `numenomics check` for support in your installed binary.
 
 ### Pure User-Defined Functions (`fn`)
 

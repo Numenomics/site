@@ -1,6 +1,6 @@
 ---
 title: Certificates & Lean 4
-description: "Untrusted optimizer, 4 Lean 4 verified rewrite theorems, 2-tier slean/Lean 4 CI cadence, 25-word Tono binary proof certificates, Anneal verification receipts (--ndjson), Couplet assumption ledgers, Mermaid rewrite graphs, and the zero-unsafe PPL v2 invariant."
+description: "Untrusted optimizer, 4 Lean 4 verified rewrite theorems, 2-tier slean/Lean 4 CI cadence, 25-word Tono binary proof certificates, Anneal verification receipts (--ndjson), Couplet assumption ledgers, Mermaid rewrite graphs, and the zero-unsafe PPL invariant."
 ---
 
 Numenomics flips the usual compiler trust boundary: **the optimizer is untrusted and certificate-emitting**. Every exact rewrite carries a `RewriteCertificate` bound by SHA-256 to its payload, checked deterministically by the small verifier in `numenomics-cert`.
@@ -141,6 +141,6 @@ Entries are scoped per model (`<model>:<key>` or `<model>:model_hash` when `assu
 numenomics explain schools.num --data data.json --mermaid
 ```
 
-## Zero-`unsafe` PPL v2 Invariant
+## Zero-`unsafe` PPL Invariant
 
-The `gate9_zero_unsafe_across_all_ppl_v2_crates` regression gate enforces **zero** `unsafe {`, `unsafe fn`, `unsafe impl`, or `unsafe trait` occurrences across `src/**/*.rs` in all nine PPL v2 crates (`numenomics-model`, `numenomics-syntax`, `numenomics-ref`, `numenomics-cert`, `numenomics-passes`, `numenomics-lower`, `numenomics-stan-import`, `numenomics-lsp`, `numenomics-cli`) plus `bindings/numenomics-wasm/src/ppl.rs`.
+The `ppl_crates_contain_no_unsafe` regression gate enforces **zero** `unsafe {`, `unsafe fn`, `unsafe impl`, or `unsafe trait` occurrences across `src/**/*.rs` in all nine PPL crates (`numenomics-model`, `numenomics-syntax`, `numenomics-ref`, `numenomics-cert`, `numenomics-passes`, `numenomics-lower`, `numenomics-stan-import`, `numenomics-lsp`, `numenomics-cli`) plus `bindings/numenomics-wasm/src/ppl.rs`.
