@@ -79,7 +79,7 @@ The standalone `.num` language, the R interface (`model({ ... })`), and the Pyth
 
 ## 2. Prepare `schools.json`
 
-Data files are JSON objects with a `"dims"` map for dynamic dimension sizes and flat 1D arrays for every data variable. Index arrays (`index[Dim]`) are zero-based (`0..|Dim|-1`), and 2D or higher-rank tensors (such as `X: real[Obs, P]`) are flattened row-major 1D arrays:
+Data files are JSON objects with a `"dims"` map for dynamic dimension sizes and JSON arrays for each data variable. Index arrays (`index[Dim]`) are zero-based (`0..|Dim|-1`), and 2D or higher-rank tensors (such as `X: real[Obs, P]`) accept nested ND JSON arrays directly (flattened row-major 1D arrays are also supported):
 
 ```json
 {
