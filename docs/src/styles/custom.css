@@ -1,0 +1,152 @@
+@font-face {
+  font-family: Alegreya;
+  src: url('/assets/fonts/alegreya-roman.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Alegreya;
+  src: url('/assets/fonts/alegreya-italic.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('/assets/fonts/alegreya-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('/assets/fonts/alegreya-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --sl-font: 'Alegreya Sans', 'Trebuchet MS', system-ui, sans-serif;
+  --sl-font-system: 'Alegreya Sans', 'Trebuchet MS', system-ui, sans-serif;
+  --sl-font-heading: Alegreya, Georgia, serif;
+  --num-serif: Alegreya, Georgia, serif;
+
+  /* Dark palette matched to numenomics.com */
+  --sl-color-accent-low: #2b1d18;
+  --sl-color-accent: #ff916a;
+  --sl-color-accent-high: #ffd2c1;
+  --sl-color-white: #e7f0ef;
+  --sl-color-gray-1: #d4e2e5;
+  --sl-color-gray-2: #c4d4d8;
+  --sl-color-gray-3: #8fa6ac;
+  --sl-color-gray-4: #4c666d;
+  --sl-color-gray-5: #223842;
+  --sl-color-gray-6: #162933;
+  --sl-color-black: #101f28;
+  --sl-color-bg: #101f28;
+  --sl-color-bg-nav: #101f28;
+  --sl-color-bg-sidebar: #0d1a22;
+  --sl-color-hairline-light: #2a4149;
+  --sl-color-hairline: #3a5258;
+  --num-blue: #a4cdf2;
+  --num-green: #8cc9b5;
+  --num-signal: #ff916a;
+}
+
+:root[data-theme='light'] {
+  /* Light palette matched to numenomics.com */
+  --sl-color-accent-low: #f7e4de;
+  --sl-color-accent: #ba4021;
+  --sl-color-accent-high: #6d220f;
+  --sl-color-white: #172f49;
+  --sl-color-gray-1: #243b4d;
+  --sl-color-gray-2: #364959;
+  --sl-color-gray-3: #5b707d;
+  --sl-color-gray-4: #8fa3a0;
+  --sl-color-gray-5: #c4d2cc;
+  --sl-color-gray-6: #eef2ec;
+  --sl-color-gray-7: #f5f7f1;
+  --sl-color-black: #fafbf7;
+  --sl-color-bg: #fafbf7;
+  --sl-color-bg-nav: #fafbf7;
+  --sl-color-bg-sidebar: #f3f6f0;
+  --sl-color-hairline-light: #d5e0da;
+  --sl-color-hairline: #c4d2cc;
+  --num-blue: #204e79;
+  --num-green: #427769;
+  --num-signal: #ba4021;
+}
+
+.hero h1,
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+.site-title {
+  font-family: var(--num-serif);
+  letter-spacing: -0.02em;
+}
+
+.hero .tagline {
+  font-family: var(--num-serif);
+  font-style: italic;
+  color: var(--num-green);
+}
+
+.site-title {
+  font-weight: 650;
+  font-size: 1.25rem;
+}
+
+.num-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-block: 1.25rem 1.75rem;
+}
+
+.num-metric-card {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+}
+
+.num-metric-card strong {
+  display: block;
+  font-family: var(--num-serif);
+  font-size: 1.55rem;
+  line-height: 1.15;
+  color: var(--num-signal);
+}
+
+.num-metric-card span {
+  font-size: 0.875rem;
+  color: var(--sl-color-gray-2);
+}
+
+.num-explain-box {
+  border: 1px solid var(--sl-color-hairline);
+  border-left: 3px solid var(--num-green);
+  border-radius: 0.375rem;
+  padding: 0.9rem 1.1rem;
+  margin-block: 1rem;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  font-family: var(--sl-font-mono);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.num-badge {
+  display: inline-block;
+  border: 1px solid var(--num-green);
+  color: var(--num-green);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: middle;
+}

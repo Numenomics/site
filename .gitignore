@@ -1,5 +1,10 @@
 .wrangler/
 node_modules/
+docs/node_modules/
+docs/.astro/
+public/docs/
+public/llms.txt
+public/llms-full.txt
 .dev.vars
 .dev.vars.*
 .env

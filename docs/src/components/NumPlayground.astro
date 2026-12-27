@@ -1,0 +1,379 @@
+---
+const SCHOOLS_SOURCE = `model schools[School, Obs](
+    school: index[School][Obs],
+    y: real[Obs]
+) {
+    mu ~ normal(0, 5)
+    tau: positive ~ half_normal(5)
+    sigma: positive ~ exponential(1)
+    plate g in School {
+        alpha[g] ~ normal(mu, tau)
+    }
+    plate i in Obs {
+        observe y[i] ~ normal(alpha[school[i]], sigma)
+    }
+    emit school_mean = alpha
+}`;
+
+const SCHOOLS_EXPLAIN = `Status: OK (Pass 0 static checks passed)
+Model: schools [School=10000, Obs=50000]
+Canonical IR: sha256:9f2c4a... (byte-identical across .num / R / Python)
+
+  10,003 → 3 sampling dimensions  (99.97% reduced)
+  [pass 2] sufficient_stats   FIRED   (Obs=50,000 → School=10,000)
+  [pass 4] logquad.eliminate  FIRED   (alpha[School], solver=BlockDiag, tono_cert=25 words)
+  [pass 5] non_center_chart   SKIPPED (alpha already eliminated)
+  [pass 6] bijectors          FIRED   (tau: Exp, sigma: Exp)
+  Execution: Tier 1 CPU · f64 · static reverse-AD · conditional reconstruction K enabled`;
+
+const HMM_SOURCE = `model hmm[seq Time, State](
+    y: real[Time]
+) {
+    pi: simplex[State] ~ dirichlet(ones(State))
+    plate s in State {
+        trans[s]: simplex[State] ~ dirichlet(ones(State))
+        mu[s] ~ normal(0, 5)
+    }
+    sigma: positive ~ exponential(1)
+    plate t in Time {
+        z[t]: finite[State] ~ categorical(select(t == 0, pi, trans[z[t - 1]]))
+        observe y[t] ~ normal(mu[z[t]], sigma)
+    }
+}`;
+
+const HMM_EXPLAIN = `Status: OK (Pass 0 static checks passed — N30 guard verified)
+Model: hmm [seq Time, State]
+Guard fact: select(t == 0, ...) establishes 1 <= Time for z[t - 1]
+
+  [pass 3] discrete.elim      FIRED   (z[Time]: finite[State] forward-backward sum-product)
+  [pass 6] bijectors          FIRED   (pi: Simplex, trans[s]: Simplex, sigma: Exp)
+  Tip: Remove select(t == 0, ...) to trigger N30 counterexample {"Time": 0}.`;
+
+const HMM_BAD_SOURCE = `model hmm_unguarded[seq Time, State](
+    y: real[Time]
+) {
+    plate s in State {
+        trans[s]: simplex[State] ~ dirichlet(ones(State))
+        mu[s] ~ normal(0, 5)
+    }
+    sigma: positive ~ exponential(1)
+    plate t in Time {
+        z[t]: finite[State] ~ categorical(trans[z[t - 1]])
+        observe y[t] ~ normal(mu[z[t]], sigma)
+    }
+}`;
+
+const HMM_BAD_DIAG = `{
+  "status": "refused",
+  "code": "N30",
+  "kind": "UnguardedIndex",
+  "counterexample": { "Time": 0 },
+  "missing_fact": "1 <= Time",
+  "message": "sequence index z[t - 1] may go negative when Time = 0; guard with select(t == 0, ...)"
+}`;
+---
+
+<section
+  class="num-playground not-content"
+  data-num-playground
+  data-wasm-entry="/docs/wasm/numenomics_wasm.js"
+  aria-label="Interactive .num playground"
+>
+  <div class="num-pg-toolbar">
+    <div class="num-pg-presets" role="group" aria-label="Model presets">
+      <button type="button" class="num-pg-btn is-active" data-preset="schools">
+        schools.num
+      </button>
+      <button type="button" class="num-pg-btn" data-preset="hmm">
+        hmm.num
+      </button>
+      <button type="button" class="num-pg-btn" data-preset="hmm-n30">
+        hmm (N30 error)
+      </button>
+    </div>
+    <div class="num-pg-actions">
+      <button type="button" class="num-pg-action" data-action="check">Check</button>
+      <button type="button" class="num-pg-action" data-action="format">Format</button>
+      <button type="button" class="num-pg-action num-pg-primary" data-action="explain">Explain</button>
+    </div>
+  </div>
+
+  <div class="num-pg-grid">
+    <label class="num-pg-editor-wrap">
+      <span class="num-pg-label">Model source (<code>.num</code>)</span>
+      <textarea
+        class="num-pg-editor"
+        data-pg-editor
+        spellcheck="false"
+        rows="18"
+      >{SCHOOLS_SOURCE}</textarea>
+    </label>
+
+    <div class="num-pg-output-wrap">
+      <div class="num-pg-label-row">
+        <span class="num-pg-label" data-pg-mode-label>Precomputed explain preview</span>
+        <span class="num-badge" data-pg-badge>WASM hook ready</span>
+      </div>
+      <pre class="num-pg-output" data-pg-output aria-live="polite"><code>{SCHOOLS_EXPLAIN}</code></pre>
+    </div>
+  </div>
+
+  <p class="num-pg-note">
+    Runs in static preview mode until <code>numenomics-wasm</code> is bundled at
+    <code>/docs/wasm/numenomics_wasm.js</code>. Edit freely and click
+    <strong>Check</strong>, <strong>Format</strong>, or <strong>Explain</strong> — or run
+    <code>numenomics explain</code> locally via CLI or MCP.
+  </p>
+
+  <script
+    type="application/json"
+    data-pg-fixtures
+    set:html={JSON.stringify({
+      schools: {
+        source: SCHOOLS_SOURCE,
+        explain: SCHOOLS_EXPLAIN,
+        check: '{\n  "status": "ok",\n  "model": "schools",\n  "dims": ["School", "Obs"],\n  "diagnostics": []\n}',
+      },
+      hmm: {
+        source: HMM_SOURCE,
+        explain: HMM_EXPLAIN,
+        check: '{\n  "status": "ok",\n  "model": "hmm",\n  "dims": ["seq Time", "State"],\n  "diagnostics": []\n}',
+      },
+      'hmm-n30': {
+        source: HMM_BAD_SOURCE,
+        explain: HMM_BAD_DIAG,
+        check: HMM_BAD_DIAG,
+      },
+    })}
+  />
+</section>
+
+<script>
+  type PresetKey = 'schools' | 'hmm' | 'hmm-n30';
+  type Fixture = { source: string; explain: string; check: string };
+  type WasmApi = {
+    check_num?: (src: string) => string;
+    format_num?: (src: string) => string;
+    explain_num?: (src: string, dataJson: string) => string;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-num-playground]')) {
+    const editor = root.querySelector<HTMLTextAreaElement>('[data-pg-editor]');
+    const output = root.querySelector<HTMLElement>('[data-pg-output] code');
+    const modeLabel = root.querySelector<HTMLElement>('[data-pg-mode-label]');
+    const badge = root.querySelector<HTMLElement>('[data-pg-badge]');
+    const fixtureEl = root.querySelector<HTMLScriptElement>('[data-pg-fixtures]');
+    if (!editor || !output || !modeLabel || !badge || !fixtureEl) continue;
+
+    const fixtures = JSON.parse(fixtureEl.textContent ?? '{}') as Record<PresetKey, Fixture>;
+    let activePreset: PresetKey = 'schools';
+    let wasmApi: WasmApi | null = null;
+    const wasmEntry = root.dataset.wasmEntry;
+
+    // Optional progressive enhancement: bind numenomics-wasm when published at /docs/wasm/.
+    if (wasmEntry) {
+      import(/* @vite-ignore */ wasmEntry)
+        .then(async (mod) => {
+          if (typeof mod.default === 'function') await mod.default();
+          wasmApi = mod as WasmApi;
+          badge.textContent = 'WASM live';
+        })
+        .catch(() => {
+          badge.textContent = 'Static preview';
+        });
+    }
+
+    const setPreset = (key: PresetKey) => {
+      activePreset = key;
+      editor.value = fixtures[key].source;
+      output.textContent = fixtures[key].explain;
+      modeLabel.textContent = wasmApi ? 'WASM ready' : 'Precomputed explain preview';
+      for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
+        btn.classList.toggle('is-active', btn.dataset.preset === key);
+      }
+    };
+
+    const runPreviewCheck = (src: string): string => {
+      if (wasmApi?.check_num) return wasmApi.check_num(src);
+      const hasLag = /\[\s*[a-zA-Z_]\w*\s*-\s*1\s*\]/.test(src);
+      const hasSelectGuard = /select\s*\(\s*[a-zA-Z_]\w*\s*==\s*0\s*,/.test(src);
+      if (hasLag && !hasSelectGuard) {
+        return fixtures['hmm-n30'].check;
+      }
+      if (src.trim() === fixtures[activePreset].source.trim()) {
+        return fixtures[activePreset].check;
+      }
+      return JSON.stringify(
+        {
+          status: 'preview',
+          note: 'No obvious N30 unguarded lag detected by static preview. Connect numenomics-wasm or run `numenomics check` for full Pass 0 validation.',
+        },
+        null,
+        2,
+      );
+    };
+
+    const runPreviewExplain = (src: string): string => {
+      if (wasmApi?.explain_num) return wasmApi.explain_num(src, '{}');
+      const hasLag = /\[\s*[a-zA-Z_]\w*\s*-\s*1\s*\]/.test(src);
+      const hasSelectGuard = /select\s*\(\s*[a-zA-Z_]\w*\s*==\s*0\s*,/.test(src);
+      if (hasLag && !hasSelectGuard) {
+        return fixtures['hmm-n30'].explain;
+      }
+      if (src.trim() === fixtures[activePreset].source.trim()) {
+        return fixtures[activePreset].explain;
+      }
+      return 'Static preview mode: edited source differs from preset.\nConnect numenomics-wasm or run `numenomics explain <file.num>` locally for live Pass 0–6 output.';
+    };
+
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset as PresetKey | undefined;
+        if (key && fixtures[key]) setPreset(key);
+      });
+    }
+
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-action]')) {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        const src = editor.value;
+        if (action === 'check') {
+          modeLabel.textContent = wasmApi ? 'check_num() output' : 'Check preview';
+          output.textContent = runPreviewCheck(src);
+        } else if (action === 'format') {
+          if (wasmApi?.format_num) {
+            editor.value = wasmApi.format_num(src);
+            modeLabel.textContent = 'format_num() output';
+            output.textContent = 'Formatted via numenomics-wasm.';
+          } else {
+            modeLabel.textContent = 'Format preview';
+            output.textContent =
+              'Canonical formatting runs in numenomics-wasm or via `numenomics fmt --write <file.num>`.';
+          }
+        } else if (action === 'explain') {
+          modeLabel.textContent = wasmApi ? 'explain_num() output' : 'Precomputed explain preview';
+          output.textContent = runPreviewExplain(src);
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .num-playground {
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.65rem;
+    overflow: hidden;
+    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+    margin-block: 1.5rem;
+  }
+
+  .num-pg-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-sidebar);
+  }
+
+  .num-pg-presets,
+  .num-pg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .num-pg-btn,
+  .num-pg-action {
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    border-radius: 0.375rem;
+    padding: 0.32rem 0.75rem;
+    font-size: 0.85rem;
+    font-family: var(--sl-font);
+    cursor: pointer;
+  }
+
+  .num-pg-btn.is-active {
+    border-color: var(--num-signal);
+    color: var(--num-signal);
+    font-weight: 600;
+  }
+
+  .num-pg-primary {
+    background: var(--num-signal);
+    border-color: var(--num-signal);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .num-pg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0;
+  }
+
+  .num-pg-editor-wrap,
+  .num-pg-output-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .num-pg-editor-wrap {
+    border-right: 1px solid var(--sl-color-hairline);
+  }
+
+  .num-pg-label,
+  .num-pg-label-row {
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-2);
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--sl-color-hairline-light);
+    background: var(--sl-color-bg-sidebar);
+  }
+
+  .num-pg-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .num-pg-editor,
+  .num-pg-output {
+    margin: 0;
+    border: 0;
+    padding: 0.9rem 1rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    min-height: 18rem;
+    overflow: auto;
+  }
+
+  .num-pg-editor {
+    resize: vertical;
+  }
+
+  .num-pg-note {
+    margin: 0;
+    padding: 0.65rem 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    font-size: 0.84rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  @media (max-width: 48rem) {
+    .num-pg-editor-wrap {
+      border-right: 0;
+      border-bottom: 1px solid var(--sl-color-hairline);
+    }
+  }
+</style>

@@ -1,0 +1,48 @@
+---
+title: Interactive Playground
+description: Inspect schools.num, hmm.num, and N30 counterexamples with static previews and a ready WASM hook.
+---
+
+import NumPlayground from '../../components/NumPlayground.astro';
+
+Explore canonical `.num` models directly in your browser. Switch presets between **`schools.num`** (Pass 4 `10,003 → 3` collapse), **`hmm.num`** (guarded `select`), and **`hmm (N30 error)`** (unguarded sequence lag counterexample).
+
+<NumPlayground />
+
+## Connecting Live `numenomics-wasm`
+
+The component checks for `/docs/wasm/numenomics_wasm.js` at runtime and automatically upgrades from static preview mode to live Rust-in-WASM execution exporting:
+
+- `check_num(source: string): string` — parses, lowers, Pass-0 checks, and returns JSON diagnostics including `N30` counterexamples.
+- `format_num(source: string): string` — runs `numenomics_syntax::format_source`.
+- `explain_num(source: string, dataJson: string): string` — compiles `CompiledPlan` and returns Pass 0–6 decisions.
+
+## No-JS Fallback (`schools.num`)
+
+Even with JavaScript disabled, the canonical centered hierarchical model and its `explain()` summary stay readable:
+
+```num
+model schools[School, Obs](
+    school: index[School][Obs],
+    y: real[Obs]
+) {
+    mu ~ normal(0, 5)
+    tau: positive ~ half_normal(5)
+    sigma: positive ~ exponential(1)
+    plate g in School {
+        alpha[g] ~ normal(mu, tau)
+    }
+    plate i in Obs {
+        observe y[i] ~ normal(alpha[school[i]], sigma)
+    }
+    emit school_mean = alpha
+}
+```
+
+```text
+10,003 → 3 sampling dimensions  (99.97% reduced)
+[pass 2] sufficient_stats   FIRED   (Obs=50,000 → School=10,000)
+[pass 4] logquad.eliminate  FIRED   (alpha[School], solver=BlockDiag, tono_cert=25 words)
+[pass 5] non_center_chart   SKIPPED (alpha already eliminated)
+[pass 6] bijectors          FIRED   (tau: Exp, sigma: Exp)
+```
