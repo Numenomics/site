@@ -1,72 +1,72 @@
 ---
 title: Pass 0–6 Stack
-description: The fixed, explainable compiler pipeline from ModelGraph v2 through sufficient stats, HMM marginalization, LogQuad elimination, non-centering, typed bijectors, and verification.
+description: "Compiler passes over ModelGraph v2: static checks, sufficient statistics, HMM marginalization, LogQuad elimination, non-centering, bijectors, and lowering."
 ---
 
-Numenomics compiles through a **fixed, predictable pass stack** over the three-level typed IR (`Model → Density<Frame> → Program`). Cost models choose *within* a pass—never via unpredictable global equality saturation.
+Numenomics compiles models through a fixed pass stack over a three-level typed IR (`Model → Density<Frame> → Program`). Cost models decide within a pass rather than running global equality saturation.
 
-## The Fixed Pass Pipeline
+## Pass overview
 
 | Pass | Transformation | Basis |
 | :---: | :--- | :--- |
-| **Pass 0** | Dim, stage, support, plate checker, and generalized multi-lag Lyren `N30` sequence guards (`t >= k`); shape-independent CSE | By construction |
-| **Pass 1–2** | `Set`-dimension symmetry folding, data-stage evaluation, and sufficient statistics collapse (`normal` iid observations → `LogQuad`) | By construction, cost-gated |
-| **Pass 3** | Exact forward-algorithm discrete marginalization (`hmm.forward_marginal`) with FFBS reconstruction for `Finite(dim)` latents | Certified (Lean 4 `HmmMarginal.lean`) |
-| **Pass 4** | Unified `LogQuad` / `BlockDiag` Gaussian marginalization (`10,003 → 3 → 10,003`) with explicit GDSEM/DFLVM latent-to-scale coupling guard | Certified (25-word Tono Farkas cert + Lean 4 `LogQuad.lean`) |
-| **Pass 5** | Automatic non-centering (`non_center_chart`) `x = μ + σ^α · v` for *surviving* hierarchical funnels (e.g. logistic GLMM) | Certified (Lean 4 `NonCenter.lean`); `α` fitted at runtime |
-| **Pass 6** | Typed support bijectors (`LowerExp`, `UpperNegExp`, `IntervalLogit`, `OrderedExp`, `Simplex`, `ZeroSum` isometric Helmert, `CholCorr`) with exact analytic reverse-mode VJPs | By construction, applied **exactly once** |
-| **Pass 7** | Reverse-mode AD, plate batching, fused kernels (MLP/GEMM), SIMD dispatch into `Program` | Certified lowering |
+| Pass 0 | Dimension, stage, support, and plate checks; multi-lag Lyren `N30` sequence guards (`t >= k`); shape-independent CSE | By construction |
+| Pass 1–2 | `Set` symmetry folding, data-stage evaluation, and sufficient statistics collapse (`normal` i.i.d. observations → `LogQuad`) | By construction, cost-gated |
+| Pass 3 | Exact forward-algorithm discrete marginalization (`hmm.forward_marginal`) with FFBS reconstruction for `Finite(dim)` latents | Certified (Lean 4 `HmmMarginal.lean`) |
+| Pass 4 | `LogQuad` / `BlockDiag` Gaussian marginalization (`10,003 → 3 → 10,003`) with GDSEM/DFLVM latent-to-scale coupling guard | Certified (25-word Tono Farkas cert + Lean 4 `LogQuad.lean`) |
+| Pass 5 | Automatic non-centering (`non_center_chart`) `x = μ + σ^α · v` for surviving hierarchical funnels (such as logistic GLMMs) | Certified (Lean 4 `NonCenter.lean`); `α` fitted at runtime |
+| Pass 6 | Typed support bijectors (`LowerExp`, `UpperNegExp`, `IntervalLogit`, `OrderedExp`, `Simplex`, `ZeroSum` isometric Helmert, `CholCorr`) with analytic reverse-mode VJPs | By construction, applied once |
+| Pass 7 | Reverse-mode AD, plate batching, fused kernels (MLP/GEMM), and SIMD dispatch into `Program` | Lowering |
 
-> **Key rule:** Eliminate *before* reparameterizing. Pass 5 never non-centers a latent block that Pass 4 already eliminated analytically, and Pass 4 explicitly refuses latent-to-scale / heteroscedastic couplings (GDSEM/DFLVM) so nonlinear couplings stay exact.
+Elimination runs before reparameterization. Pass 5 skips latent blocks that Pass 4 already eliminated, and Pass 4 skips latent-to-scale or heteroscedastic couplings (GDSEM/DFLVM) so nonlinear couplings stay exact.
 
-## Pass Details
+## Pass details
 
-### Pass 0: Dim, Stage, Support & Multi-Lag `N30` Guards
+### Pass 0: static checks and multi-lag `N30` guards
 
-Pass 0 statically verifies dimension alignment, data-vs-parameter staging, parameter support compatibility, and plate scoping. For sequential (`Seq`) dimensions, generalized multi-lag Lyren `N30` guards enforce `t >= k` whenever a lag-`k` reference indexes past the sequence start—turning out-of-bounds recurrence bugs into compile-time diagnostics.
+Pass 0 verifies dimension alignment, data and parameter staging, support compatibility, and plate scoping. For `Seq` dimensions, multi-lag Lyren `N30` guards check `t >= k` whenever a lag-`k` reference indexes backward, rejecting unguarded recurrences at compile time.
 
-### Pass 1–2: Sufficient Statistics Collapse
+### Pass 1–2: sufficient statistics
 
-Independent identically distributed `normal` observations sharing a group index are collapsed into exact sufficient statistics (`Obs → School`) at data load and normalized directly into `LogQuad` factors before downstream elimination runs.
+Independent identically distributed `normal` observations sharing a group index collapse into sufficient statistics (`Obs → School`) at data load and normalize into `LogQuad` factors before Pass 4 runs.
 
-### Pass 3: Exact Discrete HMM Marginalization
+### Pass 3: discrete HMM marginalization
 
-Finite-discrete latent chains over `Seq` dimensions are summed out via the exact forward algorithm (`hmm.forward_marginal`), backed by the Lean 4 `HmmMarginal.lean` proof obligation. After sampling the continuous parameters, exact forward-filtering backward-sampling (FFBS) reconstructs discrete latent state trajectories.
+Finite discrete chains over `Seq` dimensions are marginalized by the exact forward algorithm (`hmm.forward_marginal`), backed by `HmmMarginal.lean`. After continuous parameters are sampled, forward-filtering backward-sampling (FFBS) draws exact conditional discrete trajectories.
 
-### Pass 4: `LogQuad` / `BlockDiag` Gaussian Marginalization
+### Pass 4: `LogQuad` / `BlockDiag` Gaussian marginalization
 
-Regression, hierarchical random effects, Gaussian processes, ICAR, and Kalman models all normalize into a single factor kind:
+Regression, hierarchical random effects, Gaussian processes, ICAR, and Kalman models normalize to one quadratic log-density form:
 
 ```text
 LogQuad { block, P: LinOp, b, c }
 ```
 
-With composable `LinOp` algebra:
+Precision operators compose over a typed `LinOp` algebra:
 
 ```text
 LinOp ::= Diag | Dense | Sparse | LowRank(U, D) | Kron | BlockDiag(dim, LinOp)
         | Kernel(k, x) | StateSpace(Seq) | Sum | Scale | Congruence(Aᵀ·A)
 ```
 
-Positive definiteness follows algebraically from closure (`Sum`, `Congruence`, positive `Diag`) rather than probing a single point at the origin. On the 10,000-school benchmark, Pass 4 reduces `10,003 → 3` sampling dimensions and reconstructs all `10,003` coordinates conditionally after sampling. Each elimination emits a **25-word Tono Farkas certificate**, replayed by `numenomics-cert` and backed by Lean 4 `LogQuad.lean`. If a latent variable feeds into a non-location/scale expression (explicit GDSEM/DFLVM latent-to-scale coupling guard), Pass 4 cleanly skips elimination and records the reason in `explain()`.
+Positive definiteness is proved by algebraic closure (`Sum`, `Congruence`, positive `Diag`) rather than numerical probing at a single point. On the 10,000-school hierarchy, Pass 4 reduces `10,003` sampling coordinates to `3` and draws conditional values for all `10,003` coordinates after sampling. Each elimination emits a 25-word Tono Farkas certificate replayed by `numenomics-cert` and backed by `LogQuad.lean`. If a latent variable enters a scale or nonlinear variance expression (the GDSEM/DFLVM coupling guard), Pass 4 skips elimination and records the reason in `explain()`.
 
-### Pass 5: Automatic Non-Centering (`non_center_chart`)
+### Pass 5: automatic non-centering (`non_center_chart`)
 
-For surviving hierarchical funnels that cannot be analytically marginalized (for example, logistic GLMMs), Pass 5 applies the automatic non-centering chart `non_center_chart` backed by Lean 4 `NonCenter.lean`.
+For surviving hierarchical funnels that cannot be integrated out analytically (for example, logistic GLMMs), Pass 5 applies `non_center_chart`, backed by `NonCenter.lean`.
 
-### Pass 6: Typed Support Bijectors
+### Pass 6: typed support bijectors
 
-Pass 6 maps `Density<Constrained> → Density<Unconstrained>` once using typed support bijectors with exact analytic reverse-mode VJPs and log-Jacobian adjustments:
+Pass 6 maps `Density<Constrained> → Density<Unconstrained>` once, with analytic reverse-mode VJPs and log-Jacobian adjustments:
 
-- `LowerExp` / `UpperNegExp` / `IntervalLogit` for scalar bound constraints
+- `LowerExp`, `UpperNegExp`, and `IntervalLogit` for scalar bounds
 - `OrderedExp` for ordered cutpoints
 - `Simplex` for probability vectors
 - `ZeroSum` isometric Helmert transform for sum-to-zero contrasts
 - `CholCorr` for LKJ Cholesky correlation factors
 
-## Transparent `explain()` Output
+## `explain()` output
 
-Every pass records whether it **FIRED**, **SKIPPED**, or was **REFUSED**, with source spans and certificate digests:
+Each pass reports `FIRED`, `SKIPPED`, or `REFUSED`, along with source spans and certificate digests:
 
 ```text
 $ numenomics explain schools.num --data schools.json
@@ -80,22 +80,22 @@ $ numenomics explain schools.num --data schools.json
   Execution: CPU · f64 · static batched reverse-AD · conditional reconstruction K enabled
 ```
 
-Pass `--optimize <0..7>` to inspect any prefix of the stack, or run `numenomics bisect` to binary-search `optimize=0..6` against the zero-shared-kernel Reference Interpreter (`numenomics-ref`).
+Use `--optimize <0..7>` to inspect any prefix of the stack, or run `numenomics bisect` to binary-search `optimize=0..6` against `numenomics-ref`.
 
-## Verification Loop
+## Verification commands
 
-Numenomics ships an end-to-end verification loop directly in the CLI (and mirrored in Python and R bindings):
+The CLI, Python bindings, and R bindings expose four verification checks:
 
-- **`numenomics audit`** — Replays rewrite certificates via `numenomics-cert` and runs a differential Bayes-factorization check against `numenomics-ref`.
-- **`numenomics sbc`** — Built-in Simulation-Based Calibration combining Talts et al. (2018) rank uniformity, Säilynoja et al. (2022) / Modrák et al. (2023) simultaneous ECDF `log_gamma` (including derived `joint_log_lik`), and optional **Primed-Prior SBC** (`arXiv:2408.06504`) rejection bounds.
-- **`numenomics loo`** — PSIS-LOO-CV leave-one-out predictive evaluation over persisted `.numfit` artifacts.
-- **`numenomics priorsense`** — Power-scaling prior sensitivity diagnostics over persisted `.numfit` artifacts.
+- `numenomics audit`: Replays rewrite certificates in `numenomics-cert` and checks Bayes factorization against `numenomics-ref`.
+- `numenomics sbc`: Runs Simulation-Based Calibration combining Talts et al. (2018) rank uniformity, Säilynoja et al. (2022) / Modrák et al. (2023) simultaneous ECDF `log_gamma` (including `joint_log_lik`), and optional Primed-Prior SBC (`arXiv:2408.06504`) bounds.
+- `numenomics loo`: Computes PSIS-LOO-CV leave-one-out predictive accuracy from `.numfit` artifacts.
+- `numenomics priorsense`: Computes power-scaling prior sensitivity diagnostics from `.numfit` artifacts.
 
-## Compile-Time vs. Cascade Runtime
+## Compile-time passes and Cascade runtime
 
-Compile-time passes remove exact algebraic structure; **Cascade** remains essential for:
+Compile-time passes remove exact algebraic structure. The Cascade runtime handles the rest:
 
 - Fitting partial non-centering exponents `α`, mass matrices, and step sizes.
-- Discovering likelihood-induced funnels invisible in the prior graph.
-- Handling `potential(...) += ...` escape hatches and black-box kernels.
-- Navigating multimodal basins and heavy tails.
+- Detecting likelihood-induced funnels not visible in the prior graph.
+- Sampling models with `potential(...) += ...` terms or external host kernels.
+- Exploring multimodal posteriors and heavy tails.

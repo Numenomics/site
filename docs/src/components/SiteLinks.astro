@@ -1,0 +1,15 @@
+---
+const sites = [
+  { label: 'Docs', href: '/docs/', current: true },
+  { label: 'apin', href: 'https://apin.numenomics.com/' },
+  { label: 'Atlas', href: 'https://atlas.numenomics.com/' },
+  { label: 'Eval', href: 'https://eval.numenomics.com/' },
+  { label: 'Papers', href: 'https://papers.numenomics.com/' },
+];
+---
+
+{/* Keep in step with the header in public/index.html and public/404.html. */}
+<nav class="num-tabs" aria-label="Numenomics sites">
+  {sites.map(({ label, href, current }) => <a href={href} aria-current={current}>{label}</a>)}
+  <a class="num-gh" href="https://github.com/Numenomics">GitHub</a>
+</nav>

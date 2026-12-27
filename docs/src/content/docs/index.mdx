@@ -1,47 +1,42 @@
 ---
 title: Numenomics PPL (.num)
-description: Structure-preserving, formally verified probabilistic programming language with certified Pass 4 LogQuad/BlockDiag elimination.
-template: splash
+description: Probabilistic programming language (.num) with static dimension checking, exact elimination passes, and proof certificates.
 hero:
-  tagline: Write the natural model. The compiler collapses it—with a proof certificate.
+  image:
+    html: '<img src="/assets/brand/logo-480.webp" width="480" height="480" alt="">'
   actions:
     - text: Quickstart
       link: /docs/quickstart/
-      icon: right-arrow
       variant: primary
-    - text: Rosetta Stone
-      link: /docs/rosetta-stone/
+    - text: Playground
+      link: /docs/playground/
       variant: secondary
-    - text: Agent /llms.txt
-      link: https://numenomics.com/llms.txt
-      variant: minimal
-      icon: external
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { LinkCard } from '@astrojs/starlight/components';
 
 <div class="num-metric-strip">
   <div class="num-metric-card">
     <strong>10,003 → 3</strong>
-    <span>Sampled coordinates on centered 10k-school hierarchy</span>
+    <span>Sampled coordinates on a 10,000-school hierarchy</span>
   </div>
   <div class="num-metric-card">
     <strong>25 words</strong>
-    <span>Flat Tono binary certificate replayed on every compile</span>
+    <span>Tono binary certificate checked on each compile</span>
   </div>
   <div class="num-metric-card">
-    <strong>0 C++ wait</strong>
-    <span>Prebuilt Rust compiler, LSP, CLI, and MCP server</span>
+    <strong>No C++ build</strong>
+    <span>Prebuilt Rust compiler, CLI, LSP, and MCP server</span>
   </div>
   <div class="num-metric-card">
-    <strong>3 surfaces</strong>
-    <span>Byte-identical IR hash across .num, R, and Python</span>
+    <strong>3 front ends</strong>
+    <span>Identical IR hash across .num, R, and Python</span>
   </div>
 </div>
 
-## The Killer Demo: `10,003 → 3 → 10,003`
+## Centered hierarchical model (`10,003 → 3 → 10,003`)
 
-Write a natural, *centered* hierarchical Gaussian model with 10,000 schools. No manual non-centering tricks, no hand-rolled sufficient statistics, and no C++ compilation step:
+Write a centered hierarchical Gaussian model with 10,000 schools directly in `.num`:
 
 ```num
 model schools[School, Obs](
@@ -61,7 +56,7 @@ model schools[School, Obs](
 }
 ```
 
-Pass 2 aggregates observations into per-school sufficient statistics (`Obs → School`). Pass 4 analytically eliminates all `10,000` Gaussian intercepts `alpha[School]` via certified `LogQuad` / `BlockDiag` elimination, verifies a 25-word Tono proof certificate, and reconstructs exact conditional draws back onto the original parameter names:
+Pass 2 reduces observations to per-school sufficient statistics (`Obs → School`). Pass 4 eliminates all 10,000 Gaussian intercepts `alpha[School]` by `LogQuad` / `BlockDiag` marginalization, checks a 25-word Tono proof certificate, and draws conditional values for `alpha` after sampling `(mu, tau, sigma)`:
 
 ```text
 $ numenomics explain schools.num --data schools.json
@@ -74,28 +69,33 @@ $ numenomics explain schools.num --data schools.json
   Execution: CPU · f64 · static batched reverse-AD · conditional reconstruction K enabled
 ```
 
-## Why `.num`?
+## Design
 
-<CardGrid>
-  <Card title="Structure declared, never reverse-engineered" icon="puzzle">
-    Named `Set`, `Seq`, and `Nested` dimensions, plates, supports, and discrete `finite[Dim]` latents are first-class types in `ModelGraph` v2.
-  </Card>
-  <Card title="Proof-carrying rewrites" icon="approve-check">
-    Every exact rewrite carries a `RewriteCertificate` replayed by `numenomics-cert` and backed by Lean 4 `SoundRewrite` proofs (`ν.bind K = μ`).
-  </Card>
-  <Card title="Independent Reference Interpreter" icon="magnifier">
-    `numenomics-ref` shares zero kernels with the optimizing compiler. Run `numenomics audit` or `numenomics bisect` to verify Bayes factorization end to end.
-  </Card>
-  <Card title="Human & agent native" icon="rocket">
-    Every CLI command emits `--json`, `numenomics mcp` serves structured agent tools over stdio, and every doc page publishes a raw `.md` mirror plus `/llms.txt`.
-  </Card>
-</CardGrid>
+<div class="num-reasons">
 
-## Explore
+### Typed dimensions and supports
 
-<CardGrid>
-  <LinkCard title="Quickstart" href="/docs/quickstart/" description="Install and run the 10,003 → 3 hierarchical demo across .num, R, and Python." />
-  <LinkCard title="Rosetta Stone" href="/docs/rosetta-stone/" description="Side-by-side translations from Stan, PyMC, R, and Python into canonical .num." />
-  <LinkCard title="Pass 0–6 Compiler Stack" href="/docs/compiler/passes/" description="How sufficient stats, discrete elimination, LogQuad, non-centering, and bijectors compose." />
-  <LinkCard title="Interactive Playground" href="/docs/playground/" description="Inspect schools.num, hmm.num, and N30 counterexamples right in your browser." />
-</CardGrid>
+`Set`, `Seq`, and `Nested` dimensions, plates, parameter supports, and discrete `finite[Dim]` latent variables are explicit types in `ModelGraph` v2.
+
+### Certified rewrites
+
+Each exact rewrite produces a `RewriteCertificate` checked by `numenomics-cert` and grounded in a Lean 4 `SoundRewrite` theorem (`ν.bind K = μ`).
+
+### Independent reference interpreter
+
+`numenomics-ref` shares no kernels with the optimizing compiler. `numenomics audit` and `numenomics bisect` check Bayes factorization against it.
+
+### Structured tooling
+
+Every CLI command accepts `--json`, `numenomics mcp` serves tools over stdio, and each documentation page publishes a `.md` mirror alongside `/llms.txt`.
+
+</div>
+
+## Pages
+
+<div class="num-directory">
+  <LinkCard title="Quickstart" href="/docs/quickstart/" description="Define, check, explain, sample, and audit schools.num from the CLI, R, or Python." />
+  <LinkCard title="Rosetta Stone" href="/docs/rosetta-stone/" description="Twelve models written in .num, R, Python, Stan, and PyMC." />
+  <LinkCard title="Pass 0–6 Stack" href="/docs/compiler/passes/" description="Static checks, sufficient statistics, HMM marginalization, LogQuad elimination, non-centering, and bijectors." />
+  <LinkCard title="Playground" href="/docs/playground/" description="Run check, format, explain, Stan import, and WASM NUTS sampling in the browser." />
+</div>

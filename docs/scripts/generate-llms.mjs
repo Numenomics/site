@@ -16,6 +16,7 @@ const ROUTE_ORDER = [
   'language/syntax',
   'language/dims-and-plates',
   'language/supports-and-stages',
+  'language/custom-extensions',
   'compiler/passes',
   'compiler/certificates',
   'compiler/diagnostics',
@@ -119,7 +120,7 @@ function convertMdxToMarkdown(body, meta) {
   // Replace self-closing interactive playground component with a concise Markdown note.
   out = out.replace(
     /<NumPlayground\s*\/>/g,
-    `> Interactive browser playground available at [${SITE_ORIGIN}/docs/playground/](${SITE_ORIGIN}/docs/playground/). Presets: \`schools.num\` (10,003 → 3 Pass 4 collapse) and \`hmm.num\` (guarded \`select\` / \`N30\` safety).`,
+    `> Interactive browser playground: [${SITE_ORIGIN}/docs/playground/](${SITE_ORIGIN}/docs/playground/). Includes 7 presets: \`schools.num\`, \`schools_logit.num\`, \`hmm.num\`, \`hmm_n30.num\`, \`custom_dist.num\`, \`schools.stan\`, and \`radon.num\`.`,
   );
 
   // Strip remaining JSX/HTML wrapper tags while preserving inner text.
@@ -181,9 +182,9 @@ for (const page of pages) {
 const llmsIndexLines = [
   '# Numenomics PPL (`.num`)',
   '',
-  '> Structure-preserving, formally verified probabilistic programming language backed by Rust (`ModelGraph` v2), certified Pass 4 `LogQuad`/`BlockDiag` elimination, and an independent Reference Interpreter.',
+  '> Probabilistic programming language backed by Rust (`ModelGraph` v2), certified Pass 4 `LogQuad`/`BlockDiag` elimination, and an independent reference interpreter.',
   '',
-  'Full concatenated corpus: ' + `${SITE_ORIGIN}/llms-full.txt`,
+  'Full corpus: ' + `${SITE_ORIGIN}/llms-full.txt`,
   '',
   '## Docs',
   '',
@@ -217,12 +218,12 @@ const llmsIndexLines = [
   '          | scan_all t in SeqDim init e0 with |carry| { body }',
   '```',
   '',
-  '## Agent Tips',
+  '## Notes for Agents',
   '',
-  '- Keep centered parameterizations (`alpha[g] ~ normal(mu, tau)`); Pass 4 eliminates `BlockDiag` Gaussian effects automatically with a 25-word Tono proof certificate.',
-  '- Declare `seq Time` when order matters and guard sequence lags with `select(t == 0, init, trans[z[t - 1]])` to avoid `N30` (`UnguardedIndex`).',
-  '- Every CLI command supports `--json`; `numenomics mcp` exposes structured agent tools over stdio.',
-  '- `| trunc(...)`, `| cens(...)`, and `mi()` are planned v0.2 syntax extensions and are not yet accepted by the v0.1 parser.',
+  '- Write centered parameterizations (`alpha[g] ~ normal(mu, tau)`); Pass 4 eliminates `BlockDiag` Gaussian effects and checks a 25-word Tono proof certificate.',
+  '- Declare `seq Time` for ordered dimensions and guard lags with `select(t == 0, init, trans[z[t - 1]])` to avoid `N30` (`UnguardedIndex`).',
+  '- Every CLI command accepts `--json`; `numenomics mcp` serves structured tools over stdio.',
+  '- `| trunc(...)`, `| cens(...)`, and `mi()` are planned for v0.2 and are not accepted by the v0.1 parser.',
   '',
 ];
 

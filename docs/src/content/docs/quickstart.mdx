@@ -1,15 +1,13 @@
 ---
 title: Quickstart
-description: Run your first certified .num model across the standalone CLI, R, and Python surfaces.
+description: Define, check, explain, sample, and audit a hierarchical model from .num, R, or Python.
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-All three authoring surfaces—standalone **`.num`**, **R (`model({})`)**, and **Python (`with model(...)`)**—lower into the exact same `ModelGraph` v2 IR in Rust and produce **byte-identical `Model` IR content hashes**.
+The standalone `.num` language, the R interface (`model({})`), and the Python interface (`with model(...)`) all lower to `ModelGraph` v2 in Rust and produce identical `Model` IR content hashes.
 
-## 1. Define the Model
-
-Choose your preferred surface. Switching tabs keeps your selection synced across the entire site.
+## 1. Define the model
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -50,7 +48,7 @@ Choose your preferred surface. Switching tabs keeps your selection synced across
       emit(school_mean = alpha)
     })
 
-    # Eject canonical .num source at any time:
+    # Export canonical .num source:
     export_num(schools)
     ```
   </TabItem>
@@ -66,15 +64,15 @@ Choose your preferred surface. Switching tabs keeps your selection synced across
         observe("y", Normal(alpha[school_idx], sigma), plate=Obs, data=y_obs)
         emit("school_mean", alpha)
 
-    # Eject canonical .num source at any time:
+    # Export canonical .num source:
     num_source = m.export_num()
     ```
   </TabItem>
 </Tabs>
 
-## 2. Check, Explain, Sample, and Audit
+## 2. Check, explain, sample, and audit
 
-Use the `numenomics` CLI (zero C++ toolchain required):
+Run the `numenomics` CLI without a C++ compiler:
 
 ```sh
 # 1. Parse, lower, run Pass 0 static checks, print SHA-256 IR hash
@@ -86,12 +84,12 @@ numenomics explain schools.num --data schools.json
 # 3. Compile, bind data, sample posterior draws, and reconstruct alpha[School]
 numenomics sample schools.num --data schools.json --chains 4 --warmup 500 --draws 500 --seed 42
 
-# 4. Replay proof certificates and audit against the Reference Interpreter
+# 4. Replay proof certificates and audit against the reference interpreter
 numenomics audit schools.num --data schools.json
 ```
 
-<Aside type="tip" title="Machine-readable output everywhere">
-Add `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for structured JSON output shared with the `numenomics mcp` agent server.
+<Aside type="tip" title="JSON output">
+Pass `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for the same JSON schema returned by `numenomics mcp`.
 </Aside>
 
 ## 3. Sample from R or Python
@@ -108,7 +106,7 @@ Add `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for structure
     ```r
     fit <- condition(schools, school = school_idx, y = y_obs) |>
       draw(chains = 4, warmup = 500, draws = 500, seed = 42)
-    # Integrates with posterior draws and stanfit helpers
+    # Works with posterior draws and stanfit helpers
     ```
   </TabItem>
   <TabItem label="Python">
@@ -119,8 +117,8 @@ Add `--json` to `check`, `explain`, `sample`, `audit`, or `bisect` for structure
   </TabItem>
 </Tabs>
 
-## Next Steps
+## Further reading
 
-- Compare idioms side by side in the [Rosetta Stone](/docs/rosetta-stone/).
-- Learn how typed dimensions eliminate broadcasting bugs in [Dims, Plates & Scan](/docs/language/dims-and-plates/).
-- Explore how Pass 4 eliminates `alpha[School]` cleanly in [Pass 0–6 Stack](/docs/compiler/passes/).
+- [Rosetta Stone](/docs/rosetta-stone/) compares twelve models across `.num`, R, Python, Stan, and PyMC.
+- [Dims, Plates & Scan](/docs/language/dims-and-plates/) covers typed dimensions and broadcasting rules.
+- [Pass 0–6 Stack](/docs/compiler/passes/) explains how the compiler eliminates `alpha[School]`.

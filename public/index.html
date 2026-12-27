@@ -4,67 +4,96 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Numenomics — Open research in Bayesian posterior inference</title>
-  <meta name="description" content="Explore Bayesian samplers, compare Cascade releases, submit runs for independent verification, and read the papers and proofs behind Numenomics.">
+  <script>
+    // Apply the theme chosen here or in the docs before the first paint.
+    try {
+      const theme = localStorage.getItem("starlight-theme");
+      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <title>Numenomics</title>
+  <meta name="description" content="Open research in Bayesian posterior inference: the .num modeling language, Cascade benchmarks, interactive sampler visualizations, papers, and Lean 4 proofs.">
   <link rel="canonical" href="https://numenomics.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Numenomics">
-  <meta property="og:title" content="Numenomics — Open research in Bayesian posterior inference">
-  <meta property="og:description" content="Explore how samplers move, compare their accuracy under a time budget, and examine the code and proofs behind Cascade.">
+  <meta property="og:title" content="Numenomics">
+  <meta property="og:description" content="Open research in Bayesian posterior inference: models, samplers, benchmarks, papers, and proofs.">
   <meta property="og:url" content="https://numenomics.com/">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Numenomics — Bayesian posterior inference">
-  <meta name="twitter:description" content="Open research, interactive sampler illustrations, independently verified records, and formal proofs.">
-  <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+  <meta property="og:image" content="https://numenomics.com/assets/brand/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Numenomics, with a watercolor of a snail pulling a plow under the Big Dipper">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Numenomics">
+  <meta name="twitter:description" content="Open research in Bayesian posterior inference: models, samplers, benchmarks, papers, and proofs.">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/alegreya-roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/chrome.css">
   <link rel="stylesheet" href="/assets/site.css">
+  <script defer src="/assets/theme.js"></script>
   <script defer src="/assets/density.js"></script>
+  <noscript><style>.figure { display: none; } .sites { margin-top: 2rem; }</style></noscript>
 </head>
 <body>
   <header class="num-header">
-    <nav class="num-nav" aria-label="Numenomics sites">
-      <a class="num-brand" href="https://numenomics.com/" aria-current="page">
-        <svg class="num-mark" width="32" height="28" viewBox="0 0 40 36" fill="none" aria-hidden="true">
-          <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M2 28C12 28 8 9 16 9S22 28 38 28"/>
-            <path d="M2 24C10 24 6 4 16 4S22 24 38 24"/>
-            <path d="M2 32C15 32 11 15 16 15S20 32 38 32"/>
-          </g>
-          <circle cx="30" cy="10" r="3.6" fill="var(--num-signal, #ba4021)"/>
-        </svg>
+    <div class="num-nav">
+      <a class="num-brand" href="/" aria-current="page">
+        <img src="/assets/brand/logo-80.webp" width="40" height="40" alt="">
         <span>Numenomics</span>
       </a>
-      <div class="num-tabs">
+      <nav class="num-tabs" aria-label="Numenomics sites">
+        <a href="/docs/">Docs</a>
         <a href="https://apin.numenomics.com/">apin</a>
         <a href="https://atlas.numenomics.com/">Atlas</a>
         <a href="https://eval.numenomics.com/">Eval</a>
         <a href="https://papers.numenomics.com/">Papers</a>
-      </div>
-      <div class="num-util">
-        <a class="num-gh" href="https://github.com/Numenomics">GitHub <span aria-hidden="true">↗</span></a>
-      </div>
-    </nav>
+        <a class="num-gh" href="https://github.com/Numenomics">GitHub</a>
+      </nav>
+      <label class="theme" hidden>
+        <span class="sr-only">Theme</span>
+        <select autocomplete="off">
+          <option value="">Auto</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>
   </header>
 
   <main>
     <section class="intro" aria-labelledby="name">
       <div>
         <h1 id="name">Numenomics</h1>
-        <p>Open research in Bayesian posterior inference.</p>
-        <p>How much can a sampler learn in a fixed time? We test samplers on real models and publish the code, results, and proofs so others can check our work.</p>
+        <p class="intro-text">We study how much a Bayesian posterior sampler can learn in a fixed time. Every model, benchmark, compiler pass, and proof is published so others can check the results.</p>
       </div>
-      <figure hidden>
-        <canvas width="1200" height="660" role="img"></canvas>
-        <figcaption>
-          <button type="button" aria-label="Previous density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-          <span aria-live="polite" aria-atomic="true"></span>
-          <button type="button" aria-label="Next density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-        </figcaption>
-      </figure>
+      <img class="painting" src="/assets/brand/logo-480.webp" srcset="/assets/brand/logo-480.webp 480w, /assets/brand/logo-720.webp 720w" sizes="(width &lt; 51rem) min(54vw, 15rem), 18.5rem" width="480" height="480" fetchpriority="high" alt="A snail pulling a plow under the Big Dipper, painted in watercolor">
     </section>
 
+    <figure class="figure">
+      <canvas role="img"></canvas>
+      <figcaption>
+        <button type="button" aria-label="Previous density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+        <span aria-live="polite" aria-atomic="true"></span>
+        <button type="button" aria-label="Next density"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </figcaption>
+    </figure>
+
     <section class="sites" aria-label="Tools and publications">
-      <a href="https://apin.numenomics.com">
+      <article class="site site-ppl">
+        <div>
+          <h2><a href="/docs/">Numenomics PPL</a></h2>
+          <p>Write hierarchical and state-space models in .num. The compiler eliminates tractable latent variables and checks a proof certificate for each rewrite.</p>
+        </div>
+        <pre><code>mu <span class="k">~</span> normal(<span class="n">0</span>, <span class="n">5</span>)
+tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span class="n">5</span>)
+<span class="k">plate</span> g <span class="k">in</span> <span class="t">School</span> {
+    alpha[g] <span class="k">~</span> normal(mu, tau)
+}</code></pre>
+      </article>
+      <article class="site">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
           <path class="grid" d="M12 16H103M12 32H103M12 48H103M12 64H103M12 80H103M29 9V85M46 9V85M63 9V85M80 9V85M97 9V85"/>
           <path d="M12 9V85H105"/>
@@ -73,11 +102,11 @@
           <circle class="spot" cx="88" cy="15" r="3.5"/>
         </svg>
         <div>
-          <h2>apin <span aria-hidden="true">↗</span></h2>
-          <p>Submit a Python or Rust posterior sampler via CLI, HTTP, or MCP. Independent reruns score accuracy across public and sealed holdout targets.</p>
+          <h2><a href="https://apin.numenomics.com/">apin</a></h2>
+          <p>Submit a Python or Rust sampler via CLI, HTTP, or MCP. Independent reruns score accuracy on public and holdout targets.</p>
         </div>
-      </a>
-      <a href="https://atlas.numenomics.com">
+      </article>
+      <article class="site">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
           <g class="contours">
             <path d="M6 69C7 38 68-1 94 13S99 60 72 77 5 99 6 69Z"/>
@@ -88,26 +117,27 @@
             <path d="M49 56C49 52 59 45 62 46S59 53 55 55 49 60 49 56Z"/>
           </g>
           <path class="series" d="M13 76 35 52 47 64 58 34 71 49 88 25"/>
-          <path class="nodes" d="M13 76h0M35 52h0M47 64h0M58 34h0M71 49h0M88 25h0"/>
+          <path class="nodes" d="M13 76h0M35 52h0M47 64h0M58 34h0M71 49h0"/>
+          <circle class="spot" cx="88" cy="25" r="3.5"/>
         </svg>
         <div>
-          <h2>Inference Atlas <span aria-hidden="true">↗</span></h2>
-          <p>Watch NUTS, Cascade v0.2–v0.5 and samplers from Harlequin and our papers explore two-dimensional posteriors in your browser.</p>
+          <h2><a href="https://atlas.numenomics.com/">Inference Atlas</a></h2>
+          <p>Watch NUTS, Cascade v0.2–v0.5, and samplers from Harlequin and our papers explore two-dimensional posteriors in the browser.</p>
         </div>
-      </a>
-      <a href="https://eval.numenomics.com">
+      </article>
+      <article class="site">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
           <path class="grid" d="M10 21H102M10 35H102M10 49H102M10 63H102M10 77H102"/>
-          <path class="series" stroke-dasharray="3 4" d="M61 8V86"/>
+          <path class="reference" d="M61 8V86"/>
           <path d="M10 10V86H103M26 17v8m0-4h47m0-4v8M40 31v8m0-4h52m0-4v8M19 45v8m0-4h40m0-4v8M51 59v8m0-4h45m0-4v8M36 73v8m0-4h40m0-4v8"/>
-          <path stroke-width="7" d="M46 21h0M71 35h0M38 49h0M78 63h0M54 77h0"/>
+          <path class="estimates" d="M46 21h0M71 35h0M38 49h0M78 63h0M54 77h0"/>
         </svg>
         <div>
-          <h2>Cascade Benchmarks <span aria-hidden="true">↗</span></h2>
-          <p>Compare Cascade, Prism SBI, and epistemic PFN releases across posterior, simulation-based, and joint predictive benchmarks.</p>
+          <h2><a href="https://eval.numenomics.com/">Cascade Benchmarks</a></h2>
+          <p>Compare Cascade, Prism SBI, and epistemic PFN releases on posterior, simulation-based, and joint predictive benchmarks.</p>
         </div>
-      </a>
-      <a href="https://papers.numenomics.com">
+      </article>
+      <article class="site">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
           <path class="contours" d="M24 16 11 81 63 92M28 12 19 84 74 91"/>
           <g transform="rotate(5 58 50)">
@@ -119,11 +149,19 @@
           </g>
         </svg>
         <div>
-          <h2>Research Papers <span aria-hidden="true">↗</span></h2>
-          <p>Read 17 working papers and technical notes on sampling, estimation, and certification. Each is available in HTML and PDF.</p>
+          <h2><a href="https://papers.numenomics.com/">Research Papers</a></h2>
+          <p>Read 17 working papers and technical notes on sampling, estimation, and verification, in HTML and PDF.</p>
         </div>
-      </a>
+      </article>
     </section>
   </main>
+
+  <footer class="num-footer">
+    <p>Logo painted by my <a href="https://www.artandfun.net/">lovely mom</a>.</p>
+    <nav aria-label="Project">
+      <a href="https://github.com/Numenomics/site/blob/main/LICENSE">Apache-2.0</a>
+      <a href="https://github.com/Numenomics">GitHub</a>
+    </nav>
+  </footer>
 </body>
 </html>

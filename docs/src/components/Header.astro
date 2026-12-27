@@ -1,0 +1,63 @@
+---
+import Search from 'virtual:starlight/components/Search';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import SiteLinks from './SiteLinks.astro';
+---
+
+<div class="bar">
+  <a class="num-brand" href="/">
+    <img src="/assets/brand/logo-80.webp" width="40" height="40" alt="" />
+    <span translate="no">Numenomics</span>
+  </a>
+  <div class="wide print:hidden"><SiteLinks /></div>
+  <div class="search print:hidden"><Search /></div>
+  <div class="wide print:hidden"><ThemeSelect /></div>
+</div>
+
+<style>
+  .bar {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(1rem, 2.2vw, 1.9rem);
+    height: 100%;
+  }
+
+  .num-brand {
+    margin-inline-end: auto;
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+  }
+
+  /* On narrow screens these live in the menu drawer. */
+  .wide {
+    display: none;
+  }
+
+  @media (min-width: 50rem) {
+    .wide {
+      display: flex;
+      align-items: stretch;
+    }
+
+    .search :global(button[data-open-modal]) {
+      border-color: var(--num-edge);
+      border-radius: 4px;
+    }
+  }
+
+  /* Between the drawer and the full layout, search shrinks to its icon. */
+  @media (min-width: 50rem) and (max-width: 71.99rem) {
+    .search :global(button[data-open-modal]) {
+      width: 2.5rem;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .search :global(button[data-open-modal] > :not(svg)) {
+      display: none !important;
+    }
+  }
+</style>

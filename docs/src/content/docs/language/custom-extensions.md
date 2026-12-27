@@ -1,21 +1,19 @@
 ---
 title: Custom Extensions
-description: "Three-tier extensibility model in Numenomics (.num): hygienic submodels and potential, pure user-defined fn/dist/ODEs, and host kernels with Evidence::Assumed provenance."
+description: "Three extensibility tiers in .num: submodels and potential, pure user-defined fn/dist/ODEs, and external host kernels with Evidence::Assumed provenance."
 ---
 
-Numenomics separates modeling expressiveness from soundness claims using a **three-tier extensibility model**. Each tier trades automatic algebraic rewrites for greater generality while keeping provenance explicit in the `Model` IR and `explain()` output.
+`.num` separates custom modeling constructs into three tiers so the compiler can record exact provenance in the `Model` IR and `explain()` output.
 
-| Tier | Construct | Provenance | Typical Use |
+| Tier | Constructs | Provenance | Uses |
 | :--- | :--- | :--- | :--- |
-| **Tier 1** | Hygienic submodels (`model ... { return ... }`) & `potential(params...) += expr` | Full compiler checks on submodels; zero rewrite claims on `potential` | Reusable hierarchical priors, custom pairwise factors, soft constraints |
-| **Tier 2** | Pure user-defined `fn`, custom `dist ... \|y\| { ... }`, symbolic `ode_rk45` / `ode_bdf` with `\|t, y\| { ... }` | Total, pure, differentiable `.num` IR lowered through Passes 0–6 | Domain link/response functions, `bayesfam`-style custom families, custom ODE systems |
-| **Tier 3** | Custom host kernels via `ExprKind::Call` | Explicitly tagged `Evidence::Assumed` | External C/Rust/GPU physics simulators, black-box likelihoods, legacy numerical routines |
+| Tier 1 | Submodels (`model ... { return ... }`) and `potential(params...) += expr` | Full certification on submodels; no rewrite claims on `potential` | Reusable hierarchical priors, pairwise factors, soft constraints |
+| Tier 2 | Pure `fn`, custom `dist ... \|y\| { ... }`, symbolic `ode_rk45` / `ode_bdf` with `\|t, y\| { ... }` | Pure, total, differentiable `.num` IR compiled through Passes 0–6 | Link functions, custom distribution families, ODE systems |
+| Tier 3 | Host kernels via `ExprKind::Call` | Tagged `Evidence::Assumed` | External C, Rust, or GPU simulators and black-box likelihoods |
 
-## Tier 1: Hygienic Submodels & Scoped `potential`
+## Tier 1: Submodels and `potential`
 
-### Reusable Submodels
-
-Any `model` with a `return` expression behaves as a hygienic submodel. Every call site automatically namespaces its internal parameters (`a.tau`, `a.alpha`, `b.tau`, `b.alpha`) so multiple instantiations never collide and remain fully eligible for Pass 2 sufficient-statistic collapse and Pass 4 `LogQuad`/`BlockDiag` elimination:
+Any `model` with a `return` statement acts as a submodel. Each call site namespaces its internal parameters (`a.tau`, `a.alpha`, `b.tau`, `b.alpha`) so multiple calls stay separate and remain eligible for Pass 2 and Pass 4:
 
 ```num
 model varying_intercept[Group](mu: real) {
@@ -41,9 +39,7 @@ model crossed[G1, G2, Obs](
 }
 ```
 
-### Explicitly Scoped `potential`
-
-When a log-density term cannot be expressed as a standard generative `~` factor, use `potential(params...) += expr`. Listing the exact variable scope tells Pass 0 and Pass 4 which parameters depend on the term so the compiler refuses invalid eliminations instead of silently dropping dependencies:
+For an unnormalized log-density term that does not fit a `~` distribution, use `potential(params...) += expr`. Listing the parameter scope tells Pass 0 and Pass 4 which variables depend on the term so invalid eliminations are rejected:
 
 ```num
 model soft_sum[K](y: real[K]) {
@@ -51,20 +47,20 @@ model soft_sum[K](y: real[K]) {
         theta[k] ~ normal(0, 5)
         observe y[k] ~ normal(theta[k], 1)
     }
-    // Zero rewrite claims over the declared scope.
+    // No structural rewrite claims over theta.
     potential(theta) += -0.5 * square(sum(theta))
 }
 ```
 
-## Tier 2: Pure User-Defined `fn`, Custom `dist`, and Symbolic ODEs
+## Tier 2: `fn`, `dist`, and symbolic ODEs
 
-Tier 2 extensions stay inside the pure, total, statically-staged `.num` IR so they can be parsed, formatted, type-checked, differentiated, and audited without leaving the language.
+Tier 2 constructs remain inside `.num` IR, so they are formatted, type-checked, differentiated, and hashed with the rest of the model.
 
-> **Status note:** Tier 2 syntax (`fn`, `dist ... |y| { ... }`, and closure-based `ode_rk45`/`ode_bdf` with `|t, y| { ... }`) is being rolled out in the PPL v2 language track. Check `num_capabilities` or `numenomics check` for support in your installed binary.
+> Tier 2 syntax (`fn`, `dist ... |y| { ... }`, and closure-based `ode_rk45` / `ode_bdf`) is part of the PPL v2 track. Run `numenomics check` or `num_capabilities` to confirm support in your installed binary.
 
-### Pure User-Defined Functions (`fn`)
+### Pure functions (`fn`)
 
-Use `fn` to factor pure deterministic transformations reused across priors, likelihoods, and `emit` quantities:
+Use `fn` for pure deterministic helpers shared across priors, likelihoods, and `emit`:
 
 ```num
 fn hill_response(x: real, ec50: positive, n: positive) -> real {
@@ -72,11 +68,11 @@ fn hill_response(x: real, ec50: positive, n: positive) -> real {
 }
 ```
 
-Because `fn` bodies are pure and total (no hidden RNG, no mutation, no unbounded recursion), they preserve static stage checking and exact automatic differentiation.
+Because `fn` bodies have no RNG, mutation, or unbounded recursion, they keep static stage checking and exact reverse-mode derivatives.
 
-### Custom Distribution Families (`dist`)
+### Custom distributions (`dist`)
 
-Define `bayesfam`-style likelihood and prior families directly in `.num` with a bound observation parameter `|y|`. Custom distributions plug directly into `~`, `observe`, and modifiers such as `| weight(...)` and `| mi(...)`:
+Define custom log-densities with a bound observation parameter `|y|`. Custom distributions work in `~` and `observe`:
 
 ```num
 dist skew_logistic(mu: real, sigma: positive, alpha: positive) |y| {
@@ -95,9 +91,9 @@ model custom_reg[Obs](x: real[Obs], y: real[Obs]) {
 }
 ```
 
-### User-Defined Symbolic ODEs (`ode_rk45` / `ode_bdf`)
+### Symbolic ODEs (`ode_rk45` / `ode_bdf`)
 
-For dynamical systems beyond the built-in ODE kernels, pass the vector field as a symbolic closure `|t, y| { ... }` to the explicit Runge-Kutta (`ode_rk45`) or stiff backward-differentiation (`ode_bdf`) solver:
+Pass the right-hand side as a closure `|t, y| { ... }` to the explicit Runge-Kutta (`ode_rk45`) or stiff backward-differentiation (`ode_bdf`) solver:
 
 ```num
 ode_rk45(y0, t0, ts, theta, |t, y| {
@@ -106,19 +102,19 @@ ode_rk45(y0, t0, ts, theta, |t, y| {
 })
 ```
 
-Keeping the right-hand side inside the IR lets the compiler derive consistent forward/adjoint sensitivities and hash the full dynamics into the `Model` content hash.
+Keeping the vector field inside the IR lets the compiler derive forward and adjoint sensitivities and include the dynamics in the `Model` content hash.
 
-## Tier 3: Custom Host Kernels (`ExprKind::Call`)
+## Tier 3: Host kernels (`ExprKind::Call`)
 
-When you genuinely must call external code—a legacy Fortran/C++ PDE solver, a GPU surrogate, or a specialized host library—register it as a host kernel lowered through `ExprKind::Call`.
+External C, Fortran, Rust, or GPU routines can be registered as host kernels lowered through `ExprKind::Call`:
 
-- **Explicit provenance:** Any factor touching a host kernel is tagged **`Evidence::Assumed`** in the compiler plan, certificates, and `explain()` report.
-- **Safe degradation:** Pass 4 skips certified analytic elimination over variables coupled to an opaque `ExprKind::Call` node, keeping uninvolved subgraphs eligible for exact reduction.
-- **Verification contract:** Because `numenomics-cert` cannot inspect host machine code, verify Tier 3 integrations empirically with `numenomics sbc` (including Primed-Prior SBC) and `numenomics audit` checks on the surrounding pure-IR structure.
+- Any factor calling a host kernel is tagged `Evidence::Assumed` in the compiler plan, certificates, and `explain()` output.
+- Pass 4 skips certified elimination for parameters coupled to an `ExprKind::Call` node, while leaving uncoupled subgraphs eligible.
+- Because `numenomics-cert` does not inspect host machine code, verify Tier 3 models empirically with `numenomics sbc` and `numenomics audit`.
 
-## Choosing the Right Tier
+## Summary
 
-1. Start with **Tier 1** (`model ... { return ... }`) for hierarchical reuse—you keep full certification and automatic dimension collapse.
-2. Move to **Tier 2** (`fn`, `dist`, symbolic `ode_rk45`/`ode_bdf`) when you need new mathematical primitives that should still type-check, differentiate, and hash cleanly inside `.num`.
-3. Use `potential(params...) += expr` (**Tier 1 escape hatch**) for one-off unnormalized log-factors with explicit parameter dependencies.
-4. Reserve **Tier 3** (`ExprKind::Call`, `Evidence::Assumed`) for opaque external simulators that cannot live in `.num`.
+1. Use Tier 1 submodels (`model ... { return ... }`) for reusable hierarchical blocks that retain certified elimination.
+2. Use Tier 2 (`fn`, `dist`, `ode_rk45` / `ode_bdf`) for custom math that should stay inside the IR.
+3. Use `potential(params...) += expr` for one-off unnormalized log-factors with explicit parameter scope.
+4. Use Tier 3 (`ExprKind::Call`, `Evidence::Assumed`) only for external code that cannot be written in `.num`.
