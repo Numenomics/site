@@ -195,6 +195,60 @@ Click "Import Stan → .num" to translate this .stan program directly into
 canonical ModelGraph v2 .num source (zero C++ / zero stanc), then run
 Explain or Sample to see the exact same SHA-256 hash and Pass 4 collapse.`;
 
+const RADON_SOURCE = `module demo.radon
+
+model varying_slopes[Group, K, Obs](
+    X: real[Obs, K],
+    group: index[Group][Obs],
+    y: real[Obs]
+) {
+    mu: real[K] ~ normal(0, 5)
+    tau: positive[K] ~ half_normal(2)
+    l_omega: chol_corr[K] ~ lkj_corr_chol(2)
+    sigma: positive ~ half_normal(2)
+    l_cov = diag(tau) @ l_omega
+    plate g in Group {
+        beta[g]: real[K] ~ mv_normal_chol(mu, l_cov)
+    }
+    plate i in Obs {
+        observe y[i] ~ normal(dot(X[i], beta[group[i]]), sigma)
+    }
+}`;
+
+const RADON_DATA = JSON.stringify(
+  {
+    dims: { Group: 6, K: 2, Obs: 18 },
+    X: [
+      1.0, -1.2, 1.0, 0.1, 1.0, 1.1,
+      1.0, -0.9, 1.0, 0.2, 1.0, 1.4,
+      1.0, -1.4, 1.0, -0.1, 1.0, 0.9,
+      1.0, -0.7, 1.0, 0.3, 1.0, 1.3,
+      1.0, -1.1, 1.0, 0.0, 1.0, 1.2,
+      1.0, -1.0, 1.0, 0.4, 1.0, 1.5,
+    ],
+    group: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
+    y: [
+      2.95, 1.65, 0.78,
+      1.61, 1.16, 0.45,
+      3.21, 1.66, 0.56,
+      1.14, 0.84, 0.34,
+      3.04, 2.02, 1.19,
+      2.05, 1.31, 0.55,
+    ],
+  },
+  null,
+  2,
+);
+
+const RADON_DATA_10K = JSON.stringify({ Group: 1000, K: 2, Obs: 5000 }, null, 2);
+
+const RADON_EXPLAIN = `  21 → 9 sampling dimensions  (57.1% reduced)
+  [pass 2] sufficient_stats                 FIRED   (Obs → Group k×k sufficient stats at data load)
+  [pass 4] logquad.block_diag_mv_eliminate  FIRED   (beta[Group, K]: Group*K varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@...)
+  [pass 5] non_center_chart                 SKIPPED (beta already eliminated by Pass 4)
+  [pass 6] bijectors                        FIRED   (tau: Exp, l_omega: CorrCholesky, sigma: Exp)
+  Execution: WASM · f64 · k×k BlockDiag Cholesky exact conditional reconstruction enabled`;
+
 const FIXTURES = {
   schools: {
     lang: 'num',
@@ -260,6 +314,17 @@ const FIXTURES = {
     explain: SCHOOLS_STAN_PREVIEW,
     check: SCHOOLS_STAN_PREVIEW,
   },
+  radon: {
+    lang: 'num',
+    model: 'varying_slopes',
+    module: 'demo.radon',
+    source: RADON_SOURCE,
+    dataJson: RADON_DATA,
+    explainDataJson: RADON_DATA_10K,
+    explain: RADON_EXPLAIN,
+    check:
+      '{\n  "ok": true,\n  "model_name": "varying_slopes",\n  "dims": ["Group", "K", "Obs"],\n  "params": 5,\n  "factors": 6,\n  "emits": 0,\n  "diagnostics": []\n}',
+  },
 };
 ---
 
@@ -288,6 +353,9 @@ const FIXTURES = {
       </button>
       <button type="button" class="num-pg-btn" data-preset="schools_stan">
         schools.stan
+      </button>
+      <button type="button" class="num-pg-btn" data-preset="radon">
+        radon.num
       </button>
     </div>
 
@@ -366,6 +434,7 @@ const FIXTURES = {
 
       <div class="num-pg-structured" data-pg-structured hidden></div>
       <pre class="num-pg-output" data-pg-output aria-live="polite"><code>{SCHOOLS_EXPLAIN}</code></pre>
+      <div class="num-pg-pipeline-slot" data-pg-pipeline hidden></div>
     </div>
   </div>
 
@@ -390,7 +459,8 @@ const FIXTURES = {
     | 'hmm'
     | 'hmm_n30'
     | 'custom_dist'
-    | 'schools_stan';
+    | 'schools_stan'
+    | 'radon';
   type Fixture = {
     lang: 'num' | 'stan';
     model: string;
@@ -430,6 +500,31 @@ const FIXTURES = {
     certificate_digest?: string | null;
   };
 
+  type ProvenRewriteEntry = {
+    rule: string;
+    theorem: string;
+    cert_digest: string;
+    pre_hash: string;
+    post_hash: string;
+  };
+
+  type UnverifiedEntry = {
+    pass: number;
+    rule: string;
+    reason: string;
+  };
+
+  type VerificationReceipt = {
+    schema_version: string;
+    model_name: string;
+    model_hash: string;
+    proven: ProvenRewriteEntry[];
+    assumed: { key: string; by: string; reason: string }[];
+    unverified: UnverifiedEntry[];
+    all_certificates_verified: boolean;
+    receipt_digest: string;
+  };
+
   type ExplainResult = {
     model_name: string;
     model_hash: string;
@@ -438,8 +533,11 @@ const FIXTURES = {
     certificates_verified: number;
     hmm_marginals?: number;
     eliminations: number;
+    mv_eliminations?: number;
     non_centerings: number;
     explain_text: string;
+    mermaid?: string;
+    receipt?: VerificationReceipt;
     decisions: DecisionJson[];
   };
 
@@ -469,6 +567,7 @@ const FIXTURES = {
     total_params: number;
     certificates_verified: number;
     hmm_marginals?: number;
+    mv_eliminations?: number;
     chains: number;
     warmup: number;
     draws: number;
@@ -760,11 +859,91 @@ const FIXTURES = {
     return wrap;
   };
 
+  const buildPipelineAndReceipt = (res: ExplainResult): HTMLElement => {
+    const card = makeEl('div', 'num-pg-pipeline-card');
+    card.appendChild(makeEl('div', 'num-pg-subhead', 'Rewrite Pipeline & Receipt'));
+
+    const track = makeEl('div', 'num-pg-pipeline-track');
+    const addStage = (title: string, meta: string, tone?: 'ok' | 'hmm' | 'signal') => {
+      const node = makeEl(
+        'div',
+        tone ? `num-pg-stage num-pg-stage-${tone}` : 'num-pg-stage',
+      );
+      node.appendChild(makeEl('span', 'num-pg-stage-title', title));
+      node.appendChild(makeEl('span', 'num-pg-stage-meta', meta));
+      track.appendChild(node);
+    };
+    const addArrow = () => track.appendChild(makeEl('span', 'num-pg-stage-arrow', '→'));
+
+    addStage(res.model_name, `${res.orig_dim.toLocaleString()} dims`);
+
+    const fired = res.decisions.filter((d) => d.status === 'fired');
+    for (const d of fired) {
+      addArrow();
+      const tone =
+        d.pass === 3 ? 'hmm' : d.pass === 4 ? 'ok' : d.pass === 5 ? 'signal' : undefined;
+      const digest = d.certificate_digest ? `cert:${d.certificate_digest.slice(0, 8)}` : 'pass';
+      addStage(`P${d.pass} ${d.rule}`, digest, tone);
+    }
+
+    addArrow();
+    addStage('ReducedPosterior', `${res.reduced_dim.toLocaleString()} dims`, 'ok');
+    card.appendChild(track);
+
+    if (res.mermaid || res.receipt) {
+      const details = makeEl('details', 'num-pg-receipt-details');
+      details.appendChild(
+        makeEl('summary', 'num-pg-receipt-summary', 'Mermaid source & SHA-256 Receipt'),
+      );
+      const body = makeEl('div', 'num-pg-receipt-body');
+
+      if (res.receipt) {
+        const metaRow = makeEl('div', 'num-pg-banner-meta');
+        metaRow.appendChild(
+          makeEl(
+            'span',
+            res.receipt.all_certificates_verified
+              ? 'num-pg-pill num-pg-pill-ok'
+              : 'num-pg-pill num-pg-pill-err',
+            res.receipt.all_certificates_verified ? 'all certs verified' : 'verification failed',
+          ),
+        );
+        metaRow.appendChild(
+          makeEl('span', 'num-pg-pill', `receipt:${res.receipt.receipt_digest}`),
+        );
+        body.appendChild(metaRow);
+
+        if (res.receipt.proven.length > 0) {
+          const list = makeEl('ul', 'num-pg-proven-list');
+          for (const entry of res.receipt.proven) {
+            const li = makeEl('li');
+            li.appendChild(makeEl('code', undefined, entry.theorem));
+            li.append(` · ${entry.rule} (${entry.cert_digest.slice(0, 8)})`);
+            list.appendChild(li);
+          }
+          body.appendChild(list);
+        }
+      }
+
+      if (res.mermaid) {
+        const pre = makeEl('pre', 'num-pg-mermaid-pre');
+        pre.appendChild(makeEl('code', undefined, res.mermaid));
+        body.appendChild(pre);
+      }
+
+      details.appendChild(body);
+      card.appendChild(details);
+    }
+
+    return card;
+  };
+
   for (const root of document.querySelectorAll<HTMLElement>('[data-num-playground]')) {
     const editor = root.querySelector<HTMLTextAreaElement>('[data-pg-editor]');
     const dataEditor = root.querySelector<HTMLTextAreaElement>('[data-pg-data]');
     const output = root.querySelector<HTMLElement>('[data-pg-output] code');
     const structured = root.querySelector<HTMLElement>('[data-pg-structured]');
+    const pipelineSlot = root.querySelector<HTMLElement>('[data-pg-pipeline]');
     const modeLabel = root.querySelector<HTMLElement>('[data-pg-mode-label]');
     const sourceLabel = root.querySelector<HTMLElement>('[data-pg-source-label]');
     const badge = root.querySelector<HTMLElement>('[data-pg-badge]');
@@ -778,6 +957,7 @@ const FIXTURES = {
       !dataEditor ||
       !output ||
       !structured ||
+      !pipelineSlot ||
       !modeLabel ||
       !sourceLabel ||
       !badge ||
@@ -798,6 +978,8 @@ const FIXTURES = {
     const clearStructured = () => {
       structured.replaceChildren();
       structured.hidden = true;
+      pipelineSlot.replaceChildren();
+      pipelineSlot.hidden = true;
     };
 
     const setStructured = (...nodes: (HTMLElement | null)[]) => {
@@ -921,12 +1103,16 @@ const FIXTURES = {
       timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
       const res = JSON.parse(raw) as ExplainResult;
       const hmmCount = res.hmm_marginals ?? 0;
+      const mvCount = res.mv_eliminations ?? 0;
       const passBadges: { text: string; tone: 'signal' | 'ok' | 'hmm' }[] = [];
       if (hmmCount > 0) {
         passBadges.push({ text: 'Pass 3 HMM + FFBS', tone: 'hmm' });
       }
       if (res.eliminations > 0) {
         passBadges.push({ text: 'Pass 4 LogQuad', tone: 'ok' });
+      }
+      if (mvCount > 0) {
+        passBadges.push({ text: 'Pass 4 BlockDiag(k)', tone: 'ok' });
       }
       if (res.non_centerings > 0) {
         passBadges.push({ text: 'Pass 5 chart', tone: 'signal' });
@@ -936,6 +1122,9 @@ const FIXTURES = {
         extra.push({ label: 'hmm marginals', value: String(hmmCount), tone: 'ok' });
       }
       extra.push({ label: 'eliminations', value: String(res.eliminations) });
+      if (mvCount > 0) {
+        extra.push({ label: 'mv eliminations', value: String(mvCount), tone: 'ok' });
+      }
       extra.push({ label: 'non-centered', value: String(res.non_centerings) });
       modeLabel.textContent = 'explain_num() — live WASM';
       setStructured(
@@ -949,6 +1138,8 @@ const FIXTURES = {
         ),
       );
       output.textContent = res.explain_text;
+      pipelineSlot.replaceChildren(buildPipelineAndReceipt(res));
+      pipelineSlot.hidden = false;
     };
 
     const renderSample = (src: string) => {
@@ -968,13 +1159,20 @@ const FIXTURES = {
       timingEl.textContent = `${(performance.now() - t0).toFixed(1)} ms`;
       const res = JSON.parse(raw) as SampleResult;
       const hmmCount = res.hmm_marginals ?? 0;
+      const mvCount = res.mv_eliminations ?? 0;
       const passBadges: { text: string; tone: 'signal' | 'ok' | 'hmm' }[] = [];
       if (hmmCount > 0) {
         passBadges.push({ text: 'Pass 3 HMM + FFBS', tone: 'hmm' });
       }
+      if (mvCount > 0) {
+        passBadges.push({ text: 'Pass 4 BlockDiag(k)', tone: 'ok' });
+      }
       const extra: { label: string; value: string; tone?: 'ok' | 'warn' }[] = [];
       if (hmmCount > 0) {
         extra.push({ label: 'hmm marginals', value: String(hmmCount), tone: 'ok' });
+      }
+      if (mvCount > 0) {
+        extra.push({ label: 'mv eliminations', value: String(mvCount), tone: 'ok' });
       }
       extra.push({ label: 'draws', value: String(res.total_draws) });
       extra.push({
@@ -1455,6 +1653,106 @@ const FIXTURES = {
   .num-pg-table .is-warn {
     color: #e6a94b;
     font-weight: 600;
+  }
+
+  .num-pg-pipeline-slot {
+    border-top: 1px solid var(--sl-color-hairline-light);
+    background: var(--sl-color-bg-sidebar);
+    padding: 0.7rem 0.9rem;
+  }
+
+  .num-pg-pipeline-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .num-pg-pipeline-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .num-pg-stage {
+    display: inline-flex;
+    flex-direction: column;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.375rem;
+    padding: 0.28rem 0.55rem;
+    background: var(--sl-color-bg);
+    font-family: var(--sl-font-mono);
+    line-height: 1.25;
+  }
+
+  .num-pg-stage-ok {
+    border-color: var(--num-green);
+  }
+
+  .num-pg-stage-hmm {
+    border-color: var(--num-blue);
+  }
+
+  .num-pg-stage-signal {
+    border-color: var(--num-signal);
+  }
+
+  .num-pg-stage-title {
+    font-size: 0.72rem;
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+
+  .num-pg-stage-meta {
+    font-size: 0.65rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .num-pg-stage-arrow {
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: 0.82rem;
+  }
+
+  .num-pg-receipt-details {
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.375rem;
+    background: var(--sl-color-bg);
+  }
+
+  .num-pg-receipt-summary {
+    cursor: pointer;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-2);
+    font-family: var(--sl-font-mono);
+  }
+
+  .num-pg-receipt-body {
+    border-top: 1px solid var(--sl-color-hairline-light);
+    padding: 0.55rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .num-pg-proven-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    font-size: 0.72rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .num-pg-mermaid-pre {
+    margin: 0;
+    padding: 0.5rem 0.65rem;
+    background: var(--sl-color-bg-sidebar);
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.3rem;
+    font-family: var(--sl-font-mono);
+    font-size: 0.7rem;
+    line-height: 1.4;
+    overflow: auto;
   }
 
   .num-pg-note {
