@@ -1,0 +1,101 @@
+---
+title: Numenomics PPL (.num)
+description: Structure-preserving, formally verified probabilistic programming language with certified Pass 4 LogQuad/BlockDiag elimination.
+template: splash
+hero:
+  tagline: Write the natural model. The compiler collapses it—with a proof certificate.
+  actions:
+    - text: Quickstart
+      link: /docs/quickstart/
+      icon: right-arrow
+      variant: primary
+    - text: Rosetta Stone
+      link: /docs/rosetta-stone/
+      variant: secondary
+    - text: Agent /llms.txt
+      link: https://numenomics.com/llms.txt
+      variant: minimal
+      icon: external
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<div class="num-metric-strip">
+  <div class="num-metric-card">
+    <strong>10,003 → 3</strong>
+    <span>Sampled coordinates on centered 10k-school hierarchy</span>
+  </div>
+  <div class="num-metric-card">
+    <strong>25 words</strong>
+    <span>Flat Tono binary certificate replayed on every compile</span>
+  </div>
+  <div class="num-metric-card">
+    <strong>0 C++ wait</strong>
+    <span>Prebuilt Rust compiler, LSP, CLI, and MCP server</span>
+  </div>
+  <div class="num-metric-card">
+    <strong>3 surfaces</strong>
+    <span>Byte-identical IR hash across .num, R, and Python</span>
+  </div>
+</div>
+
+## The Killer Demo: `10,003 → 3 → 10,003`
+
+Write a natural, *centered* hierarchical Gaussian model with 10,000 schools. No manual non-centering tricks, no hand-rolled sufficient statistics, and no C++ compilation step:
+
+```num
+model schools[School, Obs](
+    school: index[School][Obs],
+    y: real[Obs]
+) {
+    mu ~ normal(0, 5)
+    tau: positive ~ half_normal(5)
+    sigma: positive ~ exponential(1)
+    plate g in School {
+        alpha[g] ~ normal(mu, tau)
+    }
+    plate i in Obs {
+        observe y[i] ~ normal(alpha[school[i]], sigma)
+    }
+    emit school_mean = alpha
+}
+```
+
+Pass 2 aggregates observations into per-school sufficient statistics (`Obs → School`). Pass 4 analytically eliminates all `10,000` Gaussian intercepts `alpha[School]` via certified `LogQuad` / `BlockDiag` elimination, verifies a 25-word Tono proof certificate, and reconstructs exact conditional draws back onto the original parameter names:
+
+```text
+$ numenomics explain schools.num --data schools.json
+
+  10,003 → 3 sampling dimensions  (99.97% reduced)
+  [pass 2] sufficient_stats   FIRED   (Obs=50,000 → School=10,000 sufficient stats at data load)
+  [pass 4] logquad.eliminate  FIRED   (alpha[School], solver=BlockDiag, tono_cert=25 words)
+  [pass 5] non_center_chart   SKIPPED (alpha already eliminated)
+  [pass 6] bijectors          FIRED   (tau: Exp, sigma: Exp)
+  Execution: CPU · f64 · static batched reverse-AD · conditional reconstruction K enabled
+```
+
+## Why `.num`?
+
+<CardGrid>
+  <Card title="Structure declared, never reverse-engineered" icon="puzzle">
+    Named `Set`, `Seq`, and `Nested` dimensions, plates, supports, and discrete `finite[Dim]` latents are first-class types in `ModelGraph` v2.
+  </Card>
+  <Card title="Proof-carrying rewrites" icon="approve-check">
+    Every exact rewrite carries a `RewriteCertificate` replayed by `numenomics-cert` and backed by Lean 4 `SoundRewrite` proofs (`ν.bind K = μ`).
+  </Card>
+  <Card title="Independent Reference Interpreter" icon="magnifier">
+    `numenomics-ref` shares zero kernels with the optimizing compiler. Run `numenomics audit` or `numenomics bisect` to verify Bayes factorization end to end.
+  </Card>
+  <Card title="Human & agent native" icon="rocket">
+    Every CLI command emits `--json`, `numenomics mcp` serves structured agent tools over stdio, and every doc page publishes a raw `.md` mirror plus `/llms.txt`.
+  </Card>
+</CardGrid>
+
+## Explore
+
+<CardGrid>
+  <LinkCard title="Quickstart" href="/docs/quickstart/" description="Install and run the 10,003 → 3 hierarchical demo across .num, R, and Python." />
+  <LinkCard title="Rosetta Stone" href="/docs/rosetta-stone/" description="Side-by-side translations from Stan, PyMC, R, and Python into canonical .num." />
+  <LinkCard title="Pass 0–6 Compiler Stack" href="/docs/compiler/passes/" description="How sufficient stats, discrete elimination, LogQuad, non-centering, and bijectors compose." />
+  <LinkCard title="Interactive Playground" href="/docs/playground/" description="Inspect schools.num, hmm.num, and N30 counterexamples right in your browser." />
+</CardGrid>

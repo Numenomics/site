@@ -1,0 +1,19 @@
+{
+  "name": "numenomics-docs",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build && node scripts/generate-llms.mjs",
+    "preview": "astro preview",
+    "astro": "astro",
+    "generate:llms": "node scripts/generate-llms.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.37.7",
+    "astro": "^5.18.2",
+    "sharp": "^0.34.5"
+  }
+}
