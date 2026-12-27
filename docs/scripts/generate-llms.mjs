@@ -227,7 +227,7 @@ const llmsIndexLines = [
   '- Declare `seq Time` for ordered dimensions and guard lags with `select(t == 0, init, trans[z[t - 1]])` to avoid `N30` (`UnguardedIndex`).',
   '- In `data.json` (and MCP `data` payloads), pass dynamic dimension sizes under `"dims"`, zero-based integers for `index[Dim]`, and flattened row-major 1D arrays for 2D+ tensors.',
   '- Every CLI command accepts `--json`; `numenomics mcp` serves JSON-RPC 2.0 over strict single-line NDJSON stdio (not `Content-Length` headers).',
-  '- Trailing `|` modifiers use 2-arg bounds with `_` for open ends (`| trunc(0, _)`, `| cens(_, hi)`) plus `| weight(w)` and `| mi(is_missing)`.',
+  '- Trailing `|` modifiers use 2-arg bounds with `_` for open ends: `| trunc(lo, hi)`, `| cens(lo, hi)` integrating P(lo <= Y <= hi) (`cens(c, _)` = right-censored Y >= c; `cens(_, c)` = left-censored Y <= c), `| weight(w)`, and `| mi(is_missing)`.',
   '',
 ];
 

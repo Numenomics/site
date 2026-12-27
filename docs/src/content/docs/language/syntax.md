@@ -80,14 +80,20 @@ model two_groups[G1, G2, Obs](
 
 ## Distribution modifiers
 
-Attach a modifier after `|` on any `~` or `observe` statement. Use `_` for an open bound in `trunc` or `cens`:
+Attach a modifier after `|` on any `~` or `observe` statement. Use `_` for an open bound in `trunc(lo, hi)` or `cens(lo, hi)`. Censoring integrates `P(lo <= Y <= hi)`: `cens(c, _)` is right-censoring (`Y >= c`, log-CCDF), `cens(_, c)` is left-censoring (`Y <= c`, log-CDF), and `cens(a, b)` is interval-censoring (`a <= Y <= b`).
 
 ```num
 // Truncation on [0, 10] (use _ for one-sided bounds, e.g. trunc(0, _))
 observe y[i] ~ normal(mu, sigma) | trunc(0, 10)
 
-// Right censoring at censor_time[i] (2-arg form: cens(lo, hi))
-observe t[i] ~ exponential(rate) | cens(_, censor_time[i])
+// Right censoring (Y >= censor_time[i], log P(Y >= censor_time[i]))
+observe t[i] ~ exponential(rate) | cens(censor_time[i], _)
+
+// Left censoring (Y <= limit[i], log P(Y <= limit[i]))
+observe y[i] ~ normal(mu, sigma) | cens(_, limit[i])
+
+// Interval censoring (lo[i] <= Y <= hi[i], log P(lo[i] <= Y <= hi[i]))
+observe y[i] ~ normal(mu, sigma) | cens(lo[i], hi[i])
 
 // Observation weights
 observe y[i] ~ normal(mu, sigma) | weight(w[i])

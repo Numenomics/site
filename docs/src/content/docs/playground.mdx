@@ -46,10 +46,7 @@ When JavaScript is disabled, the centered hierarchical model and its `explain()`
 ```num
 module demo.schools
 
-model schools[School, Obs](
-    school: index[School][Obs],
-    y: real[Obs]
-) {
+model schools[School, Obs](school: index[School][Obs], y: real[Obs]) {
     mu ~ normal(0, 5)
     tau: positive ~ half_normal(5)
     sigma: positive ~ exponential(1)

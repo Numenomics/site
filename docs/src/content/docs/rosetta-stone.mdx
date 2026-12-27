@@ -16,10 +16,7 @@ Write the centered parameterization. Pass 2 aggregates observations to per-schoo
 <Tabs syncKey="surface">
   <TabItem label=".num">
     ```num
-    model schools[School, Obs](
-        school: index[School][Obs],
-        y: real[Obs]
-    ) {
+    model schools[School, Obs](school: index[School][Obs], y: real[Obs]) {
         mu ~ normal(0, 5)
         tau: positive ~ half_normal(5)
         sigma: positive ~ exponential(1)
@@ -1013,14 +1010,20 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
 
 ## 13. Distribution modifiers (`trunc`, `cens`, `weight`, `mi`)
 
-The `.num` parser accepts four trailing `|` modifiers on `~` and `observe`. Both `trunc` and `cens` take two positional bounds, with `_` for an open bound:
+The `.num` parser accepts four trailing `|` modifiers on `~` and `observe`. Both `trunc(lo, hi)` and `cens(lo, hi)` take two positional bounds, with `_` for an open bound. Censoring integrates `P(lo <= Y <= hi)`, so `cens(c, _)` is right-censoring (`Y >= c`), `cens(_, c)` is left-censoring (`Y <= c`), and `cens(a, b)` is interval-censoring (`a <= Y <= b`):
 
 ```num
 // Truncation on [0, 10] (use _ for an open bound, e.g. trunc(0, _))
 observe y[i] ~ normal(mu, sigma) | trunc(0, 10)
 
-// Right censoring at censor_time[i] (2-arg form: cens(lo, hi))
-observe t[i] ~ exponential(rate) | cens(_, censor_time[i])
+// Right censoring (Y >= censor_time[i], log P(Y >= censor_time[i]))
+observe t[i] ~ exponential(rate) | cens(censor_time[i], _)
+
+// Left censoring (Y <= limit[i], log P(Y <= limit[i]))
+observe y[i] ~ normal(mu, sigma) | cens(_, limit[i])
+
+// Interval censoring (lo[i] <= Y <= hi[i])
+observe y[i] ~ normal(mu, sigma) | cens(lo[i], hi[i])
 
 // Observation weights
 observe y[i] ~ normal(mu, sigma) | weight(w[i])
