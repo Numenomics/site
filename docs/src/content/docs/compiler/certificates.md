@@ -1,6 +1,6 @@
 ---
 title: Certificates & Lean 4
-description: Untrusted optimizer, Lean 4 SoundRewrite theorems, 25-word Tono certificates, verification receipts, assumption ledgers, and zero-unsafe PPL v2 crates.
+description: Untrusted optimizer, Lean 4 SoundRewrite theorems, 25-word Tono certificates, verification receipts, assumption ledgers, and zero-unsafe PPL crates.
 ---
 
 The optimizer is untrusted. Every exact rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`.
@@ -139,6 +139,6 @@ Entries are scoped per model (`<model>:<key>`, or `<model>:model_hash` when `ass
 numenomics explain schools.num --data data.json --mermaid
 ```
 
-## Zero-`unsafe` invariant
+## Zero-`unsafe` PPL invariant
 
-`gate9_zero_unsafe_across_all_ppl_v2_crates` fails CI if `unsafe {`, `unsafe fn`, `unsafe impl`, or `unsafe trait` appears under `src/**/*.rs` in any of the nine PPL v2 crates (`numenomics-model`, `numenomics-syntax`, `numenomics-ref`, `numenomics-cert`, `numenomics-passes`, `numenomics-lower`, `numenomics-stan-import`, `numenomics-lsp`, `numenomics-cli`) or `bindings/numenomics-wasm/src/ppl.rs`.
+`ppl_crates_contain_no_unsafe` fails CI if `unsafe {`, `unsafe fn`, `unsafe impl`, or `unsafe trait` appears under `src/**/*.rs` in any of the nine PPL crates (`numenomics-model`, `numenomics-syntax`, `numenomics-ref`, `numenomics-cert`, `numenomics-passes`, `numenomics-lower`, `numenomics-stan-import`, `numenomics-lsp`, `numenomics-cli`) or `bindings/numenomics-wasm/src/ppl.rs`.

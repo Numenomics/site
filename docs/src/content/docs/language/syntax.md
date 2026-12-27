@@ -1,6 +1,6 @@
 ---
 title: Syntax & Modules
-description: Grammar, modules and submodels, observe, emit, potential, built-in primitives, and planned v0.2 modifiers.
+description: Grammar, modules and submodels, observe, emit, potential, distribution modifiers, and built-in primitives.
 ---
 
 `.num` is a pure, total, statically staged modeling language. Unlike Stan, it has no separate `data`, `parameters`, `transformed parameters`, `model`, or `generated quantities` blocks; the compiler infers staging and dependency order from declarations.
@@ -17,17 +17,21 @@ Support  := real | positive | unit | int | bool
           | lower(Expr) | upper(Expr) | interval(Expr, Expr)
           | ordered[Dim] | simplex[Dim] | zero_sum[Dim]
           | chol_corr[Dim] | spd[Dim] | finite[Dim] | index[Dim]
-Stmt     := LValue (: TypeExpr)? ~ Dist(Args)          // latent prior
-          | observe Expr ~ Dist(Args)                   // observed likelihood
-          | Ident (: TypeExpr)? = Expr                  // deterministic bind or submodel call
-          | plate var in Dim { Stmt* }                  // parallel plate
-          | emit Ident = Expr                           // generated quantity (Stage::Draw)
-          | return Expr                                 // submodel return value
-          | potential(v1, v2) += Expr                   // explicit log-potential
+Stmt     := LValue (: TypeExpr)? ~ Dist(Args) (| Modifier)?    // latent prior
+          | observe Expr ~ Dist(Args) (| Modifier)?            // observed likelihood
+          | Ident (: TypeExpr)? = Expr                         // deterministic bind or submodel call
+          | plate var in Dim { Stmt* }                         // parallel plate
+          | emit Ident = Expr                                  // generated quantity (Stage::Draw)
+          | return Expr                                        // submodel return value
+          | potential(v1, v2) += Expr                          // explicit log-potential
+Modifier := trunc(Bound, Bound) | cens(Bound, Bound)
+          | mi(Expr) | weight(Expr)
+Bound    := _ | Expr
 Expr     := literals | ident | path.name | -e | !e | e op e | e[i, ...]
           | f(args) | submodel[Dim1, ...](args)
           | scan t in SeqDim init e0 with |carry| { body }
           | scan_all t in SeqDim init e0 with |carry| { body }
+          | (ode_rk45 | ode_bdf)(y0, t0, ts) with |t, y| { rhs }
 ```
 
 Comments use `//` for line comments and `/* ... */` for block comments. Binary operators are `||`, `&&`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `@` (matrix multiplication or contraction), and `^` (right-associative).
@@ -74,25 +78,27 @@ model two_groups[G1, G2, Obs](
 - `emit name = expr`: Defines a generated quantity evaluated at `Stage::Draw` against the Level 1 `Model`. Pass 2 sufficient-statistic collapse and Pass 4 elimination do not invalidate `emit`.
 - `potential(v1, v2) += expr`: Adds an unnormalized log-density term with an explicit list of parameters it depends on. The compiler makes no structural rewrite claims over those parameters.
 
+## Distribution modifiers
+
+Attach a modifier after `|` on any `~` or `observe` statement. Use `_` for an open bound in `trunc` or `cens`:
+
+```num
+// Truncation on [0, 10] (use _ for one-sided bounds, e.g. trunc(0, _))
+observe y[i] ~ normal(mu, sigma) | trunc(0, 10)
+
+// Right censoring at censor_time[i] (2-arg form: cens(lo, hi))
+observe t[i] ~ exponential(rate) | cens(_, censor_time[i])
+
+// Observation weights
+observe y[i] ~ normal(mu, sigma) | weight(w[i])
+
+// Missing-data indicator
+observe y[i] ~ normal(mu, sigma) | mi(is_missing[i])
+```
+
 ## Built-in distributions and primitives
 
-- Distributions: `normal`, `half_normal`, `student_t`, `half_student_t`, `cauchy`, `half_cauchy`, `exponential`, `gamma`, `inv_gamma`, `beta`, `uniform`, `log_normal`, `bernoulli`, `bernoulli_logit`, `binomial`, `binomial_logit`, `poisson`, `poisson_log`, `categorical`, `categorical_logit`, `dirichlet`, `mv_normal`, `mv_normal_chol`, `mv_normal_prec`, `lkj_corr_chol`.
+- Distributions: `normal`, `half_normal`, `student_t`, `half_student_t`, `cauchy`, `half_cauchy`, `exponential`, `gamma`, `inv_gamma`, `beta`, `uniform`, `log_normal`, `bernoulli`, `bernoulli_logit`, `binomial`, `binomial_logit`, `poisson`, `poisson_log`, `neg_binomial_2_log`, `categorical`, `categorical_logit`, `dirichlet`, `mv_normal`, `mv_normal_chol`, `mv_normal_prec`, `lkj_corr_chol`.
 - Pointwise functions: `exp`, `log`, `log1p`, `sqrt`, `abs`, `tanh`, `sigmoid` (`inv_logit`), `softplus`, `logit`, `sin`, `cos`, `square`, `inv`, `relu`.
 - Control and reductions: `select(cond, then_expr, else_expr)`, `sum`, `prod`, `log_sum_exp`, `mean`, `max`, `min`, `dot`, `zeros`, `ones`, `expand`.
 - Structured SPD `LinOp` constructors: `rbf`, `matern32`, `matern52`, `linear_kernel`, `diag`, `dense` (composable with `+` and scalar `*`).
-
-## Planned v0.2 modifiers
-
-Truncation (`trunc`), censoring (`cens`), and missing-value imputation (`mi`) from RFC-001 are planned for v0.2 and are not yet accepted by the v0.1 parser:
-
-```num
-// Truncation (planned v0.2 -> numerically stable lcdf / lccdf)
-observe y[i] ~ normal(mu, sigma) | trunc(0, 10)
-
-// Censoring (planned v0.2)
-observe t[i] ~ exponential(rate) | cens(right = censor_time[i])
-
-// Typed missing-value imputation (planned v0.2)
-y_obs = mi(y, is_missing)
-observe y_obs[i] ~ normal(mu, sigma)
-```

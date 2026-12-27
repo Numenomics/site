@@ -8,7 +8,7 @@ description: "Three extensibility tiers in .num: submodels and potential, pure u
 | Tier | Constructs | Provenance | Uses |
 | :--- | :--- | :--- | :--- |
 | Tier 1 | Submodels (`model ... { return ... }`) and `potential(params...) += expr` | Full certification on submodels; no rewrite claims on `potential` | Reusable hierarchical priors, pairwise factors, soft constraints |
-| Tier 2 | Pure `fn`, custom `dist ... \|y\| { ... }`, symbolic `ode_rk45` / `ode_bdf` with `\|t, y\| { ... }` | Pure, total, differentiable `.num` IR compiled through Passes 0–6 | Link functions, custom distribution families, ODE systems |
+| Tier 2 | Pure `fn`, custom `dist ... \|y\| { ... }`, symbolic `ode_rk45` / `ode_bdf` with `with \|t, y\| { ... }` | Pure, total, differentiable `.num` IR compiled through Passes 0–6 | Link functions, custom distribution families, ODE systems |
 | Tier 3 | Host kernels via `ExprKind::Call` | Tagged `Evidence::Assumed` | External C, Rust, or GPU simulators and black-box likelihoods |
 
 ## Tier 1: Submodels and `potential`
@@ -56,7 +56,7 @@ model soft_sum[K](y: real[K]) {
 
 Tier 2 constructs remain inside `.num` IR, so they are formatted, type-checked, differentiated, and hashed with the rest of the model.
 
-> Tier 2 syntax (`fn`, `dist ... |y| { ... }`, and closure-based `ode_rk45` / `ode_bdf`) is part of the PPL v2 track. Run `numenomics check` or `num_capabilities` to confirm support in your installed binary.
+> Tier 2 syntax (`fn`, `dist ... |y| { ... }`, and closure-based `ode_rk45` / `ode_bdf` with `with |t, y| { ... }`) is part of the Numenomics PPL language track. Run `numenomics check` or `num_capabilities` to confirm support in your installed binary.
 
 ### Pure functions (`fn`)
 
@@ -93,16 +93,16 @@ model custom_reg[Obs](x: real[Obs], y: real[Obs]) {
 
 ### Symbolic ODEs (`ode_rk45` / `ode_bdf`)
 
-Pass the right-hand side as a closure `|t, y| { ... }` to the explicit Runge-Kutta (`ode_rk45`) or stiff backward-differentiation (`ode_bdf`) solver:
+Pass the initial 1D state vector (`y0: real[State]`), start time (`t0`), and output times (`ts`) as three positional arguments, followed by `with |t, y| { ... }` for the vector field:
 
 ```num
-ode_rk45(y0, t0, ts, theta, |t, y| {
-    // Symbolic RHS evaluated inside the IR for exact sensitivities
-    ...
-})
+// Explicit Runge-Kutta (ode_rk45) or stiff BDF (ode_bdf); y0 has type real[State]
+sol = ode_rk45(y0, t0, ts) with |t, y| {
+    -k * y
+}
 ```
 
-Keeping the vector field inside the IR lets the compiler derive forward and adjoint sensitivities and include the dynamics in the `Model` content hash.
+Parameters such as `k` are captured from the enclosing model scope. Keeping the right-hand side inside the IR lets the compiler derive forward and adjoint sensitivities and include the dynamics in the `Model` content hash.
 
 ## Tier 3: Host kernels (`ExprKind::Call`)
 
