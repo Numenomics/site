@@ -1,6 +1,6 @@
 ---
 title: MCP Agent Server
-description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio with 6 eager and 11 deferred tools, async sampling, num_predict, and num_doc.
+description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio with 6 eager and 12 deferred tools, async sampling, num_predict, num_loo_compare, and num_doc.
 ---
 
 `numenomics mcp` (`crates/numenomics-cli/src/mcp.rs`) serves a JSON-RPC 2.0 Model Context Protocol server over stdio (`protocolVersion: "2024-11-05"`). Every tool accepts inline `.num` source text, uses the same backend as the CLI `--json` commands, and returns structured results with `next` hints.
@@ -20,9 +20,9 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 }
 ```
 
-## Tool discovery (6 eager, 11 deferred)
+## Tool discovery (6 eager, 12 deferred)
 
-`tools/list` returns six eager tools, including `num_tool_search` and `num_tool_call` for discovering and calling eleven deferred tools on demand. Direct `tools/call` works for all seventeen tools.
+`tools/list` returns six eager tools, including `num_tool_search` and `num_tool_call` for discovering and calling twelve deferred tools on demand. Direct `tools/call` works for all eighteen tools.
 
 ### Eager tools (`tools/list`)
 
@@ -44,6 +44,7 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 | `num_prior_predictive` | Run deterministic `PriorPredictive` forward simulation from inline `.num` source, data, and `seed`. |
 | `num_predict` | Compute out-of-sample draws from a `.numfit` file (`fitPath`, `newdata`, `kind`: `"linpred" \| "epred" \| "predict"`, `allowNewLevels`). |
 | `num_loo` | Compute PSIS-LOO-CV and WAIC (`elpd_loo`, `p_loo`, Pareto `k`) from a `.numfit` file and data. |
+| `num_loo_compare` | Compare multiple fitted models by PSIS-LOO `elpd_diff`, paired `se_diff`, and Yao et al. (2018) Bayesian stacking weights from `fits` (+ `data`) or precomputed `loos`. |
 | `num_priorsense` | Compute Kallioinen et al. (2024) power-scaling prior and likelihood sensitivity diagnostics by importance weighting. |
 | `num_sbc` | Run Prior SBC (`mode: "prior"`, with optional `primedBounds` `{ "param": [lo, hi] }` for `arXiv:2408.06504`) or Posterior SBC (`mode: "posterior"`). Returns `log_gamma`, coverage, contraction, certificate count, and `passed`. |
 | `num_audit` | Replay rewrite certificates in `numenomics-cert` and check Bayes factorization against `numenomics-ref`. Pass `ndjson: true` to return streaming NDJSON receipts under `ndjson`. |
@@ -53,7 +54,7 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 
 ## `data` payload, async sampling, idempotency, and `fitPath`
 
-Every `data` (or `newdata`) argument uses the same JSON schema as `--data`: include a `"dims"` object for dynamic dimension sizes, use zero-based integers for `index[Dim]` arrays, and flatten 2D or higher-rank tensors in row-major order into 1D arrays.
+Every `data` (or `newdata`) argument uses the same JSON schema as `--data`: include a `"dims"` object for dynamic dimension sizes, use zero-based integers for `index[Dim]` arrays, and pass 2D or higher-rank tensors either as nested ND JSON arrays or as flattened row-major 1D arrays.
 
 `num_sample` accepts four execution options:
 

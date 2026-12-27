@@ -23,7 +23,7 @@ COMMANDS:
     sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--json]
     audit       <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
     bisect      <file.num> --data <data.json> [--model <name>] [--json]
-    import-stan <file.stan> [--module <name>] [--model <name>] [--out <file.num>] [--json]
+    import-stan <file.stan> [--model <name>] [--module <name>] [--json]
     mcp         Serve JSON-RPC 2.0 MCP tools over stdio (NDJSON)
 ```
 
@@ -32,13 +32,13 @@ COMMANDS:
 Commands that accept `--data` or `--newdata` read a JSON object matching the model's declared dimensions and inputs:
 
 - `"dims"`: Object mapping dynamic dimension names to non-negative integers (for example, `"dims": { "Group": 6, "K": 2, "Obs": 18 }`). Top-level integer keys matching dynamic dimension names are also accepted when no data variable shares that name.
-- Data arrays: All array inputs must be flat 1D JSON arrays. Two-dimensional or higher-rank tensors (such as `X: real[Obs, K]`) must be flattened in **row-major** order; nested `[[...]]` arrays are rejected (`expected number for 'X[0]', got [...]`).
+- Data arrays: 1D arrays use standard JSON arrays. Two-dimensional and higher-rank tensors (such as `X: real[Obs, K]`) accept nested ND JSON arrays directly (for example, `[[1.0, -1.2], [1.0, 0.1], ...]`), and flattened 1D **row-major** arrays are also supported.
 - Index variables (`index[Dim]`): Zero-based integers in `0..|Dim|-1`.
 
 ```json
 {
   "dims": { "Group": 2, "K": 2, "Obs": 4 },
-  "X": [1.0, -1.2, 1.0, 0.1, 1.0, -0.9, 1.0, 0.4],
+  "X": [[1.0, -1.2], [1.0, 0.1], [1.0, -0.9], [1.0, 0.4]],
   "group": [0, 0, 1, 1],
   "y": [2.95, 1.65, 1.61, 1.16]
 }
@@ -152,10 +152,10 @@ numenomics bisect schools.num --data schools.json --json
 
 ```sh
 numenomics import-stan schools.stan --module demo.schools --model schools
-numenomics import-stan schools.stan --out schools.num --json
+numenomics import-stan schools.stan --json
 ```
 
-Translates supported Stan and `brms` `.stan` models into canonical `.num` source without C++ or `stanc`.
+Translates supported Stan and `brms` `.stan` models into canonical `.num` source on stdout (or a JSON document with `--json`) without C++ or `stanc`. Redirect stdout (`> schools.num`) to save the generated file.
 
 ## `doc`
 
