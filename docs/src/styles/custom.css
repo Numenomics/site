@@ -1,152 +1,262 @@
-@font-face {
-  font-family: Alegreya;
-  src: url('/assets/fonts/alegreya-roman.woff2') format('woff2');
-  font-weight: 400 900;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: Alegreya;
-  src: url('/assets/fonts/alegreya-italic.woff2') format('woff2');
-  font-weight: 400 900;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Alegreya Sans';
-  src: url('/assets/fonts/alegreya-sans-400.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Alegreya Sans';
-  src: url('/assets/fonts/alegreya-sans-500.woff2') format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-
+/*
+ * Starlight on the Numenomics tokens. Colours and fonts come from
+ * public/assets/tokens.css, which switches between light and dark itself, so
+ * each Starlight variable is mapped once.
+ */
 :root {
-  --sl-font: 'Alegreya Sans', 'Trebuchet MS', system-ui, sans-serif;
-  --sl-font-system: 'Alegreya Sans', 'Trebuchet MS', system-ui, sans-serif;
-  --sl-font-heading: Alegreya, Georgia, serif;
-  --num-serif: Alegreya, Georgia, serif;
+  --sl-font: var(--num-sans);
+  --sl-font-mono: var(--num-mono);
+  --sl-nav-height: 4rem;
+  --sl-text-body: 1.0625rem;
+  --sl-line-height: 1.6;
+  --sl-line-height-headings: 1.15;
+  --sl-text-h1: 2.5rem;
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.375rem;
+  --sl-text-h4: 1.1875rem;
 
-  /* Dark palette matched to numenomics.com */
-  --sl-color-accent-low: #2b1d18;
-  --sl-color-accent: #ff916a;
-  --sl-color-accent-high: #ffd2c1;
-  --sl-color-white: #e7f0ef;
-  --sl-color-gray-1: #d4e2e5;
-  --sl-color-gray-2: #c4d4d8;
-  --sl-color-gray-3: #8fa6ac;
-  --sl-color-gray-4: #4c666d;
-  --sl-color-gray-5: #223842;
-  --sl-color-gray-6: #162933;
-  --sl-color-black: #101f28;
-  --sl-color-bg: #101f28;
-  --sl-color-bg-nav: #101f28;
-  --sl-color-bg-sidebar: #0d1a22;
-  --sl-color-hairline-light: #2a4149;
-  --sl-color-hairline: #3a5258;
-  --num-blue: #a4cdf2;
-  --num-green: #8cc9b5;
-  --num-signal: #ff916a;
+  --sl-color-white: var(--num-ink);
+  --sl-color-gray-1: var(--num-ink);
+  --sl-color-gray-2: var(--num-body);
+  --sl-color-gray-3: var(--num-muted);
+  --sl-color-gray-4: var(--num-edge);
+  --sl-color-gray-5: var(--num-line);
+  --sl-color-gray-6: var(--num-wash);
+  --sl-color-gray-7: var(--num-wash);
+  --sl-color-black: var(--num-paper);
+
+  --sl-color-accent-low: var(--num-plum-wash);
+  --sl-color-accent: var(--num-plum);
+  --sl-color-accent-high: var(--num-plum);
+  --sl-color-text-accent: var(--num-plum);
+  --sl-color-text-invert: var(--num-on-accent);
+  --sl-color-bg-nav: var(--num-paper);
+  --sl-color-bg-sidebar: var(--num-wash);
+  --sl-color-bg-inline-code: var(--num-wash);
+  --sl-color-bg-accent: var(--num-plum);
+  --sl-color-hairline-light: var(--num-line);
+  --sl-color-hairline: var(--num-line);
+  --sl-color-hairline-shade: var(--num-line);
+
+  --sl-color-blue-low: var(--num-plum-wash);
+  --sl-color-blue: var(--num-plum);
+  --sl-color-blue-high: var(--num-plum);
+  --sl-color-purple-low: var(--num-moss-wash);
+  --sl-color-purple: var(--num-moss);
+  --sl-color-purple-high: var(--num-moss);
+  --sl-color-green-low: var(--num-moss-wash);
+  --sl-color-green: var(--num-moss);
+  --sl-color-green-high: var(--num-moss);
+  --sl-color-orange-low: var(--num-copper-wash);
+  --sl-color-orange: var(--num-copper);
+  --sl-color-orange-high: var(--num-copper);
+  --sl-color-red-low: var(--num-clay-wash);
+  --sl-color-red: var(--num-clay);
+  --sl-color-red-high: var(--num-clay);
+
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: none;
 }
 
-:root[data-theme='light'] {
-  /* Light palette matched to numenomics.com */
-  --sl-color-accent-low: #f7e4de;
-  --sl-color-accent: #ba4021;
-  --sl-color-accent-high: #6d220f;
-  --sl-color-white: #172f49;
-  --sl-color-gray-1: #243b4d;
-  --sl-color-gray-2: #364959;
-  --sl-color-gray-3: #5b707d;
-  --sl-color-gray-4: #8fa3a0;
-  --sl-color-gray-5: #c4d2cc;
-  --sl-color-gray-6: #eef2ec;
-  --sl-color-gray-7: #f5f7f1;
-  --sl-color-black: #fafbf7;
-  --sl-color-bg: #fafbf7;
-  --sl-color-bg-nav: #fafbf7;
-  --sl-color-bg-sidebar: #f3f6f0;
-  --sl-color-hairline-light: #d5e0da;
-  --sl-color-hairline: #c4d2cc;
-  --num-blue: #204e79;
-  --num-green: #427769;
-  --num-signal: #ba4021;
+:focus-visible {
+  outline: 2px solid var(--num-plum);
+  outline-offset: 2px;
 }
 
-.hero h1,
-.sl-markdown-content h1,
-.sl-markdown-content h2,
-.sl-markdown-content h3,
-.site-title {
+/* Type */
+h1,
+.sl-markdown-content :is(h2, h3, h4) {
   font-family: var(--num-serif);
-  letter-spacing: -0.02em;
+  font-weight: 550;
+  letter-spacing: -0.015em;
 }
 
-.hero .tagline {
-  font-family: var(--num-serif);
-  font-style: italic;
-  color: var(--num-green);
+.sl-markdown-content :is(strong, b, th) {
+  color: var(--num-ink);
+  font-weight: 500;
 }
 
-.site-title {
-  font-weight: 650;
-  font-size: 1.25rem;
+.sl-markdown-content table {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.sl-markdown-content code:not(:where(.not-content *)) {
+  border-radius: 3px;
+}
+
+/* Code in a heading keeps the heading's weight; its face is marking enough. */
+.sl-markdown-content :is(h1, h2, h3, h4) code {
+  padding: 0;
+  background: none;
+  font-size: 0.85em;
+  font-weight: 400;
+}
+
+.sl-anchor-link {
+  color: var(--num-edge);
+}
+
+/* Navigation */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+  border-radius: 4px;
+  background: var(--num-plum-wash);
+  color: var(--num-plum);
+  font-weight: 500;
+}
+
+starlight-menu-button button {
+  border: 1px solid var(--num-edge);
+}
+
+.pagination-links a {
+  border-color: var(--num-edge);
+  border-radius: 4px;
+}
+
+/* Asides: a tinted box with an even border. */
+.starlight-aside {
+  border: 1px solid var(--sl-color-asides-border);
+  border-radius: 4px;
+}
+
+/* Docs home */
+.hero {
+  gap: 1.5rem;
+  padding-block: 0.5rem 1rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.25rem);
+}
+
+.hero .stack {
+  text-align: start;
+}
+
+.hero .copy {
+  align-items: flex-start;
+}
+
+.hero .actions {
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.hero .sl-link-button {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.hero .sl-link-button.secondary {
+  border-color: var(--num-edge);
+}
+
+/* The header already carries the painting, so it appears here only where there is room. */
+.hero > .hero-html {
+  display: none;
+}
+
+@media (min-width: 72rem) {
+  .hero {
+    grid-template-columns: 1fr 9rem;
+  }
+
+  .hero > .hero-html {
+    display: block;
+    width: 9rem;
+  }
+
+  .hero-html img {
+    width: 100%;
+    height: auto;
+  }
 }
 
 .num-metric-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.75rem;
-  margin-block: 1.25rem 1.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 1rem 1.75rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--num-line);
 }
 
-.num-metric-card {
-  border: 1px solid var(--sl-color-hairline);
-  border-radius: 0.5rem;
-  padding: 0.85rem 1rem;
-  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+.sl-markdown-content .num-metric-card {
+  margin: 0;
 }
 
 .num-metric-card strong {
   display: block;
-  font-family: var(--num-serif);
-  font-size: 1.55rem;
-  line-height: 1.15;
-  color: var(--num-signal);
+  font: 550 1.5rem/1.2 var(--num-serif);
+  font-variant-numeric: lining-nums;
 }
 
 .num-metric-card span {
-  font-size: 0.875rem;
-  color: var(--sl-color-gray-2);
+  display: block;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
-.num-explain-box {
-  border: 1px solid var(--sl-color-hairline);
-  border-left: 3px solid var(--num-green);
-  border-radius: 0.375rem;
-  padding: 0.9rem 1.1rem;
-  margin-block: 1rem;
-  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
-  font-family: var(--sl-font-mono);
-  font-size: 0.85rem;
-  line-height: 1.55;
-  overflow-x: auto;
-  white-space: pre;
+.num-reasons {
+  columns: 2 17rem;
+  column-gap: 2.5rem;
+}
+
+.num-reasons h3 {
+  margin-top: 0 !important;
+  break-after: avoid;
+}
+
+.num-reasons p {
+  margin: 0.35rem 0 1.5rem !important;
+  break-inside: avoid;
+}
+
+.num-directory {
+  border-block: 1px solid var(--num-ink);
+}
+
+.num-directory .sl-link-card {
+  margin: 0;
+  padding: 1rem 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.num-directory .sl-link-card + .sl-link-card {
+  border-top: 1px solid var(--num-line);
+}
+
+.num-directory .sl-link-card:hover {
+  background: none;
+}
+
+.num-directory .sl-link-card .title {
+  color: var(--num-ink);
+  font: 550 1.375rem/1.2 var(--num-serif);
+}
+
+.num-directory .sl-link-card:hover .title {
+  color: var(--num-plum);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.num-directory .sl-link-card > svg {
+  display: none;
 }
 
 .num-badge {
   display: inline-block;
-  border: 1px solid var(--num-green);
-  color: var(--num-green);
-  border-radius: 999px;
-  padding: 0.1rem 0.55rem;
-  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--num-moss);
+  border-radius: 4px;
+  background: var(--num-moss-wash);
+  color: var(--num-moss);
+  font-size: 0.875rem;
   font-weight: 500;
   vertical-align: middle;
 }

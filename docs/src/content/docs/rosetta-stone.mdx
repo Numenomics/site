@@ -1,19 +1,17 @@
 ---
 title: Rosetta Stone
-description: Side-by-side translation guide comparing .num, R, Python, Stan/brms, and PyMC across twelve canonical models.
+description: Twelve models written in .num, R, Python, Stan, and PyMC.
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-Side-by-side translation guide mapping **Stan**, **PyMC**, **R (`model({})`)**, and **Python (`with model(...)`)** idioms directly to canonical **`.num`** models.
+Twelve models written in `.num`, R (`model({})`), Python (`with model(...)`), Stan, and PyMC.
 
-Every `.num` snippet in Sections 1–12 matches the current `numenomics-syntax` lexer, parser, lowerer, and Pass-0 static checker verbatim. Section 13 marks planned v0.2 extensions explicitly.
+Sections 1–12 match the current `numenomics-syntax` lexer, parser, lowerer, and Pass 0 checker. Section 13 lists planned v0.2 modifiers.
 
----
+## 1. Hierarchical varying intercepts (eight schools)
 
-## 1. Hierarchical Varying Intercepts (Eight Schools)
-
-In `.num`, you write the natural centered parameterization. Pass 2 collapses observation sufficient statistics (`Obs → School`) and Pass 4 eliminates `alpha[School]` analytically via certified `LogQuad` / `BlockDiag` elimination (`10,003 → 3 → 10,003`).
+Write the centered parameterization. Pass 2 aggregates observations to per-school sufficient statistics (`Obs → School`) and Pass 4 eliminates `alpha[School]` by `LogQuad` / `BlockDiag` marginalization (`10,003 → 3 → 10,003`).
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -97,9 +95,7 @@ In `.num`, you write the natural centered parameterization. Pass 2 collapses obs
   </TabItem>
 </Tabs>
 
----
-
-## 2. Horseshoe Shrinkage Regression
+## 2. Horseshoe shrinkage regression
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -176,11 +172,9 @@ In `.num`, you write the natural centered parameterization. Pass 2 collapses obs
   </TabItem>
 </Tabs>
 
----
+## 3. GLMM with nested `IndexMap`
 
-## 3. GLMM with Nested `IndexMap`
-
-Declaring `Obs: nested(County, county)` binds the validated `IndexMap` directly into the dimension type so Pass 0 enforces domain/codomain safety and Pass 2 recognizes group aggregation.
+`Obs: nested(County, county)` binds the validated `IndexMap` into the dimension type. Pass 0 checks index domains and codomains, and Pass 2 uses the map for group aggregation.
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -266,11 +260,9 @@ Declaring `Obs: nested(County, county)` binds the validated `IndexMap` directly 
   </TabItem>
 </Tabs>
 
----
+## 4. Discrete HMM with `seq Time` and guarded `select`
 
-## 4. Discrete HMM with `seq Time` and Guarded `select`
-
-Unlike Stan—where users hand-write the forward algorithm with `log_sum_exp`—`.num` declares `finite[State]` latents directly. Pass 0 enforces flow-sensitive index safety (`N30`): omitting `select(t == 0, ...)` is refused with JSON counterexample `{"Time": 0}`.
+In `.num`, discrete states are declared with `finite[State]` rather than marginalized manually with `log_sum_exp`. Pass 0 checks sequence bounds (`N30`): omitting `select(t == 0, ...)` fails with counterexample `{"Time": 0}`.
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -350,11 +342,9 @@ Unlike Stan—where users hand-write the forward algorithm with `log_sum_exp`—
   </TabItem>
 </Tabs>
 
----
+## 5. Gaussian process with `rbf + diag`
 
-## 5. Gaussian Process with `rbf + diag`
-
-Structured `LinOp` composition (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) preserves algebraic positive-definiteness without manual Cholesky boilerplate or jitter pattern matching.
+Composing `LinOp` terms (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) preserves positive definiteness by algebra rather than manual Cholesky decomposition.
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -428,11 +418,9 @@ Structured `LinOp` composition (`rbf(x, alpha, ell) + diag(sigma * sigma, N)`) p
   </TabItem>
 </Tabs>
 
----
+## 6. Two-layer Bayesian neural network
 
-## 6. Two-Layer Bayesian Neural Network (BNN)
-
-Unindexed array declarations like `w1: real[In, H] ~ normal(0, 1)` lift non-event dimensions into factor plates automatically.
+Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-event dimensions into plates automatically.
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -510,11 +498,9 @@ Unindexed array declarations like `w1: real[In, H] ~ normal(0, 1)` lift non-even
   </TabItem>
 </Tabs>
 
----
+## 7. Reusable submodels and modules
 
-## 7. Hygienic Reusable Submodels & Modules
-
-Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `a.tau` and `a.alpha`—multiple instantiations never collide.
+`a = varying_intercept[School](mu)` namespaces internal parameters as `a.tau` and `a.alpha` so repeated calls do not collide.
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -575,11 +561,9 @@ Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `
   </TabItem>
 </Tabs>
 
----
+## 8. Generated quantities (`emit`)
 
-## 8. Generated Quantities (`emit`)
-
-`emit` always evaluates against the immutable Level 1 `Model` using reconstructed constrained draws (never invalidated by Pass 2/4 eliminations).
+`emit` evaluates against the Level 1 `Model` using reconstructed constrained draws, so Pass 2 and Pass 4 eliminations do not invalidate it.
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -629,9 +613,7 @@ Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `
   </TabItem>
 </Tabs>
 
----
-
-## 9. AR(1) / State-Space Sequence with `scan_all`
+## 9. AR(1) state-space sequence with `scan_all`
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -683,9 +665,7 @@ Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `
   </TabItem>
 </Tabs>
 
----
-
-## 10. Ordered Cutpoints (Ordinal Latent Thresholds)
+## 10. Ordered cutpoints
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -739,9 +719,7 @@ Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `
   </TabItem>
 </Tabs>
 
----
-
-## 11. Simplex & Mixture Components
+## 11. Simplex and mixture components
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -801,9 +779,7 @@ Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `
   </TabItem>
 </Tabs>
 
----
-
-## 12. Correlated Random Effects with LKJ Cholesky
+## 12. Correlated random effects with LKJ Cholesky
 
 <Tabs syncKey="surface">
   <TabItem label=".num">
@@ -856,12 +832,10 @@ Calling `a = varying_intercept[School](mu)` namespaces all internal latents as `
   </TabItem>
 </Tabs>
 
----
+## 13. Planned v0.2 syntax
 
-## 13. Upcoming v0.2 Syntax (Planned — Not Yet in Parser)
-
-<Aside type="caution" title="Planned v0.2 modifiers">
-The following modifiers for truncation, censoring, and explicit missing-data imputation are **not** yet accepted by the v0.1 `numenomics-syntax` parser. Do not emit them when targeting current `numenomics check`.
+<Aside type="caution" title="Not yet in the v0.1 parser">
+Truncation, censoring, and `mi()` imputation are planned for v0.2 and are not accepted by the current `numenomics-syntax` parser.
 </Aside>
 
 ```num

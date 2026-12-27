@@ -1,11 +1,11 @@
 ---
 title: Syntax & Modules
-description: Blockless .num grammar, hygienic modules/imports, observe, emit, potential, and planned v0.2 modifiers.
+description: Grammar, modules and submodels, observe, emit, potential, built-in primitives, and planned v0.2 modifiers.
 ---
 
-`.num` is a **pure, total, statically-staged** probabilistic modeling language. It intentionally omits Stan's `data` / `parameters` / `transformed parameters` / `model` / `generated quantities` block split—staging and dependency order are inferred from declarations.
+`.num` is a pure, total, statically staged modeling language. Unlike Stan, it has no separate `data`, `parameters`, `transformed parameters`, `model`, or `generated quantities` blocks; the compiler infers staging and dependency order from declarations.
 
-## Grammar Overview
+## Grammar
 
 ```text
 File     := (module Path)? (import Path (as Ident)?)* ModelDef*
@@ -23,18 +23,20 @@ Stmt     := LValue (: TypeExpr)? ~ Dist(Args)          // latent prior
           | plate var in Dim { Stmt* }                  // parallel plate
           | emit Ident = Expr                           // generated quantity (Stage::Draw)
           | return Expr                                 // submodel return value
-          | potential(v1, v2) += Expr                   // explicit log-potential escape hatch
+          | potential(v1, v2) += Expr                   // explicit log-potential
 Expr     := literals | ident | path.name | -e | !e | e op e | e[i, ...]
           | f(args) | submodel[Dim1, ...](args)
           | scan t in SeqDim init e0 with |carry| { body }
           | scan_all t in SeqDim init e0 with |carry| { body }
 ```
 
-Comments support `// line` and `/* block */`. Binary operators: `||`, `&&`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `@` (matmul/contract), and `^` (right-associative).
+Comments use `//` for line comments and `/* ... */` for block comments. Binary operators are `||`, `&&`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `@` (matrix multiplication or contraction), and `^` (right-associative).
 
-## Hygienic Modules & Submodels
+Indexed deterministic assignment (`h[i] = expr`) is rejected with `N01`. Inline the expression inside `observe`, or bind a whole-tensor expression outside `plate`.
 
-A model with a `return` expression acts as a reusable submodel. Each call site namespaces all internal latents automatically (`a.tau`, `a.alpha`, `b.tau`, `b.alpha`) so multiple instantiations never collide:
+## Modules and submodels
+
+A model ending with `return` is a reusable submodel. Each call site prefixes its internal parameters (`a.tau`, `a.alpha`, `b.tau`, `b.alpha`) so separate calls do not collide:
 
 ```num
 module stats.priors
@@ -68,20 +70,20 @@ model two_groups[G1, G2, Obs](
 
 ## `observe`, `emit`, and `potential`
 
-- **`observe expr ~ dist(...)`**: Conditions the generative `Model` on `Stage::Data` or `Stage::Static` values. Inside a `plate`, the observed expression must consume the enclosing plate index (`N16`).
-- **`emit name = expr`**: Declares a generated quantity evaluated at `Stage::Draw` against the immutable Level 1 `Model`. Never invalidated by Pass 2 sufficient-statistic collapse or Pass 4 analytic elimination.
-- **`potential(v1, v2) += expr`**: Explicit unnormalized log-potential escape hatch declaring the exact variable scope it touches, with zero structural rewrite claims.
+- `observe expr ~ dist(...)`: Conditions the model on a `Stage::Data` or `Stage::Static` expression. Inside a `plate`, the observed expression must consume the enclosing plate index (`N16`).
+- `emit name = expr`: Defines a generated quantity evaluated at `Stage::Draw` against the Level 1 `Model`. Pass 2 sufficient-statistic collapse and Pass 4 elimination do not invalidate `emit`.
+- `potential(v1, v2) += expr`: Adds an unnormalized log-density term with an explicit list of parameters it depends on. The compiler makes no structural rewrite claims over those parameters.
 
-## Built-in Distributions & Primitives
+## Built-in distributions and primitives
 
-- **Distributions**: `normal`, `half_normal`, `student_t`, `half_student_t`, `cauchy`, `half_cauchy`, `exponential`, `gamma`, `inv_gamma`, `beta`, `uniform`, `log_normal`, `bernoulli`, `bernoulli_logit`, `binomial`, `binomial_logit`, `poisson`, `poisson_log`, `categorical`, `categorical_logit`, `dirichlet`, `mv_normal`, `mv_normal_chol`, `mv_normal_prec`, `lkj_corr_chol`.
-- **Pointwise**: `exp`, `log`, `log1p`, `sqrt`, `abs`, `tanh`, `sigmoid` (`inv_logit`), `softplus`, `logit`, `sin`, `cos`, `square`, `inv`, `relu`.
-- **Control & Reductions**: `select(cond, then_expr, else_expr)`, `sum`, `prod`, `log_sum_exp`, `mean`, `max`, `min`, `dot`, `zeros`, `ones`, `expand`.
-- **Structured SPD `LinOp`s**: `rbf`, `matern32`, `matern52`, `linear_kernel`, `diag`, `dense` (composable with `+` and scalar `*`).
+- Distributions: `normal`, `half_normal`, `student_t`, `half_student_t`, `cauchy`, `half_cauchy`, `exponential`, `gamma`, `inv_gamma`, `beta`, `uniform`, `log_normal`, `bernoulli`, `bernoulli_logit`, `binomial`, `binomial_logit`, `poisson`, `poisson_log`, `categorical`, `categorical_logit`, `dirichlet`, `mv_normal`, `mv_normal_chol`, `mv_normal_prec`, `lkj_corr_chol`.
+- Pointwise functions: `exp`, `log`, `log1p`, `sqrt`, `abs`, `tanh`, `sigmoid` (`inv_logit`), `softplus`, `logit`, `sin`, `cos`, `square`, `inv`, `relu`.
+- Control and reductions: `select(cond, then_expr, else_expr)`, `sum`, `prod`, `log_sum_exp`, `mean`, `max`, `min`, `dot`, `zeros`, `ones`, `expand`.
+- Structured SPD `LinOp` constructors: `rbf`, `matern32`, `matern52`, `linear_kernel`, `diag`, `dense` (composable with `+` and scalar `*`).
 
-## Planned v0.2 Modifiers: `trunc`, `cens`, `mi`
+## Planned v0.2 modifiers
 
-The following applied-workflow primitives from RFC-001 are **planned for v0.2** and are **not** yet accepted by the v0.1 parser:
+Truncation (`trunc`), censoring (`cens`), and missing-value imputation (`mi`) from RFC-001 are planned for v0.2 and are not yet accepted by the v0.1 parser:
 
 ```num
 // Truncation (planned v0.2 -> numerically stable lcdf / lccdf)
@@ -94,5 +96,3 @@ observe t[i] ~ exponential(rate) | cens(right = censor_time[i])
 y_obs = mi(y, is_missing)
 observe y_obs[i] ~ normal(mu, sigma)
 ```
-
-> **Rule of thumb:** Avoid indexed deterministic assignment (`h[i] = expr`), which fails with `N01`. Inline expressions inside `observe` or bind whole-tensor expressions outside `plate`.

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import codeThemes from './code-themes.mjs';
 
 const numGrammar = JSON.parse(
   readFileSync(new URL('./grammars/num.tmLanguage.json', import.meta.url), 'utf8'),
@@ -23,27 +24,42 @@ export default defineConfig({
     starlight({
       title: 'Numenomics PPL',
       description:
-        'Structure-preserving, formally verified probabilistic programming language (.num) with certified Pass 4 LogQuad/BlockDiag elimination.',
-      logo: {
-        src: './src/assets/mark.svg',
-        alt: 'Numenomics',
+        'Probabilistic programming language (.num) with static dimension checking, exact elimination passes, and proof certificates.',
+      // Starlight prefixes the base path, so this resolves to /docs/favicon.png.
+      favicon: '/favicon.png',
+      customCss: [
+        '../public/assets/tokens.css',
+        '../public/assets/chrome.css',
+        './src/styles/custom.css',
+      ],
+      components: {
+        Header: './src/components/Header.astro',
+        Footer: './src/components/Footer.astro',
+        MobileMenuFooter: './src/components/MobileMenuFooter.astro',
       },
-      favicon: '/assets/mark.svg',
-      customCss: ['./src/styles/custom.css'],
+      // Missing docs pages fall through to the shared /404.html, which has full navigation.
+      disable404Route: true,
       expressiveCode: {
-        themes: ['github-dark-default', 'github-light-default'],
+        themes: codeThemes,
+        styleOverrides: {
+          borderColor: 'var(--num-line)',
+          borderRadius: '4px',
+          codeLineHeight: '1.6',
+          frames: { frameBoxShadowCssValue: 'none' },
+        },
         shiki: {
           langs: [numGrammar, stanGrammar],
         },
       },
-      social: [
-        {
-          icon: 'github',
-          label: 'GitHub',
-          href: 'https://github.com/Numenomics',
-        },
-      ],
       head: [
+        {
+          tag: 'link',
+          attrs: { rel: 'apple-touch-icon', href: '/assets/brand/apple-touch-icon.png' },
+        },
+        {
+          tag: 'meta',
+          attrs: { property: 'og:image', content: 'https://numenomics.com/assets/brand/og.png' },
+        },
         {
           tag: 'link',
           attrs: {

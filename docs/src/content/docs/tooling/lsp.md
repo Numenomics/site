@@ -1,28 +1,23 @@
 ---
 title: LSP Server
-description: Zero-dependency numenomics-lsp stdio server providing sub-5ms diagnostics, N30 counterexamples, formatting, and Pass 4 hover.
+description: numenomics-lsp stdio server for .num diagnostics, N30 counterexamples, formatting, and Pass 4 hover information.
 ---
 
-`numenomics-lsp` (`crates/numenomics-lsp`) is a zero-extra-dependency Language Server Protocol server communicating over stdio with standard `Content-Length` framing.
+`numenomics-lsp` (`crates/numenomics-lsp`) is a Language Server Protocol server over stdio using standard `Content-Length` framing.
 
-## Capabilities
+## Features
 
-| LSP Feature | Backing Crate | What You Get |
+| Request / notification | Crate | Output |
 | :--- | :--- | :--- |
-| **`didOpen` / `didChange` diagnostics** | `numenomics-syntax` + `numenomics-model` | Sub-5ms feedback with exact byte-span ranges, codes `N00`–`N30`, and structured `data` payloads containing `N30` JSON counterexamples (`{"Time": 0}`). |
-| **`textDocument/formatting`** | `numenomics_syntax::format_source` | Canonical, idempotent `.num` formatting preserving IR hashes. |
-| **`textDocument/hover`** | `numenomics-passes` | Rich Markdown hover cards showing dimension kinds, variable stages/supports, **Pass 4 `LogQuad`/`BlockDiag` elimination status**, and **Pass 6 bijectors**. |
+| `didOpen`, `didChange` diagnostics | `numenomics-syntax`, `numenomics-model` | Diagnostics in under 5 ms with byte-span ranges, codes `N00`–`N30`, and `data` payloads containing `N30` counterexamples (`{"Time": 0}`). |
+| `textDocument/formatting` | `numenomics_syntax::format_source` | Idempotent `.num` formatting that preserves the IR hash. |
+| `textDocument/hover` | `numenomics-passes` | Dimension kinds, variable stages and supports, Pass 4 `LogQuad`/`BlockDiag` elimination status, and Pass 6 bijectors. |
 
-## Supported Lifecycle & Requests
+Supported lifecycle methods: `initialize`, `initialized`, `shutdown`, `exit`, `textDocument/didOpen`, `textDocument/didChange`, `textDocument/didClose`, `textDocument/formatting`, and `textDocument/hover`.
 
-- `initialize` / `initialized` / `shutdown` / `exit`
-- `textDocument/didOpen`, `textDocument/didChange`, `textDocument/didClose`
-- `textDocument/formatting`
-- `textDocument/hover`
+## Editor setup
 
-## Editor Setup
-
-Point any LSP client (VS Code, Positron, Neovim, Helix, Zed) at the `numenomics-lsp` binary over stdio.
+Point your editor's LSP client (VS Code, Positron, Neovim, Helix, or Zed) at `numenomics-lsp` over stdio.
 
 ### Neovim (`nvim-lspconfig` / `vim.lsp.config`)
 
@@ -49,9 +44,9 @@ language-servers = ["numenomics-lsp"]
 command = "numenomics-lsp"
 ```
 
-## Hover Preview Example
+## Hover output
 
-Hovering over `alpha` in `schools.num` displays its declared type alongside its compiler fate:
+Hovering over `alpha` in `schools.num` shows its type and Pass 4 status:
 
 ```text
 alpha: real[School] (Param)

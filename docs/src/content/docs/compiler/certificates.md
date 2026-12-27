@@ -1,11 +1,11 @@
 ---
 title: Certificates & Lean 4
-description: "Untrusted optimizer, 4 Lean 4 verified rewrite theorems, 2-tier slean/Lean 4 CI cadence, 25-word Tono binary proof certificates, Anneal verification receipts (--ndjson), Couplet assumption ledgers, Mermaid rewrite graphs, and the zero-unsafe PPL v2 invariant."
+description: Untrusted optimizer, Lean 4 SoundRewrite theorems, 25-word Tono certificates, verification receipts, assumption ledgers, and zero-unsafe PPL v2 crates.
 ---
 
-Numenomics flips the usual compiler trust boundary: **the optimizer is untrusted and certificate-emitting**. Every exact rewrite carries a `RewriteCertificate` bound by SHA-256 to its payload, checked deterministically by the small verifier in `numenomics-cert`.
+The optimizer is untrusted. Every exact rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`.
 
-## One Semantic Theorem (`SoundRewrite` in Lean 4)
+## `SoundRewrite` in Lean 4
 
 In `pudding/lean/src/NumenomicsPPL/`, every exact rewrite instantiates one measure-theoretic interface:
 
@@ -17,22 +17,22 @@ structure SoundRewrite (μ : Measure X) where
   sound  : ν.bind K = μ
 ```
 
-- Composition is associativity of `bind`.
-- `IsMarkovKernel K` guarantees the normalizing constant (model evidence) is preserved exactly.
-- Reconstruction draws back onto the original constrained variables via `K`.
+- Pass composition is associativity of `bind`.
+- `IsMarkovKernel K` preserves the normalizing constant (model evidence).
+- `K` draws reconstructed constrained values from reduced draws.
 
-## Four Lean 4 Verified Rewrite Theorems
+## Verified rewrite theorems
 
-Every pass that modifies a `Density<Constrained>` emits a `RewriteCertificate` verified by `numenomics-cert::verify_certificate` and grounded in a Lean 4 theorem under `pudding/lean/src/NumenomicsPPL/`:
+Every pass that rewrites `Density<Constrained>` emits a `RewriteCertificate` checked by `numenomics-cert::verify_certificate` and grounded in a Lean 4 theorem under `pudding/lean/src/NumenomicsPPL/`:
 
-| Pass | Rule ID | Lean 4 Module | Theorem | Rewrite |
+| Pass | Rule ID | Lean 4 module | Theorem | Rewrite |
 | :--- | :--- | :--- | :--- | :--- |
 | Pass 3 | `hmm.forward_marginal` | `HmmMarginal.lean` | `NumenomicsPPL.hmm_marginal_sound` | Exact HMM forward discrete marginalization with FFBS reconstruction |
 | Pass 4 | `logquad.block_diag_eliminate` | `LogQuad.lean` | `NumenomicsPPL.logQuad_blockDiag_sound` | 1D block-diagonal Gaussian elimination with Tono precision proof |
 | Pass 4 | `logquad.block_diag_mv_eliminate` | `LogQuadMv.lean` | `NumenomicsPPL.logQuad_blockDiag_mv_sound` | Multivariate `BlockDiag(k)` varying-slopes Gaussian elimination |
-| Pass 5 | `non_center_chart` | `NonCenter.lean` | `NumenomicsPPL.nonCenter_sound` | Automatic hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) |
+| Pass 5 | `non_center_chart` | `NonCenter.lean` | `NumenomicsPPL.nonCenter_sound` | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) |
 
-## Evidence Tiers
+## Evidence tiers
 
 ```rust
 enum Evidence {
@@ -42,9 +42,9 @@ enum Evidence {
 }
 ```
 
-## The 25-Word Tono Binary Proof Certificate
+## 25-word Tono binary proof certificate
 
-For Pass 4 `LogQuad` / `BlockDiag` elimination, `numenomics-cert::tono` emits a canonical **25-word `i64` Tono certificate** (`emit_block_diag_precision_cert`) proving strict positivity of the collapsed block precision:
+For Pass 4 `LogQuad` / `BlockDiag` elimination, `numenomics-cert::tono` emits a 25-word `i64` Tono certificate (`emit_block_diag_precision_cert`) proving strict positivity of the collapsed block precision:
 
 ```text
 tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
@@ -57,29 +57,29 @@ tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
 | `10..13` | `OP_POS_INV_SQ` → `fact 3: 1/tau^2 > 0` |
 | `13..17` | `OP_NONNEG_DIV_SQ` → `fact 4: n_g/sigma^2 >= 0` |
 | `17..23` | `OP_FARKAS_COMBINE` → `fact 5: 1 * fact_3 + 1 * fact_4 > 0` |
-| `23..25` | `OP_ASSERT_GOAL` → verifies `fact 5` entails the target goal |
+| `23..25` | `OP_ASSERT_GOAL` → checks that `fact 5` entails the target goal |
 
-`replay_tono_cert(cert, &spec)` validates the entire certificate in `O(nodes)` time with zero search. Any header mismatch, truncation, trailing word, negative Farkas weight, integer overflow, or unsound premise is deterministically rejected with a `TonoError`.
+`replay_tono_cert(cert, &spec)` checks the certificate in `O(nodes)` time without search. Header mismatches, truncation, trailing words, negative Farkas weights, integer overflow, and invalid premises fail with `TonoError`.
 
-## Two-Tier Lean 4 CI Cadence (`slean` PR / Lean 4 `main`)
+## Two-tier Lean 4 CI (`slean` and `lean4`)
 
-`pudding/.github/workflows/verify-ppl.yml` splits formal verification into two CI tiers to keep pull requests fast without sacrificing authoritative Lean 4 checking:
+`pudding/.github/workflows/verify-ppl.yml` splits proof checking across pull requests and `main`:
 
-| Event | Job | Toolchain | Verification |
+| Event | Job | Toolchain | Checks |
 | :--- | :--- | :--- | :--- |
-| **`pull_request`** | `slean-pr` | **`vjeux/slean`** (pure-Rust Lean 4, matching `lean/lean-toolchain` with automatic fallback to stock `leanprover/lean4` if unavailable or rate-limited) | Restores `slean-build-ppl-*` cache, runs `lake build NumenomicsPPL`, and enforces 0 `sorry`/`admit`. |
-| **`push` (`main`) / `workflow_dispatch`** | `lean-main` | Authoritative **`leanprover/lean4`** (`lean/lean-toolchain`) | Runs `lake build NumenomicsPPL`, enforces 0 `sorry`/`admit`, and runs `#print axioms` asserting all 4 core soundness theorems depend strictly on `propext`, `Classical.choice`, and `Quot.sound` (zero `sorryAx` or custom axioms). |
+| `pull_request` | `slean-pr` | `vjeux/slean` matching `lean/lean-toolchain` (falls back to `leanprover/lean4` if unavailable or rate-limited) | Restores `slean-build-ppl-*` cache, runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`. |
+| `push` (`main`) / `workflow_dispatch` | `lean-main` | `leanprover/lean4` (`lean/lean-toolchain`) | Runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`, and runs `#print axioms` asserting all four theorems depend only on `propext`, `Classical.choice`, and `Quot.sound`. |
 
-## Independent Verification Layers
+## Verification layers
 
-1. **Per-compile replay (`numenomics-cert`)**: Verifies SHA-256 certificate digests and structural preconditions across all four theorem families on every compile.
-2. **Lean 4 replay (`pudding`)**: Discharges universal rewrite rules (`SoundRewrite`) and finite-precision leaf bounds (`FloatLib` / `bv_decide` / `grind`).
-3. **Differential oracle (`numenomics-ref`)**: Zero-shared-kernel Reference Interpreter checked by `numenomics audit` and `numenomics bisect` (`AUDIT_TOL = 1e-10`).
-4. **Honest `--certified` boundary**: Certifies that the compiled program evaluates the denoted measure up to the listed leaf floating-point contracts (currently targeting **x86-64 Linux**; other platforms are labeled `Tested`). It makes no false claim about MCMC convergence or model adequacy.
+1. Per-compile replay (`numenomics-cert`): Checks SHA-256 certificate digests and preconditions for all four theorem families on every compile.
+2. Lean 4 replay (`pudding`): Proves the rewrite rules (`SoundRewrite`) and finite-precision leaf bounds (`FloatLib` / `bv_decide` / `grind`).
+3. Differential oracle (`numenomics-ref`): Independent reference interpreter sharing no kernels with the optimizer, checked by `numenomics audit` and `numenomics bisect` (`AUDIT_TOL = 1e-10`).
+4. `--certified` scope: Certifies that the compiled program evaluates the denoted measure within the listed leaf floating-point contracts on x86-64 Linux (other platforms are labeled `Tested`). It does not certify MCMC convergence or model fit.
 
-## Anneal Verification Receipts (`numenomics-receipt/v1`)
+## Verification receipts (`numenomics-receipt/v1`)
 
-`numenomics audit --receipt` (and MCP `num_audit`) emits a tamper-evident JSON verification receipt sealed with a canonical FIPS 180-4 SHA-256 digest (`receipt_digest`):
+`numenomics audit --receipt` (and MCP `num_audit`) writes a JSON receipt sealed with a canonical FIPS 180-4 SHA-256 digest (`receipt_digest`):
 
 ```bash
 numenomics audit schools.num --data data.json --receipt --json
@@ -105,21 +105,19 @@ numenomics audit schools.num --data data.json --receipt --json
 }
 ```
 
-- `proven` records every replayed Pass 3, Pass 4 (`1D` and `BlockDiag(k)`), and Pass 5 rewrite certificate.
-- `assumed` surfaces any rewrite carrying `Evidence::Assumed { by }` rather than silently treating it as proved.
+- `proven` lists every replayed Pass 3, Pass 4 (`1D` and `BlockDiag(k)`), and Pass 5 certificate.
+- `assumed` lists any rewrite carrying `Evidence::Assumed { by }`.
 - `receipt_digest` hashes the canonical encoding of `schema_version`, `model_name`, `model_hash`, `proven`, `assumed`, `all_certificates_verified`, and `max_diff`.
 
-### Streaming Receipts (`--ndjson`)
-
-For Tenet-style streaming consumption in CI logs and agents, pass `--ndjson` to `numenomics audit` (or `ndjson: true` to MCP `num_audit`) to emit newline-delimited JSON with a receipt header line followed by per-entry verification records:
+Pass `--ndjson` to `numenomics audit` (or `ndjson: true` to MCP `num_audit`) to stream newline-delimited JSON with a header line followed by per-entry records:
 
 ```bash
 numenomics audit schools.num --data data.json --ndjson
 ```
 
-## Couplet Assumption Ledger (`numenomics-ledger/v1`)
+## Assumption ledger (`numenomics-ledger/v1`)
 
-Passing `--ledger <path.json>` reconciles the audit receipt against a persistent `numenomics.ledger.json` file to catch silent drift across revisions:
+Pass `--ledger <path.json>` to reconcile a receipt against a persistent `numenomics.ledger.json` file and detect changes across revisions:
 
 ```bash
 numenomics audit schools.num --data data.json --ledger numenomics.ledger.json --json
@@ -128,19 +126,19 @@ numenomics audit schools.num --data data.json --ledger numenomics.ledger.json --
 | `ledger_status` | Meaning |
 | :--- | :--- |
 | `NEW` | First time this model or assumption key is recorded in the ledger. |
-| `ACCEPTED` | Key matches the recorded `model_hash` with no drift. |
-| `REVISED` | `model_hash` changed since the ledger was last saved (updated on writeback). |
+| `ACCEPTED` | Key matches the recorded `model_hash`. |
+| `REVISED` | `model_hash` changed since the previous write; updated on writeback. |
 
-Entries are scoped per model (`<model>:<key>` or `<model>:model_hash` when `assumed` is empty), so a single ledger file can track an entire repository of `.num` models.
+Entries are scoped per model (`<model>:<key>`, or `<model>:model_hash` when `assumed` is empty), so one ledger file can track an entire repository.
 
-## Mermaid Rewrite Graph Export (`explain --mermaid`)
+## Rewrite graph export (`explain --mermaid`)
 
-`numenomics explain <file.num> [--data <data.json>] --mermaid` (and the `mermaid` field of `explain --json` / MCP `num_explain`) renders a `flowchart LR` trace of the compiled rewrite pipeline from `Model (orig_dim coords)` through each fired Pass 3–6 step (with theorem name and short certificate digest) to `ReducedPosterior (reduced_dim coords)` and `Reconstruction Kernel K(q, seed)`.
+`numenomics explain <file.num> [--data <data.json>] --mermaid` (and the `mermaid` field of `explain --json` / MCP `num_explain`) outputs a `flowchart LR` graph from `Model (orig_dim coords)` through each fired Pass 3–6 step to `ReducedPosterior (reduced_dim coords)` and `Reconstruction Kernel K(q, seed)`:
 
 ```bash
 numenomics explain schools.num --data data.json --mermaid
 ```
 
-## Zero-`unsafe` PPL v2 Invariant
+## Zero-`unsafe` invariant
 
-The `gate9_zero_unsafe_across_all_ppl_v2_crates` regression gate enforces **zero** `unsafe {`, `unsafe fn`, `unsafe impl`, or `unsafe trait` occurrences across `src/**/*.rs` in all nine PPL v2 crates (`numenomics-model`, `numenomics-syntax`, `numenomics-ref`, `numenomics-cert`, `numenomics-passes`, `numenomics-lower`, `numenomics-stan-import`, `numenomics-lsp`, `numenomics-cli`) plus `bindings/numenomics-wasm/src/ppl.rs`.
+`gate9_zero_unsafe_across_all_ppl_v2_crates` fails CI if `unsafe {`, `unsafe fn`, `unsafe impl`, or `unsafe trait` appears under `src/**/*.rs` in any of the nine PPL v2 crates (`numenomics-model`, `numenomics-syntax`, `numenomics-ref`, `numenomics-cert`, `numenomics-passes`, `numenomics-lower`, `numenomics-stan-import`, `numenomics-lsp`, `numenomics-cli`) or `bindings/numenomics-wasm/src/ppl.rs`.

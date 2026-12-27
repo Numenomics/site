@@ -1,0 +1,22 @@
+---
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import SiteLinks from './SiteLinks.astro';
+---
+
+<div class="drawer">
+  <SiteLinks />
+  <ThemeSelect />
+</div>
+
+<style>
+  .drawer {
+    padding-block: 0.5rem 1rem;
+    border-top: 1px solid var(--num-line);
+  }
+
+  .drawer :global(.num-tabs) {
+    min-height: 2.75rem;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+</style>

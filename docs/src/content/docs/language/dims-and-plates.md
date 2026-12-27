@@ -1,9 +1,9 @@
 ---
 title: Dims, Plates & Scan
-description: Typed Set, Seq, and Nested dimensions, DimId-identity broadcasting, and functional scan over sequences.
+description: Set, Seq, and Nested dimensions, DimId-identity broadcasting, plates, and scan over sequences.
 ---
 
-In `.num`, dimensions are **first-class types** rather than untyped metadata labels. Every dimension carries a unique `DimId` and a `DimKind`:
+Dimensions in `.num` are types, not array labels. Each dimension has a unique `DimId` and a `DimKind`:
 
 ```rust
 enum DimKind {
@@ -13,25 +13,25 @@ enum DimKind {
 }
 ```
 
-## Three Dimension Kinds
+## Dimension kinds
 
-| Kind | Declaration | Meaning | Unlocks |
+| Kind | Declaration | Semantics | Compiler passes enabled |
 | :--- | :--- | :--- | :--- |
-| **`Set`** (default) | `School` or `set School` | Unordered index set. Reading numeric values (`g + 1`, `g == 0`) fails with `N10` (`SetIndexRead`). | Pass 1 permutation symmetry folding; Pass 2/4 group collapse. |
-| **`Seq`** | `seq Time` | Strictly ordered integer sequence `0..T`. Allows lag arithmetic guarded by `select`. | `scan`, `scan_all`, HMM forward-backward (Pass 3), AR/state-space models. |
-| **`Nested`** | `Obs: nested(County, county)` | Binds a validated `IndexMap` directly into the dimension type. | Safe group indexing and automatic Pass 2 group aggregation. |
+| `Set` (default) | `School` or `set School` | Unordered index set. Reading the integer value (`g + 1`, `g == 0`) fails with `N10` (`SetIndexRead`). | Pass 1 permutation symmetry folding; Pass 2 and Pass 4 group collapse. |
+| `Seq` | `seq Time` | Ordered integer sequence `0..T`. Allows lag arithmetic guarded by `select`. | `scan`, `scan_all`, HMM forward-backward (Pass 3), AR and state-space models. |
+| `Nested` | `Obs: nested(County, county)` | Binds a validated `IndexMap` into the dimension type. | Group indexing checks and Pass 2 group aggregation. |
 
-## Strict `DimId`-Identity Broadcasting
+## `DimId` broadcasting
 
-Broadcasting compares **`DimId` identity**, never tensor shape or axis position:
+Broadcasting matches `DimId` identity, not numeric size or axis position.
 
-- Adding `a: real[A]` and `b: real[B]` is rejected with **`N11` (`DimMismatch`)** even if `|A| == |B|`.
-- New dimensions appear explicitly via `plate` or `expand(expr, Dim)`.
-- This completely eliminates the classic `(N,) + (N, 1) → (N, N)` silent likelihood bug.
+- Adding `a: real[A]` and `b: real[B]` fails with `N11` (`DimMismatch`), even when `|A| == |B|`.
+- Introduce new dimensions explicitly with `plate` or `expand(expr, Dim)`.
+- This prevents accidental outer-product broadcasting such as `(N,) + (N, 1) → (N, N)`.
 
-## `plate` vs. Unindexed Tensor Declarations
+## `plate` and unindexed arrays
 
-Every `observe` inside a `plate` must consume the enclosing plate index (`N16` `PlateMismatch`).
+Every `observe` inside a `plate` must consume the enclosing plate index (`N16` `PlateMismatch`):
 
 ```num
 plate g in School {
@@ -42,16 +42,16 @@ plate i in Obs {
 }
 ```
 
-For i.i.d. parameter arrays without per-element indexing, unindexed declarations lift non-event dimensions into plates automatically:
+For i.i.d. parameter arrays without per-element indexing, an unindexed declaration lifts non-event dimensions into plates:
 
 ```num
 w1: real[In, H] ~ normal(0, 1)
 b1: real[H] ~ normal(0, 1)
 ```
 
-## Functional `scan` and `scan_all`
+## `scan` and `scan_all`
 
-Ordered state transitions over `seq` dimensions use `scan` (final carry) or `scan_all` (all steps as a tensor indexed by `Time`):
+Use `scan` to return the final state of a recurrence over a `seq` dimension, or `scan_all` to return every step indexed by that dimension:
 
 ```num
 model ar1[seq Time](
@@ -70,4 +70,4 @@ model ar1[seq Time](
 }
 ```
 
-Applying `scan` or `scan_all` to a `Set` dimension fails at Pass 0 with **`N12` (`ExpectedSeqDim`)**. Using a lag expression like `z[t - 1]` without a dominating guard fails with **`N30` (`UnguardedIndex`)** and a JSON counterexample `{"Time": 0}`.
+Applying `scan` or `scan_all` to a `Set` dimension fails at Pass 0 with `N12` (`ExpectedSeqDim`). Indexing a lag such as `z[t - 1]` without a dominating guard fails with `N30` (`UnguardedIndex`) and counterexample `{"Time": 0}`.
