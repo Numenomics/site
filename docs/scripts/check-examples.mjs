@@ -1,10 +1,11 @@
 /**
- * Checks the models in the docs.
+ * Validates all `.num` models referenced in the docs.
  *
- * Always: each gallery file appears unchanged on a gallery page, and the playground examples
- * match the copy that numenomics-wasm tests. With the `numenomics` CLI (on PATH, or at
- * NUMENOMICS_BIN): every complete model in the docs passes `check`, and every gallery model
- * passes `explain` and `audit` on its data.
+ * Always checks that every gallery model has a matching JSON data file, appears verbatim on a
+ * gallery page (or is linked from one when it shares another model's data), and that the
+ * playground presets match the copy tested by `numenomics-wasm`. When the `numenomics` CLI is
+ * available (on PATH or via NUMENOMICS_BIN), also runs `check` on every complete model block in
+ * the docs and `explain` + `audit` on every gallery model.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +17,9 @@ const PAGES = join(DOCS, 'src/content/docs');
 const GALLERY = join(DOCS, 'public/gallery');
 const NUMENOMICS = process.env.NUMENOMICS_DIR ?? join(DOCS, '../../numenomics');
 const CLI = process.env.NUMENOMICS_BIN ?? 'numenomics';
+
+/** Models that reuse another model's data file; all other gallery models require their own `.json`. */
+const SHARED_DATA = { 'crops_pooled.num': 'crops.json', 'exposure_naive.num': 'exposure.json' };
 
 const read = (path) => readFileSync(path, 'utf8');
 const problems = [];
@@ -35,12 +39,17 @@ const blocks = readdirSync(PAGES, { recursive: true })
     })),
   );
 
+const galleryText = readdirSync(join(PAGES, 'gallery'))
+  .map((page) => read(join(PAGES, 'gallery', page)))
+  .join('\n');
 const galleryModels = readdirSync(GALLERY).filter((f) => f.endsWith('.num'));
 for (const file of galleryModels) {
   const source = read(join(GALLERY, file));
-  const linked = blocks.some((b) => b.page.startsWith('gallery') && b.source === source);
-  const variant = !existsSync(dataFor(file, true));
-  if (!linked && !variant) problems.push(`gallery/${file}: no gallery page shows this exact model`);
+  const shown = blocks.some((b) => b.page.startsWith('gallery') && b.source === source);
+  if (!existsSync(dataFor(file))) problems.push(`gallery/${file}: ${dataFor(file)} is missing`);
+  if (!shown && !(file in SHARED_DATA && galleryText.includes(`(/docs/gallery/${file})`))) {
+    problems.push(`gallery/${file}: no gallery page shows this exact model`);
+  }
 }
 
 const presetCopy = join(NUMENOMICS, 'bindings/numenomics-wasm/playground/presets.json');
@@ -48,10 +57,8 @@ if (existsSync(presetCopy) && read(presetCopy) !== read(join(DOCS, 'src/data/pla
   problems.push(`src/data/playground-presets.json differs from ${presetCopy}`);
 }
 
-/** `radon.num` uses `radon.json`; a variant such as `crops_pooled.num` may share `crops.json`. */
-function dataFor(file, exact = false) {
-  const own = join(GALLERY, file.replace(/\.num$/, '.json'));
-  return exact || existsSync(own) ? own : join(GALLERY, `${file.split('_')[0]}.json`);
+function dataFor(file) {
+  return join(GALLERY, SHARED_DATA[file] ?? file.replace(/\.num$/, '.json'));
 }
 
 const run = (label, ...args) => {

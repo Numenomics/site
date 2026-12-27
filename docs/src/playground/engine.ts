@@ -108,19 +108,19 @@ const NUTS_ONLY: SamplerInfo[] = [
 const SEED = 42n;
 
 export class Engine {
+  readonly samplers: SamplerInfo[];
   private loads = 0;
 
   private constructor(
     private readonly entry: string,
-    private wasm: Wasm,
-  ) {}
+    /** Set to null after a Wasm trap so the next call loads a fresh instance. */
+    private wasm: Wasm | null,
+  ) {
+    this.samplers = wasm?.list_samplers ? JSON.parse(wasm.list_samplers()) : NUTS_ONLY;
+  }
 
   static async load(entry: string): Promise<Engine> {
     return new Engine(entry, await instantiate(entry));
-  }
-
-  samplers(): SamplerInfo[] {
-    return this.wasm.list_samplers ? JSON.parse(this.wasm.list_samplers()) : NUTS_ONLY;
   }
 
   async check(source: string): Promise<CheckResult> {
@@ -148,15 +148,19 @@ export class Engine {
   }
 
   private async call(run: (wasm: Wasm) => string): Promise<string> {
+    if (!this.wasm) {
+      // Use a fresh URL so the browser creates a new module instance instead of returning a cached one.
+      this.loads += 1;
+      this.wasm = await instantiate(`${this.entry}?reload=${this.loads}`);
+    }
     try {
       return run(this.wasm);
     } catch (err) {
       if (err instanceof WebAssembly.RuntimeError) {
-        // A trap can leave the module's memory in a bad state, so start a fresh copy.
-        this.loads += 1;
-        this.wasm = await instantiate(`${this.entry}?reload=${this.loads}`);
+        // A trap can corrupt Wasm linear memory, so discard this instance.
+        this.wasm = null;
         throw new Error(
-          `The WebAssembly module trapped (${err.message}) and has been reloaded. Try running again.`,
+          `The WebAssembly module trapped (${err.message}). Run again to load a fresh instance.`,
         );
       }
       throw err instanceof Error ? err : new Error(String(err));

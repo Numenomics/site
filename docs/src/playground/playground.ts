@@ -12,7 +12,10 @@ export type Preset = {
 };
 
 /** `.num` models are named (`model schools[...]`); Stan blocks are not. */
-const isStan = (source: string) => /^\s*(functions|data|parameters|model)\s*\{/m.test(source);
+export const isStan = (source: string): boolean =>
+  /\b(functions|data|parameters|model)\s*\{/.test(
+    source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ' '),
+  );
 
 export const prettyJson = (value: unknown): string =>
   // Keep the innermost lists on one line; one number per line hides everything else.
@@ -49,14 +52,13 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
 
   const show = (...nodes: Node[]) => output.replaceChildren(...nodes);
   const exampleData = () => prettyJson(preset.data);
-  const scaleData = () => prettyJson(preset.scaleDims);
 
   const refresh = () => {
     const stan = isStan(source.value);
     sourceLabel.textContent = stan ? 'Model (Stan)' : 'Model (.num)';
     importStan.hidden = !stan;
     format.hidden = stan;
-    scale.hidden = preset.scaleDims === null || data.value === scaleData();
+    scale.hidden = preset.scaleDims === null;
     reset.hidden = data.value === exampleData() && source.value === preset.source;
     const info = samplers.find((s) => s.id === sampler.value);
     warmup.disabled = info?.uses_warmup === false;
@@ -82,11 +84,25 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     return clamped;
   };
 
+  const explain = async (e: Engine, dataJson: string): Promise<Node[]> => {
+    const { num, notes } = await toNum(e);
+    const checked = await e.check(num);
+    if (!checked.ok) return [...notes, diagnostics(checked)];
+    const result = await e.explain(num, dataJson);
+    return [
+      ...notes,
+      views.dimensions(result),
+      views.pipeline(result),
+      views.code(result.explain_text),
+    ];
+  };
+
   const actionLabels: Record<string, string> = {
     check: 'Checked',
     format: 'Formatted',
     import: 'Converted',
     explain: 'Explained',
+    scale: 'Explained at scale',
     sample: 'Sampled',
   };
 
@@ -106,30 +122,19 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       source.value = result.num_source;
       return [views.imported(result, 'Converted Stan program to .num.')];
     },
-    async explain(e) {
-      const { num, notes } = await toNum(e);
-      const checked = await e.check(num);
-      if (!checked.ok) return [...notes, diagnostics(checked)];
-      const result = await e.explain(num, data.value);
-      return [
-        ...notes,
-        views.dimensions(result),
-        views.pipeline(result),
-        views.code(result.explain_text),
-      ];
+    explain: (e) => explain(e, data.value),
+    // Scaling only needs dimension sizes, so leave the Data editor untouched.
+    async scale(e) {
+      const sizes = Object.entries(preset.scaleDims ?? {})
+        .map(([dim, size]) => `${dim} = ${size.toLocaleString()}`)
+        .join(', ');
+      const note = views.message(`Explained with ${sizes} without changing the data editor.`);
+      return [note, ...(await explain(e, JSON.stringify(preset.scaleDims)))];
     },
     async sample(e) {
       const { num, notes } = await toNum(e);
       const checked = await e.check(num);
       if (!checked.ok) return [...notes, diagnostics(checked)];
-      if (preset.scaleDims && data.value === scaleData()) {
-        data.value = exampleData();
-        notes.push(
-          views.message(
-            'Large-scale sizes include dimensions only, so sampling ran on the bundled example data.',
-          ),
-        );
-      }
       const result = await e.sample(num, data.value, {
         sampler: sampler.value,
         chains: setting(chains),
@@ -186,8 +191,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   }
   scale.addEventListener('click', () => {
     if (root.hasAttribute('aria-busy')) return;
-    data.value = scaleData();
-    void run('explain');
+    void run('scale');
   });
   reset.addEventListener('click', () => {
     if (root.hasAttribute('aria-busy')) return;
@@ -200,7 +204,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     .then(
     (loaded) => {
       engine = loaded;
-      samplers = loaded.samplers();
+      samplers = loaded.samplers;
       sampler.replaceChildren(...samplers.map((s) => new Option(s.label, s.id)));
       // Keep anything typed while the compiler was loading.
       refresh();
