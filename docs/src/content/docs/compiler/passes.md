@@ -10,9 +10,9 @@ Numenomics compiles models through a fixed pass stack over a three-level typed I
 | Pass | Transformation | Basis |
 | :---: | :--- | :--- |
 | Pass 0 | Dimension, stage, support, and plate checks; multi-lag Lyren `N30` sequence guards (`t >= k`); shape-independent CSE | By construction |
-| Pass 1–2 | `Set` symmetry folding, data-stage evaluation, and sufficient statistics collapse (`normal` i.i.d. observations → `LogQuad`) | By construction, cost-gated |
+| Pass 1–2 | Floating-point expression stabilization (`fp_stabilize`), `Set` symmetry folding, data-stage evaluation, and sufficient statistics collapse (`normal` i.i.d. observations → `LogQuad`) | Certified (Lean 4 `FpRewrite.lean`); sufficient stats by construction, cost-gated |
 | Pass 3 | Exact forward-algorithm discrete marginalization (`hmm.forward_marginal`) with FFBS reconstruction for `Finite(dim)` latents | Certified (Lean 4 `HmmMarginal.lean`) |
-| Pass 4 | `LogQuad` / `BlockDiag` Gaussian marginalization (`10,003 → 3 → 10,003`) with GDSEM/DFLVM latent-to-scale coupling guard | Certified (25-word Tono Farkas cert + Lean 4 `LogQuad.lean`) |
+| Pass 4 | `LogQuad` / `BlockDiag` Gaussian marginalization (1D, multivariate `BlockDiag(k)`, non-centered, and multi-observation affine-Gaussian with `\| mi(mask)`) with GDSEM/DFLVM latent-to-scale coupling guard | Certified (Tono Farkas cert + Lean 4 `LogQuad.lean`, `LogQuadMv.lean`, `LogQuadNonCentered.lean`, `LogQuadMultiObsMasked.lean`) |
 | Pass 5 | Automatic non-centering (`non_center_chart`) `x = μ + σ^α · v` for surviving hierarchical funnels (such as logistic GLMMs) | Certified (Lean 4 `NonCenter.lean`); `α` fitted at runtime |
 | Pass 6 | Typed support bijectors (`LowerExp`, `UpperNegExp`, `IntervalLogit`, `OrderedExp`, `Simplex`, `ZeroSum` isometric Helmert, `CholCorr`) with analytic reverse-mode VJPs | By construction, applied once |
 | Pass 7 | Reverse-mode AD, plate batching, fused kernels (MLP/GEMM), and SIMD dispatch into `Program` | Lowering |
@@ -25,9 +25,9 @@ Elimination runs before reparameterization. Pass 5 skips latent blocks that Pass
 
 Pass 0 verifies dimension alignment, data and parameter staging, support compatibility, and plate scoping. For `Seq` dimensions, multi-lag Lyren `N30` guards check `t >= k` whenever a lag-`k` reference indexes backward, rejecting unguarded recurrences at compile time.
 
-### Pass 1–2: sufficient statistics
+### Pass 1–2: stabilization and sufficient statistics
 
-Independent identically distributed `normal` observations sharing a group index collapse into sufficient statistics (`Obs → School`) at data load and normalize into `LogQuad` factors before Pass 4 runs.
+Pass 1 applies certified floating-point stabilization (`fp_stabilize`, backed by `FpRewrite.lean`) to replace overflow- and cancellation-prone expressions with numerically stable equivalents. Pass 2 collapses independent identically distributed `normal` observations sharing a group index into sufficient statistics (`Obs → School`) at data load and normalizes them into `LogQuad` factors before Pass 4 runs.
 
 ### Pass 3: discrete HMM marginalization
 
@@ -48,7 +48,7 @@ LinOp ::= Diag | Dense | Sparse | LowRank(U, D) | Kron | BlockDiag(dim, LinOp)
         | Kernel(k, x) | StateSpace(Seq) | Sum | Scale | Congruence(Aᵀ·A)
 ```
 
-Positive definiteness is proved by algebraic closure (`Sum`, `Congruence`, positive `Diag`) rather than numerical probing at a single point. On the 10,000-school hierarchy, Pass 4 reduces `10,003` sampling coordinates to `3` and draws conditional values for all `10,003` coordinates after sampling. Each elimination emits a 25-word Tono Farkas certificate replayed by `numenomics-cert` and backed by `LogQuad.lean`. If a latent variable enters a scale or nonlinear variance expression (the GDSEM/DFLVM coupling guard), Pass 4 skips elimination and records the reason in `explain()`.
+Positive definiteness is proved by algebraic closure (`Sum`, `Congruence`, positive `Diag`) rather than numerical probing at a single point. On the 10,000-school hierarchy, Pass 4 reduces `10,003` sampling coordinates to `3` and draws conditional values for all `10,003` coordinates after sampling. Pass 4 handles 1D and multivariate `BlockDiag(k)` elimination in both centered and non-centered coordinates, as well as multi-observation affine-Gaussian elimination with `Stage::Data` `| mi(mask)` missingness masks. Eliminations emit certificates replayed by `numenomics-cert` (including a 25-word Tono Farkas precision proof for 1D centered blocks) and backed by Lean 4 theorems in `LogQuad.lean`, `LogQuadMv.lean`, `LogQuadNonCentered.lean`, and `LogQuadMultiObsMasked.lean`. If a latent variable enters a scale or nonlinear variance expression (the GDSEM/DFLVM coupling guard), Pass 4 skips elimination and records the reason in `explain()`.
 
 ### Pass 5: automatic non-centering (`non_center_chart`)
 

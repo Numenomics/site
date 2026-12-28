@@ -46,10 +46,15 @@ command = "numenomics-lsp"
 
 ## Hover output
 
-Hovering over `alpha` in `schools.num` shows its type and Pass 4 status:
+Hovering over `alpha` in `schools.num` returns Markdown showing its type, support/stage/role, and Pass 4 status:
 
-```text
-alpha: real[School] (Param)
-Pass 4: ELIMINATED via logquad.eliminate (solver = BlockDiag, tono_cert = 25 words)
-Reconstruction: exact conditional Gaussian kernel K(q, key)
+````markdown
+```num
+var alpha: real[School]
 ```
+support: `Real`, stage: `Param`, role: `param`
+
+⚡ Automatically eliminated by Pass 4 (LogQuad / BlockDiag, Proved@a1b2c3)
+- Pass 2 sufficient stats: `Obs` → `School`
+- Exact conditional reconstruction enabled
+````

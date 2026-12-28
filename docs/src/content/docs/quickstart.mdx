@@ -11,16 +11,22 @@ This guide fits a hierarchical model to 16 observations (two from each of eight 
 
 <Tabs>
   <TabItem label="CLI">
-    Download a prebuilt archive from [GitHub Releases](https://github.com/Numenomics/numenomics/releases), or build from source with Cargo:
+    Download a prebuilt archive from [GitHub Releases](https://github.com/Numenomics/numenomics/releases), install prebuilt binaries with `cargo-binstall`, or build from source with Cargo:
 
     ```sh
+    cargo binstall numenomics-cli numenomics-lsp
+    # Or build from source:
     cargo install --locked --git https://github.com/Numenomics/numenomics numenomics-cli
     ```
   </TabItem>
   <TabItem label="Python">
     ```sh
+    pip install numenomics
+    # Optional ArviZ integration:
     pip install "numenomics[arviz]"
     ```
+
+    `fit.to_arviz()` supports both ArviZ `< 1.0` (`InferenceData`) and ArviZ `>= 1.0` (`xarray.DataTree`).
   </TabItem>
   <TabItem label="R">
     ```r
@@ -115,7 +121,7 @@ Each school receives its own effect `alpha[g]` drawn from a shared normal prior 
     ```
   </TabItem>
   <TabItem label="Julia">
-    Julia accepts `.num` source strings directly:
+    Julia accepts `.num` source strings directly (or lowers `Turing.@model` instances via `from_turing(model)` when `DynamicPPL` is loaded):
 
     ```julia
     using Numenomics

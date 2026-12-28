@@ -27,9 +27,13 @@ Every pass that rewrites `Density<Constrained>` emits a `RewriteCertificate` che
 
 | Pass | Rule ID | Lean 4 module | Theorem | Rewrite |
 | :--- | :--- | :--- | :--- | :--- |
+| Pass 1 | `fp_stabilize` | `FpRewrite.lean` | `NumenomicsPPL.soundRewrite_expr_congr` | Floating-point expression stabilization (overflow- and cancellation-safe identities) |
 | Pass 3 | `hmm.forward_marginal` | `HmmMarginal.lean` | `NumenomicsPPL.hmm_marginal_sound` | Exact HMM forward discrete marginalization with FFBS reconstruction |
 | Pass 4 | `logquad.block_diag_eliminate` | `LogQuad.lean` | `NumenomicsPPL.logQuad_blockDiag_sound` | 1D block-diagonal Gaussian elimination with Tono precision proof |
 | Pass 4 | `logquad.block_diag_mv_eliminate` | `LogQuadMv.lean` | `NumenomicsPPL.logQuad_blockDiag_mv_sound` | Multivariate `BlockDiag(k)` varying-slopes Gaussian elimination |
+| Pass 4 | `logquad.non_centered_block_diag_eliminate` | `LogQuadNonCentered.lean` | `NumenomicsPPL.logQuad_nonCentered_blockDiag_sound` | 1D non-centered (`z ~ normal(0, 1)`) block-diagonal Gaussian elimination |
+| Pass 4 | `logquad.non_centered_block_diag_mv_eliminate` | `LogQuadNonCentered.lean` | `NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound` | Multivariate `BlockDiag(k)` non-centered Gaussian elimination |
+| Pass 4 | `logquad.multi_obs_block_diag_eliminate` | `LogQuadMultiObsMasked.lean` | `NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound` | 1D multi-observation affine-Gaussian elimination with `Stage::Data` `\| mi(mask)` missingness |
 | Pass 5 | `non_center_chart` | `NonCenter.lean` | `NumenomicsPPL.nonCenter_sound` | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) |
 
 ## Evidence tiers
@@ -68,11 +72,11 @@ tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
 | Event | Job | Toolchain | Checks |
 | :--- | :--- | :--- | :--- |
 | `pull_request` | `slean-pr` | `vjeux/slean` matching `lean/lean-toolchain` (falls back to `leanprover/lean4` if unavailable or rate-limited) | Restores `slean-build-ppl-*` cache, runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`. |
-| `push` (`main`) / `workflow_dispatch` | `lean-main` | `leanprover/lean4` (`lean/lean-toolchain`) | Runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`, and runs `#print axioms` asserting all four theorems depend only on `propext`, `Classical.choice`, and `Quot.sound`. |
+| `push` (`main`) / `workflow_dispatch` | `lean-main` | `leanprover/lean4` (`lean/lean-toolchain`) | Runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`, and runs `#print axioms` via `NumenomicsPPL.Audit` asserting all 8 certified rewrite rules depend only on `propext`, `Classical.choice`, and `Quot.sound`. |
 
 ## Verification layers
 
-1. Per-compile replay (`numenomics-cert`): Checks SHA-256 certificate digests and preconditions for all four theorem families on every compile.
+1. Per-compile replay (`numenomics-cert`): Checks SHA-256 certificate digests and preconditions for all 8 certified rewrite rules on every compile.
 2. Lean 4 replay (`pudding`): Proves the rewrite rules (`SoundRewrite`) and finite-precision leaf bounds (`FloatLib` / `bv_decide` / `grind`).
 3. Differential oracle (`numenomics-ref`): Independent reference interpreter sharing no kernels with the optimizer, checked by `numenomics audit` and `numenomics bisect` (`AUDIT_TOL = 1e-10`).
 4. `--certified` scope: Certifies that the compiled program evaluates the denoted measure within the listed leaf floating-point contracts on x86-64 Linux (other platforms are labeled `Tested`). It does not certify MCMC convergence or model fit.
@@ -105,7 +109,7 @@ numenomics audit schools.num --data data.json --receipt --json
 }
 ```
 
-- `proven` lists every replayed Pass 3, Pass 4 (`1D` and `BlockDiag(k)`), and Pass 5 certificate.
+- `proven` lists every replayed Pass 1 (`fp_stabilize`), Pass 3, Pass 4 (1D, multivariate `BlockDiag(k)`, non-centered, and multi-observation masked), and Pass 5 certificate.
 - `assumed` lists any rewrite carrying `Evidence::Assumed { by }`.
 - `receipt_digest` hashes the canonical encoding of `schema_version`, `model_name`, `model_hash`, `proven`, `assumed`, `all_certificates_verified`, and `max_diff`.
 
