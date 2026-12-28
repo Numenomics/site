@@ -167,6 +167,7 @@ These apply to each element of an array.
 | `relu(x)` | `max(0, x)` for one number. |
 | `softmax(v)` | Normalizes a vector to a simplex: `exp(v - log_sum_exp(v))`. |
 | `pow(x, y)` | `x` to the power `y`; the same as `x ^ y`. |
+| `log_add_exp(a, b)` | `log(exp(a) + exp(b))`, computed stably. |
 | `log_diff_exp(a, b)` | `log(exp(a) - exp(b))` for `a >= b`, computed stably. |
 | `log_mix(p, lp1, lp2)` | Log density of a two-part mixture with weight `p`. |
 

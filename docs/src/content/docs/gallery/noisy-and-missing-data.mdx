@@ -42,12 +42,14 @@ model exposure[Clinic, Person](
 ## Compiler output
 
 ```text
-199 → 199 sampling dimensions  (0.00% reduced)
-[pass 5] non_center_chart FIRED   (a[Clinic] = loc + scale * a_z, cert=Proved@cc7e38)
-[pass 5] non_center_chart FIRED   (x[Person] = loc + scale * x_z, cert=Proved@4929d9)
+199 → 19 sampling dimensions  (90.45% reduced)
+[pass 4] logquad.multi_obs_block_diag_eliminate FIRED   (x[Person], obs_factors=2, masked=1, solver=BlockDiag, cert=Proved@7e40c5)
+[pass 5] non_center_chart SKIPPED (x already eliminated by Pass 4)
+[pass 5] non_center_chart FIRED   (a[Clinic] = loc + scale * a_z, cert=Proved@c09686)
+[pass 6] bijectors FIRED   (tau_a: Exp, sigma: Exp, tau_x: Exp)
 ```
 
-Pass 5 non-centers both `a[Clinic]` and `x[Person]`. Exact elimination does not apply because `b_x * x[i]` multiplies two parameters together, so the sampler runs over all 199 dimensions.
+Pass 4 integrates out all 180 latent exposures `x[Person]` across both the masked `reading[i]` observation and the `y[i]` regression likelihood, cutting sampling from 199 dimensions to 19. Pass 5 non-centers the 12 clinic intercepts `a[Clinic]`. Each rewrite carries a verified proof certificate, and conditional draws for `x[Person]` are reconstructed after sampling.
 
 ## Results
 
@@ -64,13 +66,13 @@ numenomics sample exposure.num --data exposure.json \
 
 For the baseline comparison, [`exposure_naive.num`](/docs/gallery/exposure_naive.num) keeps `age` and the clinic intercepts `a[c]` while substituting `reading[i]` for `x[i]`. It uses `exposure.json` as well, applying `| mi(missing[i])` to `y[i]` to drop patients without a reading.
 
-The complete-case shortcut underestimates the slope (0.56 vs. 0.80), while the joint model recovers it. Sampling finished with zero divergences, R-hat at most 1.002 for the main parameters, and bulk ESS above 1800.
+The complete-case shortcut underestimates the slope (0.56 vs. 0.80), while the joint model recovers it. Sampling 4,000 draws across 4 chains finished in ~0.2 s with zero divergences, R-hat at most 1.002 for all parameters, and bulk ESS above 3,900 for `b_x` (and at least 975 for `tau_a`).
 
-Note that `loo` flags 81 of 325 Pareto k values above 0.7 here. Because each patient has a dedicated latent parameter `x[i]`, leaving out one observation shifts the posterior strongly, making PSIS-LOO unreliable for comparing models with per-observation latents.
+Note that pointwise `loo` still flags 78 of 325 Pareto k values above 0.7 because each patient has a dedicated reconstructed latent parameter `x[i]`, so leaving out one observation shifts its conditional posterior strongly.
 
-## Reformulating for exact elimination
+## Correlated repeated measurements
 
-Some measurement-error problems can be expressed linearly so Pass 4 can eliminate the latent variables analytically. Suppose a blood marker is measured twice at an initial visit and twice at a follow-up using the same assay, and we want to estimate how well the first true level predicts the second.
+When each person has multiple correlated latent measurements rather than a scalar exposure, Pass 4 eliminates the full multivariate latent vector per person as well. Suppose a blood marker is measured twice at an initial visit and twice at a follow-up using the same assay, and we want to estimate how well the first true level predicts the second.
 
 Represent each person's two correlated true levels as a bivariate vector `level[p]` and store each assay reading as its own row in long format. Missing samples are simply absent rows, so `| mi(...)` is unnecessary:
 
