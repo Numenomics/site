@@ -16,9 +16,9 @@ import NumPlayground from '../../components/NumPlayground.astro';
 
 ## Notes
 
-Compilation and sampling run locally in WebAssembly; neither your model nor your data leaves your browser.
+Compilation and sampling run locally in WebAssembly.
 
-`Explain` lists which compiler passes fire and the resulting sampling dimension. `Sample` runs up to 4 chains with 500 warmup iterations and 500 draws each; use the [CLI](/docs/tooling/cli/) for larger runs.
+`Explain` lists which compiler passes fire and the resulting sampling dimension. `Sample` runs up to 8 chains with 2,000 warmup iterations and 5,000 draws each; use the [CLI](/docs/tooling/cli/) for larger runs.
 
 `NUTS` is the default sampler. Switch to `Cascade` (which schedules its own warmup) or `MAMS` to compare samplers on the same posterior.
 

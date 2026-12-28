@@ -157,6 +157,76 @@ starlight-menu-button button {
   --sl-content-width: 96rem;
 }
 
+/* Docs overview: three-column hub designed to fit one desktop screen height. */
+:root:has(.num-docs-home) {
+  --sl-content-width: 72rem;
+}
+
+:root:has(.num-docs-home) .content-panel {
+  padding-block: 0.75rem;
+}
+
+:root:has(.num-docs-home) h1 {
+  font-size: 2.1rem;
+  margin-bottom: 0;
+}
+
+:root:has(.num-docs-home) .sl-markdown-content {
+  margin-top: 0.4rem;
+}
+
+.num-docs-lead {
+  max-width: 56rem !important;
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.num-docs-home {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 0.5rem;
+}
+
+.num-docs-home > section {
+  margin: 0;
+}
+
+.num-docs-home h2 {
+  margin: 0 0 0.5rem !important;
+  font-size: 1.35rem;
+}
+
+.num-docs-home .num-directory {
+  display: block;
+}
+
+.sl-markdown-content .num-docs-home .num-directory .sl-link-card {
+  padding: 0.55rem 0;
+}
+
+.num-docs-home .num-directory .sl-link-card .title {
+  font-size: 1.125rem;
+}
+
+.num-docs-home .num-directory .sl-link-card .description {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+:root:has(.num-docs-home) footer {
+  margin-top: 0.75rem;
+}
+
+:root:has(.num-docs-home) .pagination-links {
+  display: none;
+}
+
+:root:has(.num-docs-home) .num-footer {
+  padding-block: 0.75rem 1rem;
+}
+
 /* Page directories: two columns of links with a line between rows. */
 .num-directory {
   display: grid;
