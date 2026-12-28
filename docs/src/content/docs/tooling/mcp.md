@@ -29,7 +29,7 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 | Tool | Function |
 | :--- | :--- |
 | `num_check` | Parse and Pass 0 check inline `.num` source. Returns the SHA-256 IR hash or `N00`–`N30` diagnostics (including `N30` counterexamples). |
-| `num_explain` | Compile through Passes 0–6 with certificate replay. Returns dimension counts (`10,003 → 3`), pass decisions (`fired`, `skipped`, `refused`), certificate digests, and compile time. |
+| `num_explain` | Compile through Passes 0–6 with certificate replay. Returns dimension counts (`10,003 → 3`), pass decisions (`fired`, `skipped`, `refused`), `mermaid` rewrite graph, `mv_eliminations`, certificate digests, and compile time. |
 | `num_sample` | Compile and run Cascade NUTS sampling in `wait` or `async` mode, with optional `clientRequestId` deduplication, `timeoutMs` wait limit (max `45000` ms), and `fitPath` JSON output. |
 | `num_job_status` | Query an async `num_sample` job by `jobId` (`running`, `completed`, `failed`, or `cancelled`), summaries, elapsed time, and `next` hints. |
 | `num_tool_search` | Search deferred, eager, or all tool schemas by keyword (`query`, `tier`). |
@@ -43,14 +43,14 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 | `num_doc` | Return built-in offline `.num` docs (`topic`: `"overview" \| "syntax" \| "distributions" \| "passes" \| "diagnostics" \| "workflow" \| "importers"`). |
 | `num_prior_predictive` | Run deterministic `PriorPredictive` forward simulation from inline `.num` source, data, and `seed`. |
 | `num_predict` | Compute out-of-sample draws from a `.numfit` file (`fitPath`, `newdata`, `kind`: `"linpred" \| "epred" \| "predict"`, `allowNewLevels`). |
-| `num_loo` | Compute PSIS-LOO-CV and WAIC (`elpd_loo`, `p_loo`, Pareto `k`) from a `.numfit` file and data. |
+| `num_loo` | Compute PSIS-LOO-CV and WAIC (`elpd_loo`, `p_loo`, `pointwise_elpd`, Pareto `k`) from a `.numfit` file (`fitPath`) or inline `fitJson` and data. |
 | `num_loo_compare` | Compare multiple fitted models by PSIS-LOO `elpd_diff`, paired `se_diff`, and Yao et al. (2018) Bayesian stacking weights from `fits` (+ `data`) or precomputed `loos`. |
-| `num_priorsense` | Compute Kallioinen et al. (2024) power-scaling prior and likelihood sensitivity diagnostics by importance weighting. |
+| `num_priorsense` | Compute Kallioinen et al. (2024) power-scaling prior and likelihood sensitivity diagnostics by importance weighting from a `.numfit` file (`fitPath`) or inline `fitJson` and data. |
 | `num_sbc` | Run Prior SBC (`mode: "prior"`, with optional `primedBounds` `{ "param": [lo, hi] }` for `arXiv:2408.06504`) or Posterior SBC (`mode: "posterior"`). Returns `log_gamma`, coverage, contraction, certificate count, and `passed`. |
 | `num_audit` | Replay rewrite certificates in `numenomics-cert` and check Bayes factorization against `numenomics-ref`. Pass `ndjson: true` to return streaming NDJSON receipts under `ndjson`. |
 | `num_import_stan` | Translate Stan or `brms` `.stan` source into `.num` and `ModelGraph` v2 IR without C++ or `stanc`. Tags provenance as `Evidence::Assumed`. |
 | `num_job_cancel` | Request cancellation of a running `num_sample` job by `jobId`. |
-| `num_capabilities` | Return supported passes (`0`–`6`), distributions, importers (`stan`, `brms`, `pymc`), tool tiers, and runtime limits. |
+| `num_capabilities` | Return supported passes (`0`–`6`), distributions, importers (`stan`, `brms`), tool tiers, and runtime limits. |
 
 ## `data` payload, async sampling, idempotency, and `fitPath`
 
