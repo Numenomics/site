@@ -141,18 +141,17 @@
 
     <section class="sites" aria-label="Tools and publications">
       <article class="site site-ppl">
+        <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">
+          <path class="grid" d="M24 22H88M24 50H88M24 78H88"/>
+          <path class="contours" d="M24 22L56 50M24 50L56 50M24 78L56 50"/>
+          <path class="series" d="M56 50H88"/>
+          <path class="nodes" d="M24 22h0M24 50h0M24 78h0M56 50h0"/>
+          <circle class="spot" cx="88" cy="50" r="4"/>
+        </svg>
         <div>
           <h2><a href="/docs/">Numenomics PPL</a></h2>
           <p>Write hierarchical and state-space models in .num.</p>
         </div>
-        <pre tabindex="0" aria-label="Eight schools in .num"><code><span class="k">model</span> schools[<span class="t">School</span>](y: <span class="t">real</span>[<span class="t">School</span>], se: <span class="t">positive</span>[<span class="t">School</span>]) {
-    mu <span class="k">~</span> normal(<span class="n">0</span>, <span class="n">5</span>)
-    tau: <span class="t">positive</span> <span class="k">~</span> half_normal(<span class="n">5</span>)
-    <span class="k">plate</span> j <span class="k">in</span> <span class="t">School</span> {
-        theta[j] <span class="k">~</span> normal(mu, tau)
-        <span class="k">observe</span> y[j] <span class="k">~</span> normal(theta[j], se[j])
-    }
-}</code></pre>
       </article>
       <article class="site">
         <svg viewBox="0 0 112 100" aria-hidden="true" class="plate">

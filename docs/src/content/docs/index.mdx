@@ -6,33 +6,38 @@ tableOfContents: false
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-Numenomics PPL is a probabilistic programming language for Bayesian modeling. Write a model in `.num` (or build it from Python, R, or Julia), and the compiler checks shapes and bounds, applies exact algebraic simplifications where possible, and samples the posterior.
+<p class="num-docs-lead">
+  Numenomics PPL is a probabilistic programming language for Bayesian modeling. Write a model in <code>.num</code> or build it from Python, R, or Julia; the shared Rust compiler checks shapes and bounds, applies exact algebraic simplifications where possible, and samples the posterior with no C++ toolchain required.
+</p>
 
-Every front end shares the same Rust compiler, with no C++ toolchain required.
+<div class="num-docs-home">
+  <section>
+    <h2>Getting started</h2>
+    <div class="num-directory">
+      <LinkCard title="Quickstart" href="/docs/quickstart/" description="Install Numenomics and fit a hierarchical model." />
+      <LinkCard title="Playground" href="/docs/playground/" description="Check, explain, and sample models in WebAssembly." />
+      <LinkCard title="Gallery" href="/docs/gallery/" description="Worked examples with downloadable models, data, and diagnostics." />
+      <LinkCard title="Coming from Other PPLs" href="/docs/coming-from-other-ppls/" description="Twelve models in .num, R, Python, Stan, and PyMC." />
+    </div>
+  </section>
 
-## Getting started
+  <section>
+    <h2>Reference</h2>
+    <div class="num-directory">
+      <LinkCard title="Language" href="/docs/language/syntax/" description="Grammar, typed dimensions, plates, supports, and extensions." />
+      <LinkCard title="Functions & Distributions" href="/docs/reference/functions-and-distributions/" description="All built-in distributions, functions, supports, and modifiers." />
+      <LinkCard title="CLI & Language APIs" href="/docs/reference/bindings-api/" description="Signatures for CLI, Python, R, Julia, and WASM." />
+      <LinkCard title="CLI Reference" href="/docs/tooling/cli/" description="Subcommands, flags, and the data.json format." />
+    </div>
+  </section>
 
-<div class="num-directory">
-  <LinkCard title="Quickstart" href="/docs/quickstart/" description="Install Numenomics and fit a hierarchical model." />
-  <LinkCard title="Playground" href="/docs/playground/" description="Check, explain, and sample models in WebAssembly." />
-  <LinkCard title="Gallery" href="/docs/gallery/" description="Worked examples with downloadable models, data, and diagnostics." />
-  <LinkCard title="Coming from Other PPLs" href="/docs/coming-from-other-ppls/" description="Twelve models written in .num, R, Python, Stan, and PyMC." />
-</div>
-
-## Reference
-
-<div class="num-directory">
-  <LinkCard title="Language" href="/docs/language/syntax/" description="Grammar, typed dimensions, plates, supports, and custom extensions." />
-  <LinkCard title="Functions & Distributions" href="/docs/reference/functions-and-distributions/" description="All built-in distributions, functions, supports, and modifiers." />
-  <LinkCard title="CLI & Language APIs" href="/docs/reference/bindings-api/" description="Command and function signatures for CLI, Python, R, Julia, and WASM." />
-  <LinkCard title="CLI Reference" href="/docs/tooling/cli/" description="Subcommands, flags, and the data.json format." />
-</div>
-
-## Compiler and tooling
-
-<div class="num-directory">
-  <LinkCard title="Compiler Pipeline" href="/docs/compiler/passes/" description="How models are checked, simplified, and lowered before sampling." />
-  <LinkCard title="Certificates & Lean 4" href="/docs/compiler/certificates/" description="How exact rewrites emit and replay Tono and Lean 4 certificates." />
-  <LinkCard title="Diagnostics" href="/docs/compiler/diagnostics/" description="Error codes N00–N30 and how to resolve them." />
-  <LinkCard title="Editors and Coding Agents" href="/docs/tooling/mcp/" description="MCP server for coding agents and LSP server for editors." />
+  <section>
+    <h2>Compiler and tooling</h2>
+    <div class="num-directory">
+      <LinkCard title="Compiler Pipeline" href="/docs/compiler/passes/" description="How models are checked, simplified, and lowered." />
+      <LinkCard title="Certificates & Lean 4" href="/docs/compiler/certificates/" description="How exact rewrites emit and replay Tono and Lean 4 proofs." />
+      <LinkCard title="Diagnostics" href="/docs/compiler/diagnostics/" description="Error codes N00–N30 and how to resolve them." />
+      <LinkCard title="Editors and Coding Agents" href="/docs/tooling/mcp/" description="MCP server for coding agents and LSP server for editors." />
+    </div>
+  </section>
 </div>
