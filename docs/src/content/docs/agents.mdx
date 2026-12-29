@@ -1,0 +1,198 @@
+---
+title: AI Agents & MCP Quickstart
+description: Connect Claude Code, Codex, Cursor, or any stdio MCP client to numenomics mcp, and run the check, explain, audit, and sample workflow.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+The `numenomics` CLI includes an MCP server. Connect it, and a coding agent can check, explain, audit, and sample `.num` models with its own tools.
+
+<Aside type="tip" title="Docs for agents">
+Give your agent one of these plain-text addresses:
+
+- [`numenomics.com/llms.txt`](https://numenomics.com/llms.txt): this quickstart, a page index, and a compact `.num` grammar.
+- [`numenomics.com/llms-full.txt`](https://numenomics.com/llms-full.txt): the complete documentation in one file.
+- Raw Markdown for any page: replace the trailing `/` with `.md`, as in [`/docs/agents.md`](https://numenomics.com/docs/agents.md) or [`/docs/tooling/mcp.md`](https://numenomics.com/docs/tooling/mcp.md).
+</Aside>
+
+## 1. Install the CLI
+
+```sh
+# Prebuilt binary through cargo-binstall
+cargo binstall numenomics-cli
+
+# Or build from crates.io
+cargo install --locked numenomics-cli
+```
+
+Without Cargo, download an archive for Linux, macOS (arm64), or Windows from [GitHub Releases](https://github.com/Numenomics/numenomics/releases) and put `bin/numenomics` on your `PATH`. Run `numenomics --version` to confirm.
+
+`pip install numenomics` installs the [Python API](#python-r-and-julia) only. It does not include the `numenomics` command, which the MCP server needs.
+
+## 2. Connect your agent
+
+<Tabs>
+  <TabItem label="Claude Code">
+    ```sh
+    claude mcp add numenomics -- numenomics mcp
+    ```
+
+    This adds the server for you in the current project. Use `--scope user` for all your projects. To share it with a team, commit a `.mcp.json` file at the project root:
+
+    ```json
+    {
+      "mcpServers": {
+        "numenomics": {
+          "type": "stdio",
+          "command": "numenomics",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+
+    Run `claude mcp list` or `/mcp` to check the connection.
+  </TabItem>
+  <TabItem label="Codex">
+    ```sh
+    codex mcp add numenomics -- numenomics mcp
+    ```
+
+    Or add the server to `~/.codex/config.toml`:
+
+    ```toml
+    [mcp_servers.numenomics]
+    command = "numenomics"
+    args = ["mcp"]
+    ```
+
+    Run `codex mcp list` to confirm that it is enabled.
+  </TabItem>
+  <TabItem label="Cursor">
+    Save this as `.cursor/mcp.json` in your project, or as `~/.cursor/mcp.json` for all projects:
+
+    ```json
+    {
+      "mcpServers": {
+        "numenomics": {
+          "command": "numenomics",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+
+    If Cursor cannot find the command, set `command` to the full path that `which numenomics` prints.
+  </TabItem>
+  <TabItem label="Other clients">
+    Most stdio MCP clients accept this configuration:
+
+    ```json
+    {
+      "mcpServers": {
+        "numenomics": {
+          "command": "numenomics",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+
+    If you write your own client, send one complete JSON-RPC 2.0 object per line (NDJSON). The server does not accept `Content-Length` headers.
+  </TabItem>
+</Tabs>
+
+### Test the connection
+
+Ask your agent:
+
+```text wrap
+Read https://numenomics.com/llms.txt, then write a hierarchical .num model with
+eight groups. Check it with num_check and explain it with num_explain.
+```
+
+The server lists six eager tools at startup: `num_check`, `num_explain`, `num_sample`, `num_job_status`, `num_tool_search`, and `num_tool_call`. The agent finds the twelve deferred tools, including `num_audit` and `num_import_stan`, with `num_tool_search`. See [MCP Agent Server](/docs/tooling/mcp/) for all eighteen.
+
+## 3. Check, explain, audit, sample
+
+Agents that run shell commands can follow the same workflow in the CLI. The [Quickstart](/docs/quickstart/#2-write-a-model) has the `schools.num` and `schools.json` files used here.
+
+```sh
+# 1. Check syntax, shapes, and bounds. No data needed.
+numenomics check schools.num --json
+
+# 2. See which rewrites fired and how many dimensions remain.
+numenomics explain schools.num --data schools.json --json
+
+# 3. Replay certificates and compare with the reference interpreter.
+numenomics audit schools.num --data schools.json --json
+
+# 4. Draw from the posterior and save the fit.
+numenomics sample schools.num --data schools.json \
+  --chains 4 --warmup 500 --draws 500 --seed 42 \
+  --save-fit schools.numfit --json
+```
+
+| Step | MCP tool | Continue when |
+| :--- | :--- | :--- |
+| `check` | `num_check` | `ok` is `true`. Otherwise, fix the reported [`N00`–`N30` diagnostic](/docs/compiler/diagnostics/). |
+| `explain` | `num_explain` | The rewrites you expect have `status: "fired"`. |
+| `audit` | `num_audit` | `passed` is `true`. |
+| `sample` | `num_sample` | `divergences` is 0, and for every parameter `rhat` is below 1.01 and `ess_bulk` is at least 400. |
+
+Every command accepts `--json`, except the `mcp` server itself. For offline reference, `numenomics doc --json` lists the built-in topics, and `numenomics doc syntax --json` prints one.
+
+### Start from Stan or brms
+
+`import-stan` translates a supported Stan program, including `brms` output, into `.num`. It does not need C++ or `stanc`.
+
+```sh
+numenomics import-stan schools.stan > schools.num
+numenomics check schools.num --json
+```
+
+Read the warnings before you bind data. Stan indices start at 1 and `.num` indices start at 0, so subtract 1 from each index array. The MCP tool is `num_import_stan`.
+
+## Python, R, and Julia
+
+Each package can sample the same two files directly:
+
+<Tabs>
+  <TabItem label="Python">
+    ```python
+    import numenomics as nm
+
+    model = open("schools.num").read()
+    data = open("schools.json").read()
+    fit = nm.NumFit.from_json(
+        nm.ppl_sample(model, data, chains=4, warmup=500, draws=500, seed=42)
+    )
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    library(numenomics)
+
+    model <- paste(readLines("schools.num"), collapse = "\n")
+    data <- jsonlite::fromJSON("schools.json")
+    fit <- sample_num(model, data, chains = 4, warmup = 500, draws = 500, seed = 42)
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    using Numenomics
+
+    model = read("schools.num", String)
+    data = read("schools.json", String)
+    fit = sample_num(model, data; chains = 4, warmup = 500, draws = 500, seed = 42)
+    ```
+  </TabItem>
+</Tabs>
+
+See the [Quickstart](/docs/quickstart/#1-install) to install each package and [CLI & Language APIs](/docs/reference/bindings-api/) for every function.
+
+## Next steps
+
+- [MCP Agent Server](/docs/tooling/mcp/): all eighteen tools, the `data` format, and asynchronous sampling.
+- [CLI Reference](/docs/tooling/cli/): every command and flag.
+- [Diagnostics](/docs/compiler/diagnostics/): what each error code means and how to fix it.

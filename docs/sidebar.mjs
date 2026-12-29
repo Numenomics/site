@@ -5,6 +5,7 @@ export const sidebar = [
     items: [
       { label: 'Overview', slug: 'index' },
       { label: 'Quickstart', slug: 'quickstart' },
+      { label: 'AI Agents & MCP', slug: 'agents' },
       { label: 'Playground', slug: 'playground' },
       { label: 'Coming from Other PPLs', slug: 'coming-from-other-ppls' },
     ],

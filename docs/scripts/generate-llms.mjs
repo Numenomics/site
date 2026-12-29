@@ -9,6 +9,13 @@ const PUBLIC_ROOT = join(__dirname, '..', '..', 'public');
 const OUT_DOCS = join(PUBLIC_ROOT, 'docs');
 const SITE_ORIGIN = 'https://numenomics.com';
 
+const SIBLING_SITES = [
+  ['apin', 'https://apin.numenomics.com/', 'autoresearch arena for posterior samplers in Python or Rust'],
+  ['Inference Atlas', 'https://atlas.numenomics.com/', 'samplers exploring posteriors in the browser'],
+  ['Evaluation', 'https://eval.numenomics.com/', 'paired release comparisons'],
+  ['Papers', 'https://papers.numenomics.com/', 'research papers and technical notes'],
+];
+
 const presets = JSON.parse(
   readFileSync(join(__dirname, '..', 'src', 'data', 'playground-presets.json'), 'utf8'),
 );
@@ -56,7 +63,7 @@ function dedent(text) {
   return lines.map((l) => l.slice(minIndent)).join('\n');
 }
 
-function convertMdxToMarkdown(body, meta) {
+function convertMdxToMarkdown(body, meta, htmlUrl) {
   let out = body;
 
   // Strip the ESM imports at the top. Code samples further down have imports of their own.
@@ -113,12 +120,30 @@ function convertMdxToMarkdown(body, meta) {
   // Strip remaining JSX/HTML wrapper tags while preserving inner text.
   out = out.replace(/<\/?(?:div|span|section|article)[^>]*>/g, '');
 
+  // These files are read away from the site, so links within it need the full address.
+  out = out.replace(/\]\((\/[^)\s]*)\)/g, `](${SITE_ORIGIN}$1)`);
+  out = out.replace(/\]\((#[^)\s]+)\)/g, `](${htmlUrl}$1)`);
+
   // Collapse excessive blank lines.
-  out = out.replace(/\n{3,}/g, '\n\n').trim();
+  out = out.replace(/^[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 
   const title = meta.title ? `# ${meta.title}\n\n` : '';
   const desc = meta.description ? `> ${meta.description}\n\n` : '';
   return `${title}${desc}${out}\n`;
+}
+
+/** Nests a page under an `##` heading: drops its `#` title and moves `##` and `###` down a level. */
+function asSection(markdown) {
+  let fenced = false;
+  return markdown
+    .replace(/^# [^\n]*\n+/, '')
+    .trim()
+    .split('\n')
+    .map((line) => {
+      if (/^\s*```/.test(line)) fenced = !fenced;
+      return !fenced && /^#{2,3} /.test(line) ? `#${line}` : line;
+    })
+    .join('\n');
 }
 
 function routeFromFile(filePath) {
@@ -146,7 +171,7 @@ const pages = files
         ? `${SITE_ORIGIN}/docs/`
         : `${SITE_ORIGIN}/docs/${route}/`;
     const mdUrl = `${SITE_ORIGIN}/docs/${route}.md`;
-    const markdown = convertMdxToMarkdown(body, meta);
+    const markdown = convertMdxToMarkdown(body, meta, htmlUrl);
     return {
       route,
       title: meta.title ?? route,
@@ -165,13 +190,22 @@ for (const page of pages) {
   writeFileSync(outPath, page.markdown, 'utf8');
 }
 
-// 2. Emit site/public/llms.txt
+// 2. Emit site/public/llms.txt. It opens with the text of the agents page.
+const agentsPage = pages.find((p) => p.route === 'agents');
+if (!agentsPage) throw new Error('generate-llms: agents.mdx is missing; llms.txt opens with it');
+
 const llmsIndexLines = [
   '# Numenomics PPL (`.num`)',
   '',
   '> Probabilistic programming language backed by Rust (`ModelGraph` v2), certified Pass 4 `LogQuad`/`BlockDiag` elimination, and an independent reference interpreter.',
   '',
-  'Full corpus: ' + `${SITE_ORIGIN}/llms-full.txt`,
+  `- [Full documentation in one file](${SITE_ORIGIN}/llms-full.txt)`,
+  `- [${agentsPage.title}](${agentsPage.htmlUrl}), also as [Markdown](${agentsPage.mdUrl})`,
+  ...SIBLING_SITES.map(([name, url, about]) => `- [${name}](${url}): ${about}`),
+  '',
+  '## Agent & MCP Quickstart',
+  '',
+  asSection(agentsPage.markdown),
   '',
   '## Docs',
   '',

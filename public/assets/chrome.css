@@ -55,7 +55,7 @@ body { font-synthesis-weight: none; }
   color: var(--num-muted);
 }
 .num-footer p { margin: 0; color: inherit; }
-.num-footer nav { display: flex; gap: 1.5rem; }
+.num-footer nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 .num-footer a {
   color: var(--num-body);
   text-decoration: underline;

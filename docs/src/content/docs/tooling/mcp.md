@@ -5,6 +5,8 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 
 `numenomics mcp` (`crates/numenomics-cli/src/mcp.rs`) serves a JSON-RPC 2.0 Model Context Protocol server over stdio (`protocolVersion: "2024-11-05"`). Every tool accepts inline `.num` source text, uses the same backend as the CLI `--json` commands, and returns structured results with `next` hints.
 
+To connect Claude Code, Codex, Cursor, or another client, follow the [AI Agents & MCP Quickstart](/docs/agents/). This page is the full reference.
+
 ## Framing and client configuration
 
 `numenomics mcp` uses strict **single-line NDJSON** framing over stdio: send one complete JSON-RPC 2.0 object per newline (`\n`). LSP-style `Content-Length` headers are not accepted and return JSON-RPC error `-32700` (parse error).
@@ -32,7 +34,7 @@ description: Built-in JSON-RPC 2.0 MCP server (numenomics mcp) over NDJSON stdio
 | `num_explain` | Compile through Passes 0–6 with certificate replay. Returns dimension counts (`10,003 → 3`), pass decisions (`fired`, `skipped`, `refused`), `mermaid` rewrite graph, `mv_eliminations`, certificate digests, and compile time. |
 | `num_sample` | Compile and run Cascade NUTS sampling in `wait` or `async` mode, with optional `clientRequestId` deduplication, `timeoutMs` wait limit (max `45000` ms), and `fitPath` JSON output. |
 | `num_job_status` | Query an async `num_sample` job by `jobId` (`running`, `completed`, `failed`, or `cancelled`), summaries, elapsed time, and `next` hints. |
-| `num_tool_search` | Search deferred, eager, or all tool schemas by keyword (`query`, `tier`). |
+| `num_tool_search` | Search tool schemas by keyword (`query`). `tier` is `"lazy"` (deferred tools, the default), `"eager"`, or `"all"`. |
 | `num_tool_call` | Call any eager or deferred tool by exact `name` and `arguments`. |
 
 ### Deferred tools

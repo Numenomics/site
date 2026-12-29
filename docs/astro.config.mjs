@@ -82,7 +82,7 @@ export default defineConfig({
             rel: 'alternate',
             type: 'text/plain',
             href: 'https://numenomics.com/llms.txt',
-            title: 'LLM Index',
+            title: 'LLM Documentation',
           },
         },
       ],
