@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import codeThemes from './code-themes.mjs';
+import { rehypeWideContent, wideCode } from './plugins/wide-content.mjs';
 import { sidebar } from './sidebar.mjs';
 
 const numGrammar = JSON.parse(
@@ -21,6 +22,7 @@ export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   experimental: { clientPrerender: true },
   markdown: {
+    rehypePlugins: [rehypeWideContent],
     shikiConfig: {
       langs: [numGrammar, stanGrammar],
     },
@@ -36,16 +38,23 @@ export default defineConfig({
         '../public/assets/tokens.css',
         '../public/assets/chrome.css',
         './src/styles/custom.css',
+        './src/styles/tables.css',
       ],
       components: {
         Header: './src/components/Header.astro',
         Footer: './src/components/Footer.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
         MobileMenuFooter: './src/components/MobileMenuFooter.astro',
       },
       // Missing docs pages fall through to the shared /404.html, which has full navigation.
       disable404Route: true,
       expressiveCode: {
         themes: codeThemes,
+        plugins: [wideCode()],
+        // Commands wrap, so every flag is visible. Programs and output keep their lines.
+        defaultProps: {
+          overridesByLang: { 'sh,bash': { wrap: true, hangingIndent: 2 } },
+        },
         styleOverrides: {
           borderColor: 'var(--num-line)',
           borderRadius: '4px',

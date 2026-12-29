@@ -1,0 +1,121 @@
+/*
+ * Tables. plugins/wide-content.mjs wraps each one in .num-table and labels its columns;
+ * components/MarkdownContent.astro sets data-more-* while there is more to scroll to.
+ */
+.num-table {
+  --num-cell-gap: 0.625rem;
+  --num-fade: 2.5rem;
+  --num-fade-start: 0px;
+  --num-fade-end: 0px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--num-edge) transparent;
+}
+
+.sl-markdown-content > :not(.sl-heading-wrapper) + .num-table,
+.sl-markdown-content > .num-table + :is(p, ul, ol, .expressive-code, .starlight-aside) {
+  margin-top: 1.5rem;
+}
+
+/* Cut-off content fades out on the side that has more. */
+.num-table:is([data-more-start], [data-more-end]) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--num-fade-start) calc(100% - var(--num-fade-end)),
+    transparent
+  );
+}
+
+.num-table[data-more-start]:not([data-pin]) {
+  --num-fade-start: var(--num-fade);
+}
+
+.num-table[data-more-end] {
+  --num-fade-end: var(--num-fade);
+}
+
+.sl-markdown-content .num-table table {
+  display: table;
+  width: 100%;
+  overflow: visible;
+  border-collapse: separate;
+  font-size: 1rem;
+  line-height: 1.4375; /* 23px: whole pixels keep the row rules crisp under pinned cells */
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.sl-markdown-content .num-table :is(th, td) {
+  padding: 0.5625rem var(--num-cell-gap);
+}
+
+.sl-markdown-content .num-table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.sl-markdown-content .num-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.sl-markdown-content .num-table th {
+  padding-top: 0;
+  border-bottom-color: var(--num-edge);
+  white-space: nowrap;
+}
+
+/* The face marks code well enough here. Without the tint it lines up with its heading. */
+.sl-markdown-content .num-table code {
+  padding: 0;
+  background: none;
+  color: var(--num-ink);
+  font-size: 0.8125rem;
+  overflow-wrap: normal;
+}
+
+.sl-markdown-content .num-table code[data-apart] {
+  margin-inline-start: 0.375rem;
+}
+
+.sl-markdown-content .num-table a code {
+  color: inherit;
+}
+
+/* Column widths. The browser shares the space that is left among the prose columns. */
+.num-table [data-col='tag'] {
+  white-space: nowrap;
+}
+
+.num-table [data-col='prose'] {
+  min-width: 9.5rem;
+  text-wrap: pretty;
+}
+
+@container (min-width: 40rem) {
+  .num-table {
+    --num-cell-gap: 0.875rem;
+  }
+
+  .num-table [data-col='prose'] {
+    min-width: 12rem;
+  }
+
+  .num-table [data-col='label'] {
+    white-space: nowrap;
+  }
+
+  .num-table [data-col='label'] wbr {
+    white-space: normal;
+  }
+}
+
+/* While the table scrolls, its first column stays put and the rest passes under it. */
+.num-table[data-pin]:is([data-more-start], [data-more-end]) :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--num-paper);
+}
+
+.num-table[data-pin][data-more-start] :is(th, td):first-child {
+  box-shadow: 1px 0 var(--num-line);
+}

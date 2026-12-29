@@ -1,0 +1,34 @@
+---
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+
+<Default><slot /></Default>
+
+<script>
+  // Tells tables.css which side of a scrolling table has more, and makes it reachable by keyboard.
+  function update(box: HTMLElement) {
+    const room = box.scrollWidth - box.clientWidth;
+    const scrolls = room > 1;
+    box.toggleAttribute('data-more-start', scrolls && box.scrollLeft > 1);
+    box.toggleAttribute('data-more-end', scrolls && room - box.scrollLeft > 1);
+    if (scrolls === box.hasAttribute('tabindex')) return;
+    if (scrolls) {
+      const headings = [...box.querySelectorAll('th')].map((th) => th.textContent?.trim());
+      box.tabIndex = 0;
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', `Table: ${headings.join(', ')}`);
+    } else {
+      for (const name of ['tabindex', 'role', 'aria-label']) box.removeAttribute(name);
+    }
+  }
+
+  const resized = new ResizeObserver((entries) => {
+    for (const { target } of entries) update(target.closest<HTMLElement>('.num-table')!);
+  });
+  for (const box of document.querySelectorAll<HTMLElement>('.num-table')) {
+    box.addEventListener('scroll', () => update(box), { passive: true });
+    // The table too: fonts can change its width after the box has settled.
+    resized.observe(box);
+    resized.observe(box.querySelector('table')!);
+  }
+</script>

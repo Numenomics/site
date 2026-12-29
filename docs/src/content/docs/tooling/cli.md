@@ -105,9 +105,9 @@ Computes out-of-sample draws from a saved `.numfit` file. The same three quantit
 
 | `--kind` | Quantity | Scale and noise |
 | :--- | :--- | :--- |
-| `linpred` | Linear predictor $\eta$ | Link scale, without observation noise. |
-| `epred` | Expected response $\mathbb{E}[y \mid \theta]$ | Response scale $g^{-1}(\eta)$, without observation noise. |
-| `predict` | Posterior predictive draws $y^{\text{new}} \sim p(y \mid \theta)$ | Response scale, including observation noise. |
+| `linpred` | Linear predictor `η` | Link scale, without observation noise. |
+| `epred` | Expected response `E[y \| θ]` | Response scale `g⁻¹(η)`, without observation noise. |
+| `predict` | Posterior predictive draws `y_new ~ p(y \| θ)` | Response scale, including observation noise. |
 
 ## `loo`, `loo-compare`, and `priorsense`
 
