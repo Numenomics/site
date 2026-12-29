@@ -1,42 +1,20 @@
-/** Builds the playground's result panels. Every function returns a detached element. */
+/** Builds the compiler's result panels. Every function returns a detached element. */
+import { onWidth } from './chart';
+import { el, svg } from './dom';
 import type {
   Diagnostic,
   ExplainResult,
   ParamSummary,
-  SampleResult,
   StanImport,
 } from './engine';
 
 type Tone = 'ok' | 'warn' | 'err';
-
-const num = (value: number | null, digits: number): string =>
-  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—';
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.append(...children);
-  return node;
-}
-
-function svg(tag: string, attrs: Record<string, string | number>, text = ''): SVGElement {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  node.textContent = text;
-  return node;
-}
 
 const pill = (text: string, tone?: Tone) =>
   el('span', tone ? `num-pg-pill is-${tone}` : 'num-pg-pill', text);
 
 const details = (summary: string, ...body: (Node | string)[]) =>
   el('details', 'num-pg-details', el('summary', '', summary), ...body);
-
-export const message = (text: string) => el('p', 'num-pg-message', text);
 
 export const code = (text: string) => el('pre', 'num-pg-code', el('code', '', text));
 
@@ -104,14 +82,8 @@ export function imported(
   return card;
 }
 
-/** Shared headline: how many dimensions are left to sample. */
-export function dimensions(
-  result: Pick<
-    ExplainResult & SampleResult,
-    'orig_dim' | 'reduced_dim' | 'certificates_verified' | 'model_hash'
-  >,
-  ...extra: Node[]
-): HTMLElement {
+/** How many dimensions are left to sample. */
+export function dimensions(result: ExplainResult): HTMLElement {
   const { orig_dim: before, reduced_dim: after, certificates_verified: certs } = result;
   const headline =
     after < before
@@ -125,7 +97,6 @@ export function dimensions(
       'div',
       'num-pg-pills',
       ...(certs > 0 ? [pill(`${certs} certificate${certs === 1 ? '' : 's'} verified`, 'ok')] : []),
-      ...extra,
       pill(`hash ${result.model_hash.slice(0, 10)}`),
     ),
   );
@@ -172,29 +143,8 @@ export function pipeline(result: ExplainResult): HTMLElement {
   return card;
 }
 
-const SAMPLER_LABELS: Record<string, string> = {
-  nuts: 'NUTS',
-  cascade: 'Cascade',
-  mams: 'MAMS',
-};
-
-export function posterior(result: SampleResult): HTMLElement[] {
-  const divergences = pill(
-    `${result.divergences} divergence${result.divergences === 1 ? '' : 's'}`,
-    result.divergences > 0 ? 'warn' : 'ok',
-  );
-  const samplerPill = result.sampler
-    ? [pill(SAMPLER_LABELS[result.sampler] ?? result.sampler)]
-    : [];
-  const chart = intervals(result.summaries);
-  return [
-    dimensions(result, ...samplerPill, pill(`${result.total_draws.toLocaleString()} draws`), divergences),
-    ...(chart ? [chart] : []),
-    summaryTable(result),
-  ];
-}
-
-function intervals(summaries: ParamSummary[]): HTMLElement | null {
+/** Median and 90% interval of each parameter on one axis, or null if there is none to draw. */
+export function intervals(summaries: ParamSummary[]): HTMLElement | null {
   // A constant, such as a fixed corner of a Cholesky factor, has no interval to draw.
   const rows = summaries.flatMap(({ name, q05, q50, q95 }) =>
     q05 !== null && q50 !== null && q95 !== null && q95 > q05 ? [{ name, q05, q50, q95 }] : [],
@@ -206,78 +156,45 @@ function intervals(summaries: ParamSummary[]): HTMLElement | null {
   const pad = (hi - lo) * 0.06;
   // 12px monospace is about 7.3 units per character.
   const left = Math.min(200, 14 + 7.3 * Math.max(...rows.map((r) => r.name.length)));
-  const width = 420;
-  const right = width - 14;
   const rowHeight = 24;
   const bottom = 10 + rows.length * rowHeight;
-  const x = (v: number) => left + ((v - lo + pad) / (hi - lo + 2 * pad)) * (right - left);
-  const line = (x1: number, y1: number, x2: number, y2: number, className: string) =>
-    svg('line', { x1, y1, x2, y2, class: className });
+  const height = bottom + 24;
+  const draw = (width: number) => {
+    const right = width - 14;
+    const x = (v: number) => left + ((v - lo + pad) / (hi - lo + 2 * pad)) * (right - left);
+    const line = (x1: number, y1: number, x2: number, y2: number, className: string) =>
+      svg('line', { x1, y1, x2, y2, class: className });
 
-  const chart = svg('svg', {
-    viewBox: `0 0 ${width} ${bottom + 24}`,
-    class: 'num-pg-svg',
-    role: 'img',
-    'aria-label': '90% posterior intervals',
-  });
-  if (lo < 0 && hi > 0) chart.append(line(x(0), 8, x(0), bottom, 'is-zero'));
-  rows.forEach((r, i) => {
-    const y = 10 + i * rowHeight + rowHeight / 2;
-    chart.append(
-      svg('text', { x: left - 8, y: y + 4, 'text-anchor': 'end' }, r.name),
-      line(x(r.q05), y, x(r.q95), y, 'is-interval'),
-      svg('circle', { cx: x(r.q50), cy: y, r: 4 }),
-    );
-  });
-  chart.append(line(left, bottom + 2, right, bottom + 2, 'is-axis'));
-  [lo, (lo + hi) / 2, hi].forEach((v, i) =>
-    chart.append(
-      svg(
-        'text',
-        { x: x(v), y: bottom + 19, 'text-anchor': ['start', 'middle', 'end'][i] },
-        v.toFixed(1).replace(/^-0\.0$/, '0.0'),
-      ),
-    ),
-  );
-  return el('div', '', el('h3', '', 'Median and 90% interval'), chart);
-}
-
-function summaryTable(result: SampleResult): HTMLElement {
-  const shown = result.summaries.length;
-  const title =
-    result.total_params > shown
-      ? `Summaries (first ${shown} of ${result.total_params.toLocaleString()})`
-      : 'Summaries';
-  const row = (s: ParamSummary) => {
-    const rhat = el('td', '', num(s.rhat, 3));
-    if (s.rhat !== null && s.rhat > 1.05) rhat.classList.add('is-warn');
-    return el(
-      'tr',
-      '',
-      el('th', '', s.name),
-      ...[s.mean, s.sd, s.q05, s.q50, s.q95].map((v) => el('td', '', num(v, 2))),
-      rhat,
-      // Constants have no effective sample size.
-      el('td', '', s.rhat === null ? '—' : num(s.ess_bulk, 0)),
-    );
-  };
-  return el(
-    'div',
-    'num-pg-table',
-    el('h3', '', title),
-    el(
-      'table',
-      '',
-      el(
-        'thead',
-        '',
-        el(
-          'tr',
-          '',
-          ...['', 'mean', 'sd', '5%', '50%', '95%', 'R-hat', 'ESS'].map((h) => el('th', '', h)),
+    const chart = svg('svg', {
+      width,
+      height,
+      viewBox: `0 0 ${width} ${height}`,
+      class: 'num-pg-svg',
+      role: 'img',
+      'aria-label': '90% posterior intervals',
+    });
+    if (lo < 0 && hi > 0) chart.append(line(x(0), 8, x(0), bottom, 'is-zero'));
+    rows.forEach((r, i) => {
+      const y = 10 + i * rowHeight + rowHeight / 2;
+      chart.append(
+        svg('text', { x: left - 8, y: y + 4, 'text-anchor': 'end' }, r.name),
+        line(x(r.q05), y, x(r.q95), y, 'is-interval'),
+        svg('circle', { cx: x(r.q50), cy: y, r: 4 }),
+      );
+    });
+    chart.append(line(left, bottom + 2, right, bottom + 2, 'is-axis'));
+    [lo, (lo + hi) / 2, hi].forEach((v, i) =>
+      chart.append(
+        svg(
+          'text',
+          { x: x(v), y: bottom + 19, 'text-anchor': ['start', 'middle', 'end'][i] },
+          v.toFixed(1).replace(/^-0\.0$/, '0.0'),
         ),
       ),
-      el('tbody', '', ...result.summaries.map(row)),
-    ),
-  );
+    );
+    return chart;
+  };
+  const box = el('div');
+  onWidth(box, height, (width) => box.replaceChildren(draw(width)));
+  return el('div', '', el('h3', '', 'Median and 90% interval'), box);
 }
