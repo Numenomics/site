@@ -3,3 +3,6 @@
 /docs/rosetta-stone.md /docs/coming-from-other-ppls.md 301
 /gallery /docs/gallery/ 301
 /gallery/* /docs/gallery/:splat 301
+/papers https://papers.numenomics.com/ 301
+/papers/ https://papers.numenomics.com/ 301
+/papers/* https://papers.numenomics.com/:splat 301
