@@ -109,7 +109,7 @@ p { color: var(--num-body); text-wrap: pretty; }
 .model .plate { max-width: 17rem; }
 .model h3 { margin: 0; font: 550 1.375rem/1.2 var(--num-serif); }
 .model p { margin-top: 0.15rem; max-width: 62ch; font-size: 1.0625rem; line-height: 1.4; }
-.model p code { font: 0.85em var(--num-mono); }
+:is(.model, .site) p code { font: 0.85em var(--num-mono); }
 .model .dims { color: var(--num-plum); font-weight: 500; white-space: nowrap; }
 .model a { display: inline-block; margin-top: 0.25rem; color: var(--num-plum); font-weight: 500; text-underline-offset: 0.2em; }
 
