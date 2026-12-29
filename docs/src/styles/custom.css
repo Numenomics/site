@@ -123,32 +123,83 @@ starlight-menu-button button {
 
 /*
  * Layout. Starlight splits the spare width between the columns; here the table of
- * contents keeps one width and the page gets the rest. Code and tables use the full
- * column, and text stops at a comfortable line length.
+ * contents keeps a fixed width and the main column gets the rest. Reading prose,
+ * headings, code blocks, and footers stay centered on a comfortable measure, while
+ * wide tables expand symmetrically in both directions within the main column and
+ * scroll horizontally on narrow viewports without overlapping either sidebar.
  */
 :root {
-  --sl-content-width: 60rem;
+  --sl-content-width: 80rem;
   --sl-sidebar-width: 15.5rem;
-  --num-toc-width: 13.5rem;
+  --num-toc-width: 14.5rem;
   --num-measure: 47rem;
 }
 
-.sl-markdown-content > :is(p, ul, ol, blockquote, .starlight-aside) {
+.content-panel > .sl-container {
+  margin-inline: auto;
+}
+
+:root:not(:has(.num-pg)):not(:has(.num-docs-home))
+  .content-panel
+  > .sl-container
+  > :not(.sl-markdown-content),
+:root:not(:has(.num-pg)):not(:has(.num-docs-home))
+  .sl-markdown-content
+  > :not(table, .num-directory, .not-content) {
   max-width: var(--num-measure);
+  margin-inline: auto;
+}
+
+.sl-markdown-content > table:not(:where(.not-content *)) {
+  display: block;
+  overflow-x: auto;
+  width: fit-content;
+  min-width: min(100%, var(--num-measure));
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.right-sidebar-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.right-sidebar-panel starlight-toc,
+.right-sidebar-panel starlight-toc nav,
+.right-sidebar-panel starlight-toc ul,
+.right-sidebar-panel starlight-toc li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.right-sidebar-panel starlight-toc a {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 72rem) {
   .right-sidebar-container {
+    flex: 0 0 var(--num-toc-width);
     width: var(--num-toc-width);
   }
 
+  .right-sidebar {
+    width: var(--num-toc-width);
+    max-width: var(--num-toc-width);
+    overflow-x: hidden;
+  }
+
   [data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
     width: calc(100% - var(--num-toc-width));
+    min-width: 0;
   }
 
   .right-sidebar-panel .sl-container {
-    width: auto;
-    max-width: none;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 }
 
@@ -232,6 +283,11 @@ starlight-menu-button button {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   column-gap: 2.5rem;
+}
+
+:root:not(:has(.num-pg)):not(:has(.num-docs-home)) .sl-markdown-content > .num-directory {
+  max-width: 60rem;
+  margin-inline: auto;
 }
 
 .sl-markdown-content .num-directory .sl-link-card {
