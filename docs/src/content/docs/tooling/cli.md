@@ -21,7 +21,7 @@ COMMANDS:
     loo         <fit.numfit> --data <data.json> [--json]
     loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json>] [--names <a,b,...>] [--loos <loos.json>] [--json]
     priorsense  <fit.numfit> --data <data.json> [--alpha 1.05] [--json]
-    sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
+    sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
     audit       <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
     bisect      <file.num> --data <data.json> [--model <name>] [--json]
     import-stan <file.stan> [--model <name>] [--module <name>] [--json]
@@ -135,7 +135,9 @@ numenomics sbc schools.num --data schools.json --mode posterior --sims 24 --chai
 Runs Simulation-Based Calibration with Talts, Säilynoja, and Modrák rank-uniformity tests (`log_gamma`, 50% and 90% coverage, contraction, and `joint_log_lik`):
 
 - `--mode prior` (default): Draws parameters from the prior, simulates synthetic datasets, and refits to test prior-to-posterior calibration. Add `--primed <bounds.json>` (mapping parameter names to `[lo, hi]` intervals) for Primed-Prior SBC (`arXiv:2408.06504`).
-- `--mode posterior`: Runs data-conditioned Posterior SBC (Säilynoja, Bürkner, Vehtari 2025) by drawing $\theta^* \sim p(\theta \mid y_{\text{obs}})$, simulating $y_{\text{rep}}$, and refitting $p(\theta \mid y_{\text{obs}}, y_{\text{rep}})$.
+- `--mode posterior` (or `--posterior`): Runs data-conditioned Posterior SBC (Säilynoja, Bürkner, Vehtari 2025) by drawing $\theta^* \sim p(\theta \mid y_{\text{obs}})$, simulating $y_{\text{rep}}$, and refitting $p(\theta \mid y_{\text{obs}}, y_{\text{rep}})$.
+- `--cache-dir <dir>`: Overrides the SBC report cache directory (default `$XDG_CACHE_HOME/numenomics/sbc`, else `~/.cache/numenomics/sbc`).
+- `--no-cache`: Recomputes SBC simulations without reading or writing the report cache.
 
 `sbc` also checks Pass 4 rewrite certificates and exits non-zero if calibration fails.
 

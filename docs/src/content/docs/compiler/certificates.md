@@ -81,6 +81,11 @@ tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
 3. Differential oracle (`numenomics-ref`): Independent reference interpreter sharing no kernels with the optimizer, checked by `numenomics audit` and `numenomics bisect` (`AUDIT_TOL = 1e-10`).
 4. `--certified` scope: Certifies that the compiled program evaluates the denoted measure within the listed leaf floating-point contracts on x86-64 Linux (other platforms are labeled `Tested`). It does not certify MCMC convergence or model fit.
 
+## Independent auditability
+
+- [Lean 4 proofs and trusted computing base (`TRUSTED.md`)](https://github.com/Numenomics/pudding/blob/main/TRUSTED.md): Axiom inventory, proof architecture, and independent verification instructions in `Numenomics/pudding`.
+- [BridgeStan parity receipts (`parity_receipts.json`)](https://github.com/Numenomics/apin/blob/main/models/num/parity_receipts.json): Recorded numerical parity checks between `.num` models and BridgeStan references in `Numenomics/apin`.
+
 ## Verification receipts (`numenomics-receipt/v1`)
 
 `numenomics audit --receipt` (and MCP `num_audit`) writes a JSON receipt sealed with a canonical FIPS 180-4 SHA-256 digest (`receipt_digest`):
