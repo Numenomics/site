@@ -123,22 +123,44 @@ starlight-menu-button button {
 
 /*
  * Layout. Starlight splits the spare width between the columns; here the table of
- * contents keeps one width and the page gets the rest. Code and tables use the full
- * column, and text stops at a comfortable line length.
+ * contents keeps one width and the page gets the rest. Text sits in a centred column
+ * at a comfortable line length. Tables and code start on that column, and when they
+ * need more room they grow by the same amount on both sides.
  */
 :root {
-  --sl-content-width: 60rem;
-  --sl-sidebar-width: 15.5rem;
-  --num-toc-width: 13.5rem;
   --num-measure: 47rem;
+  --num-wide: 80rem;
+  --num-toc-width: 13.5rem;
+  --sl-content-width: var(--num-measure);
+  --sl-sidebar-width: 15.5rem;
 }
 
 .sl-markdown-content > :is(p, ul, ol, blockquote, .starlight-aside) {
   max-width: var(--num-measure);
 }
 
+/* 100cqi inside a panel is the room between the two sidebars, less the padding. */
+.content-panel {
+  container-type: inline-size;
+}
+
+.content-panel .sl-container {
+  margin-inline: auto;
+}
+
+.sl-markdown-content > :is(table, .expressive-code) {
+  position: relative;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(100cqi, var(--num-wide));
+}
+
 @media (min-width: 72rem) {
-  .right-sidebar-container {
+  /* The inner sidebar is fixed, so a percentage width would measure the window. */
+  .right-sidebar-container,
+  .right-sidebar {
     width: var(--num-toc-width);
   }
 
