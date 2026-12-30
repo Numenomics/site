@@ -10,6 +10,7 @@
     "test": "node --test \"src/playground/*.test.ts\"",
     "preview": "astro preview",
     "astro": "astro",
+    "build:wasm": "node scripts/build-wasm.mjs",
     "generate:llms": "node scripts/generate-llms.mjs",
     "generate:reference": "node scripts/generate-reference.mjs",
     "check:examples": "node scripts/check-examples.mjs"
@@ -18,5 +19,9 @@
     "@astrojs/starlight": "^0.37.7",
     "astro": "^5.18.2",
     "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4"
   }
 }

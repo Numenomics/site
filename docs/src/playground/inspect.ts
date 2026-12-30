@@ -2,7 +2,8 @@
 import { extent, path, plot, steps, type Frame, type Reading } from './chart';
 import { convergence, coverage, describeCoverage, needsCare, RHAT_LIMIT, within } from './diagnose';
 import { choice, dropdown, el, message, num, plural, svg } from './dom';
-import type { Loo, ParamSummary, ParamTrace, PredictiveObservable, SampleResult } from './engine';
+import type { ChainDiagnostics, Loo, ParamSummary, ParamTrace, PredictiveObservable, SampleResult } from './engine';
+import { duration } from './resources';
 import { ascending, ecdf, quantile, rankEcdf } from './stats';
 import { intervals } from './views';
 
@@ -60,6 +61,12 @@ const sentence = (text: string): string => {
 
 const OLD_BUNDLE = 'This build of the compiler does not return it. Reload the page to get the current one.';
 
+/** A model can have thousands of parameters, and drawing a row for each would freeze the page. */
+const MAX_ROWS = 200;
+const MAX_INTERVALS = 40;
+/** More chains than this are neither readable in one plot nor quick to draw. */
+const MAX_PLOTTED_CHAINS = 64;
+
 /** `a`, `a and b`, or `a, b and 3 more`. */
 function list(items: (string | number)[], limit = 6): string {
   const shown = items.slice(0, limit).map(String);
@@ -106,21 +113,52 @@ export function summary(run: Run): Node[] {
       `R̂ is not finite for ${list(unknown.map((s) => s.name))}, although the draws are not constant. Chains can be stuck at different values, so do not use these estimates. Check the traces, then raise Warmup or reparameterize the model.`,
     );
   }
-  const chart = intervals(run.summaries);
+  const chart = intervals(run.summaries.slice(0, MAX_INTERVALS));
   return [
     facts,
     ...(notes.length ? [warning('Check this run before you use it', ...notes)] : []),
     table(run),
     ...(chart ? [chart] : []),
+    ...(run.per_chain ? [perChain(run.per_chain)] : []),
   ];
 }
 
-const duration = (ms: number): string =>
-  ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
+/** How each chain went. One slow chain, or one with its own step size, can explain a high R̂. */
+function perChain(chains: ChainDiagnostics[]): HTMLElement {
+  const head = ['Chain', 'Time', 'Divergences', 'Step size', 'Gradients', 'E-BFMI'].map((text) => {
+    const cell = el('th', '', text);
+    cell.scope = 'col';
+    return cell;
+  });
+  const rows = chains.slice(0, MAX_ROWS).map((c) => {
+    const name = el('th', '', `Chain ${c.chain_index + 1}`);
+    name.scope = 'row';
+    return el(
+      'tr',
+      '',
+      name,
+      el('td', '', c.wall_ms === null ? '—' : duration(c.wall_ms)),
+      el('td', c.divergences > 0 ? 'is-warn' : '', c.divergences.toLocaleString()),
+      el('td', '', num(c.step_size, 3)),
+      el('td', '', c.n_evals.toLocaleString()),
+      el('td', '', num(c.e_bfmi, 2)),
+    );
+  });
+  const scroller = el(
+    'div',
+    'num-pg-table',
+    el('table', '', el('thead', '', el('tr', '', ...head)), el('tbody', '', ...rows)),
+  );
+  scroller.tabIndex = 0;
+  scroller.setAttribute('role', 'region');
+  scroller.setAttribute('aria-label', 'Chains');
+  return el('div', '', heading('Chains'), scroller);
+}
 
 const COLUMNS = ['Parameter', 'Mean', 'SD', '5%', '50%', '95%', 'R̂', 'Bulk-ESS', 'Tail-ESS', 'MCSE'];
 
-function table({ summaries, total_params: total }: Run): HTMLElement {
+function table({ summaries: all, total_params: total }: Run): HTMLElement {
+  const summaries = all.slice(0, MAX_ROWS);
   const row = (s: ParamSummary) => {
     // Enough decimals to see the spread of a parameter with a small scale.
     const digits = s.sd ? Math.min(5, Math.max(2, 1 - Math.floor(Math.log10(s.sd)))) : 2;
@@ -171,12 +209,13 @@ function table({ summaries, total_params: total }: Run): HTMLElement {
 const chainColor = (chain: number) => `var(--num-chain-${(chain % 8) + 1})`;
 
 export function traces(run: Run, choices: Choices): Node[] {
-  const all = run.chain_draws;
+  const plotted = Math.min(run.chains, MAX_PLOTTED_CHAINS);
+  const all = run.chain_draws?.map((p) => ({ ...p, chains: p.chains.slice(0, plotted) }));
   if (!all) return [unavailable('No draws to plot', undefined, OLD_BUNDLE)];
   if (all.length === 0) return [unavailable('No draws to plot', undefined, 'This model has no parameters.')];
 
   if (!all.some((p) => p.name === choices.parameter)) choices.parameter = all[0].name;
-  if (choices.chain !== null && choices.chain >= run.chains) choices.chain = null;
+  if (choices.chain !== null && choices.chain >= plotted) choices.chain = null;
 
   const trace = el('div');
   const mixing = el('div');
@@ -208,7 +247,7 @@ export function traces(run: Run, choices: Choices): Node[] {
   const legend = el('div', 'num-pg-legend');
   legend.setAttribute('role', 'group');
   legend.setAttribute('aria-label', 'Bring one chain forward');
-  const chips = Array.from({ length: run.chains }, (_, chain) => {
+  const chips = Array.from({ length: plotted }, (_, chain) => {
     const line = el('i');
     line.style.background = chainColor(chain);
     const chip = el('button', '', line, `Chain ${chain + 1}`);
@@ -237,6 +276,9 @@ export function traces(run: Run, choices: Choices): Node[] {
     ),
     ...(total > all.length
       ? [message(`The list has the first ${all.length} of ${total.toLocaleString()} parameters.`)]
+      : []),
+    ...(plotted < run.chains
+      ? [message(`The plots have the first ${plotted} of ${run.chains.toLocaleString()} chains. R̂ and ESS use all of them.`)]
       : []),
     legend,
     trace,

@@ -688,11 +688,24 @@ function julia() {
   return `${functionsOut.join('\n')}\n\nExported types: ${types.join(', ')}.`;
 }
 
-const WASM_TYPES = { '&str': 'string', String: 'string', usize: 'number', u8: 'number', u64: 'bigint' };
+const WASM_TYPES = {
+  '&str': 'string',
+  String: 'string',
+  bool: 'boolean',
+  usize: 'number',
+  u8: 'number',
+  u32: 'number',
+  u64: 'bigint',
+  '&[f64]': 'Float64Array',
+  'Vec<u8>': 'Uint8Array',
+  ChainFitTypedResult: 'ChainFitTypedResult',
+};
 
 function wasm() {
-  const src = read('bindings/numenomics-wasm/src/ppl.rs');
-  const re = /((?:^\/\/\/[^\n]*\n)+)^#\[wasm_bindgen\]\n(?:#\[[^\n]*\]\n)*pub fn (\w+)\(([\s\S]*?)\) ->/gm;
+  const src = ['ppl', 'export', 'tabular']
+    .map((file) => read(`bindings/numenomics-wasm/src/${file}.rs`))
+    .join('\n');
+  const re = /((?:^\/\/\/[^\n]*\n)+)^#\[wasm_bindgen\]\n(?:#\[[^\n]*\]\n)*pub fn (\w+)\(([\s\S]*?)\) -> (?:Result<(.+), JsValue>|(\w+)) \{/gm;
   return matches(src, re, 'WASM exports')
     .map((m) => {
       const parsed = m[3]
@@ -711,7 +724,8 @@ function wasm() {
         return hasRequiredAfter ? `${name}: ${js} | null | undefined` : `${name}?: ${js}`;
       });
       const doc = m[1].replace(/^\/\/\/ ?/gm, '');
-      return item(`${m[2]}(${args.join(', ')}): string`, summary(doc));
+      const result = WASM_TYPES[m[4] ?? m[5]] ?? fail(`WASM type ${m[4] ?? m[5]}`);
+      return item(`${m[2]}(${args.join(', ')}): ${result}`, summary(doc));
     })
     .join('\n');
 }
@@ -783,7 +797,7 @@ ${julia()}
 
 ## Browser (WebAssembly)
 
-WebAssembly exports used by the [Playground](/docs/playground/). Each function returns a JSON string, except \`format_num\`, which returns formatted \`.num\` source.
+WebAssembly exports used by the [Playground](/docs/playground/). Functions that return a string return JSON, except \`format_num\`, which returns formatted \`.num\` source. \`ChainFitTypedResult\` has \`metadata_json\` and \`take_draws()\`, which returns the draws as a \`Float64Array\`, one row for each draw.
 
 ${wasm()}
 `,
