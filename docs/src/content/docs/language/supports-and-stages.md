@@ -35,18 +35,18 @@ Supports determine the Pass 6 bijector mapping `Density<Constrained> → Density
 
 | Support | Domain | Bijector |
 | :--- | :--- | :--- |
-| `real` | $\mathbb{R}$ | Identity |
-| `positive` | $(0, \infty)$ | `Exp` |
-| `unit` | $(0, 1)$ | `Sigmoid` |
-| `lower(lo)` | $(\text{lo}, \infty)$ | Shifted `Exp` |
-| `upper(hi)` | $(-\infty, \text{hi})$ | Reflected `Exp` |
-| `interval(lo, hi)` | $(\text{lo}, \text{hi})$ | Scaled `Sigmoid` |
-| `ordered[Dim]` | $c_1 < \dots < c_K$ | Cumulative `Exp` |
-| `simplex[Dim]` | $\sum p_k = 1,\; p_k > 0$ | Simplex transform |
-| `zero_sum[Dim]` | $\sum x_k = 0$ | Sum-to-zero isometric map |
+| `real` | `ℝ` | Identity |
+| `positive` | `(0, ∞)` | `Exp` |
+| `unit` | `(0, 1)` | `Sigmoid` |
+| `lower(lo)` | `(lo, ∞)` | Shifted `Exp` |
+| `upper(hi)` | `(-∞, hi)` | Reflected `Exp` |
+| `interval(lo, hi)` | `(lo, hi)` | Scaled `Sigmoid` |
+| `ordered[Dim]` | `c_1 < … < c_K` | Cumulative `Exp` |
+| `simplex[Dim]` | `Σ p_k = 1`, `p_k > 0` | Simplex transform |
+| `zero_sum[Dim]` | `Σ x_k = 0` | Sum-to-zero isometric map |
 | `chol_corr[Dim]` | Cholesky factor of a correlation matrix | Correlation factor transform |
 | `spd[Dim]` | Symmetric positive-definite matrix | SPD Cholesky factor |
-| `finite[Dim]` | $\{0, \dots, |Dim|-1\}$ | Eliminated in Pass 3 (no bijector) |
+| `finite[Dim]` | `{0, …, \|Dim\| - 1}` | Eliminated in Pass 3 (no bijector) |
 | `index[Dim]` | Validated data index into `Dim` | Checked once at data load |
 
 Cyclic dependencies among support bounds (such as `a: lower(b)` and `b: upper(a)`) fail Pass 0 with `N15` (`CyclicSupport`).

@@ -8,7 +8,7 @@ Every diagnostic emitted by `numenomics check --json` and `numenomics-lsp` inclu
 ## Parse and lowering errors (`N00`–`N02`)
 
 | Code | Stage | Meaning |
-| :---: | :--- | :--- |
+| :--- | :--- | :--- |
 | `N00` | Lexer | Unexpected character, malformed literal, or unterminated comment or string. |
 | `N01` | Parser | Syntax error, including indexed deterministic assignment `h[i] = expr`. |
 | `N02` | Lowerer | Module resolution failure, missing import or submodel, or lowering error. |
@@ -16,7 +16,7 @@ Every diagnostic emitted by `numenomics check --json` and `numenomics-lsp` inclu
 ## Pass 0 static check errors (`N10`–`N25`)
 
 | Code | `CheckErrorKind` | Meaning |
-| :---: | :--- | :--- |
+| :--- | :--- | :--- |
 | `N10` | `SetIndexRead` | Read the numeric value of a `Set` plate index (such as `g + 1` or `t == 0`). Declare `seq Time` if order is required. |
 | `N11` | `DimMismatch` | Broadcast across distinct `DimId`s even when sizes match. Use matching dimension names or `expand(expr, Dim)`. |
 | `N12` | `ExpectedSeqDim` | Applied `scan`, `scan_all`, or a sequence operation to a non-`Seq` dimension. |

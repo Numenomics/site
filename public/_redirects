@@ -6,3 +6,11 @@
 /papers https://papers.numenomics.com/ 301
 /papers/ https://papers.numenomics.com/ 301
 /papers/* https://papers.numenomics.com/:splat 301
+/docs/llms.txt /llms.txt 301
+/docs/llms-full.txt /llms-full.txt 301
+/llm.txt /llms.txt 301
+/llm-full.txt /llms-full.txt 301
+/mcp /docs/agents/ 301
+/mcp/ /docs/agents/ 301
+/agents /docs/agents/ 301
+/agents/ /docs/agents/ 301

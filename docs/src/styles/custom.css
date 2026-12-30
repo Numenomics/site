@@ -7,8 +7,8 @@
   --sl-font: var(--num-sans);
   --sl-font-mono: var(--num-mono);
   --sl-nav-height: 4rem;
-  --sl-text-body: 1.0625rem;
   --sl-line-height: 1.6;
+  --sl-text-code-sm: 0.875rem;
   --sl-line-height-headings: 1.15;
   --sl-text-h1: 2.5rem;
   --sl-text-h2: 1.75rem;
@@ -64,7 +64,11 @@
   outline-offset: 2px;
 }
 
-/* Type */
+/* Type. Alegreya Sans has a small x-height, so running text is set a step larger. */
+.sl-markdown-content {
+  font-size: 1.125rem;
+}
+
 h1,
 .sl-markdown-content :is(h2, h3, h4) {
   font-family: var(--num-serif);
@@ -77,12 +81,12 @@ h1,
   font-weight: 500;
 }
 
-.sl-markdown-content table {
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
 .sl-markdown-content code:not(:where(.not-content *)) {
   border-radius: 3px;
+}
+
+.sl-markdown-content [data-whole] {
+  white-space: nowrap;
 }
 
 /* Code in a heading keeps the heading's weight; its face is marking enough. */
@@ -123,19 +127,20 @@ starlight-menu-button button {
 
 /*
  * Layout. Starlight splits the spare width between the columns; here the table of
- * contents keeps one width and the page gets the rest. Text sits in a centred column
- * at a comfortable line length. Tables and code start on that column, and when they
- * need more room they grow by the same amount on both sides.
+ * contents keeps one width and the page gets the rest. Headings, tables, and code fill
+ * a centred column, and running text stops at a comfortable line length inside it.
+ * Tables and code that need more room (.num-wide, set by plugins/wide-content.mjs) all
+ * share one wider width, centred on the same axis, so a page has two left edges at most.
  */
 :root {
-  --num-measure: 47rem;
-  --num-wide: 80rem;
+  --num-measure: 42rem; /* about 90 characters */
+  --num-wide: 60rem;
   --num-toc-width: 13.5rem;
-  --sl-content-width: var(--num-measure);
+  --sl-content-width: 47rem;
   --sl-sidebar-width: 15.5rem;
 }
 
-.sl-markdown-content > :is(p, ul, ol, blockquote, .starlight-aside) {
+.sl-markdown-content > :is(p, ul, ol, blockquote) {
   max-width: var(--num-measure);
 }
 
@@ -148,13 +153,14 @@ starlight-menu-button button {
   margin-inline: auto;
 }
 
-.sl-markdown-content > :is(table, .expressive-code) {
-  position: relative;
-  left: 50%;
-  translate: -50%;
-  width: max-content;
-  min-width: 100%;
-  max-width: min(100cqi, var(--num-wide));
+/* A smaller step than this would look like a mistake, so below it wide blocks scroll. */
+@container (min-width: 52rem) {
+  .sl-markdown-content > .num-wide {
+    position: relative;
+    left: 50%;
+    translate: -50%;
+    width: min(100cqi, var(--num-wide));
+  }
 }
 
 @media (min-width: 72rem) {
@@ -181,6 +187,7 @@ starlight-menu-button button {
 
 /* Docs overview: three-column hub designed to fit one desktop screen height. */
 :root:has(.num-docs-home) {
+  --num-measure: 56rem;
   --sl-content-width: 72rem;
 }
 
@@ -195,6 +202,7 @@ starlight-menu-button button {
 
 :root:has(.num-docs-home) .sl-markdown-content {
   margin-top: 0.4rem;
+  font-size: 1rem;
 }
 
 .num-docs-lead {
@@ -246,6 +254,7 @@ starlight-menu-button button {
 }
 
 :root:has(.num-docs-home) .num-footer {
+  margin-top: 0.75rem;
   padding-block: 0.75rem 1rem;
 }
 

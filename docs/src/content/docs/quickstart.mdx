@@ -16,7 +16,7 @@ This guide fits a hierarchical model to 16 observations (two from each of eight 
     ```sh
     cargo binstall numenomics-cli numenomics-lsp
     # Or build from source:
-    cargo install --locked --git https://github.com/Numenomics/numenomics numenomics-cli
+    cargo install --locked numenomics-cli numenomics-lsp
     ```
   </TabItem>
   <TabItem label="Python">
@@ -239,23 +239,9 @@ For independent verification artifacts, see [Certificates & Lean 4](/docs/compil
 
 ## Using Numenomics with coding agents
 
-The CLI includes an MCP server so coding agents can check, explain, and sample models directly. Add it to your agent's MCP configuration:
+The CLI includes an MCP server, so coding agents can check, explain, audit, and sample models directly. [AI Agents & MCP Quickstart](/docs/agents/) has the setup for Claude Code, Codex, Cursor, and other clients.
 
-```json
-{
-  "mcpServers": {
-    "numenomics": { "command": "numenomics", "args": ["mcp"] }
-  }
-}
-```
-
-Plain-text documentation endpoints for agents:
-
-- [`/llms.txt`](https://numenomics.com/llms.txt): page index and compact `.num` grammar.
-- [`/llms-full.txt`](https://numenomics.com/llms-full.txt): complete documentation in one file.
-- Append `.md` to any documentation URL for raw Markdown (for example, [`/docs/quickstart.md`](https://numenomics.com/docs/quickstart.md)).
-
-See [MCP Agent Server](/docs/tooling/mcp/) for the full tool list.
+Agents can also read these docs as plain text, starting from [`/llms.txt`](https://numenomics.com/llms.txt).
 
 ## Next steps
 

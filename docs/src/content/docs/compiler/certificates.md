@@ -25,16 +25,16 @@ structure SoundRewrite (μ : Measure X) where
 
 Every pass that rewrites `Density<Constrained>` emits a `RewriteCertificate` checked by `numenomics-cert::verify_certificate` and grounded in a Lean 4 theorem under `pudding/lean/src/NumenomicsPPL/`:
 
-| Pass | Rule ID | Lean 4 module | Theorem | Rewrite |
-| :--- | :--- | :--- | :--- | :--- |
-| Pass 1 | `fp_stabilize` | `FpRewrite.lean` | `NumenomicsPPL.soundRewrite_expr_congr` | Floating-point expression stabilization (overflow- and cancellation-safe identities) |
-| Pass 3 | `hmm.forward_marginal` | `HmmMarginal.lean` | `NumenomicsPPL.hmm_marginal_sound` | Exact HMM forward discrete marginalization with FFBS reconstruction |
-| Pass 4 | `logquad.block_diag_eliminate` | `LogQuad.lean` | `NumenomicsPPL.logQuad_blockDiag_sound` | 1D block-diagonal Gaussian elimination with Tono precision proof |
-| Pass 4 | `logquad.block_diag_mv_eliminate` | `LogQuadMv.lean` | `NumenomicsPPL.logQuad_blockDiag_mv_sound` | Multivariate `BlockDiag(k)` varying-slopes Gaussian elimination |
-| Pass 4 | `logquad.non_centered_block_diag_eliminate` | `LogQuadNonCentered.lean` | `NumenomicsPPL.logQuad_nonCentered_blockDiag_sound` | 1D non-centered (`z ~ normal(0, 1)`) block-diagonal Gaussian elimination |
-| Pass 4 | `logquad.non_centered_block_diag_mv_eliminate` | `LogQuadNonCentered.lean` | `NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound` | Multivariate `BlockDiag(k)` non-centered Gaussian elimination |
-| Pass 4 | `logquad.multi_obs_block_diag_eliminate` | `LogQuadMultiObsMasked.lean` | `NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound` | 1D multi-observation affine-Gaussian elimination with `Stage::Data` `\| mi(mask)` missingness |
-| Pass 5 | `non_center_chart` | `NonCenter.lean` | `NumenomicsPPL.nonCenter_sound` | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) |
+| Pass | Rewrite | Rule ID | Lean 4 module and theorem |
+| :--- | :--- | :--- | :--- |
+| Pass 1 | Floating-point expression stabilization (overflow- and cancellation-safe identities) | `fp_stabilize` | `FpRewrite.lean`<br>`NumenomicsPPL.soundRewrite_expr_congr` |
+| Pass 3 | Exact HMM forward discrete marginalization with FFBS reconstruction | `hmm.forward_marginal` | `HmmMarginal.lean`<br>`NumenomicsPPL.hmm_marginal_sound` |
+| Pass 4 | 1D block-diagonal Gaussian elimination with Tono precision proof | `logquad.block_diag_eliminate` | `LogQuad.lean`<br>`NumenomicsPPL.logQuad_blockDiag_sound` |
+| Pass 4 | Multivariate `BlockDiag(k)` varying-slopes Gaussian elimination | `logquad.block_diag_mv_eliminate` | `LogQuadMv.lean`<br>`NumenomicsPPL.logQuad_blockDiag_mv_sound` |
+| Pass 4 | 1D non-centered (`z ~ normal(0, 1)`) block-diagonal Gaussian elimination | `logquad.non_centered_block_diag_eliminate` | `LogQuadNonCentered.lean`<br>`NumenomicsPPL.logQuad_nonCentered_blockDiag_sound` |
+| Pass 4 | Multivariate `BlockDiag(k)` non-centered Gaussian elimination | `logquad.non_centered_block_diag_mv_eliminate` | `LogQuadNonCentered.lean`<br>`NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound` |
+| Pass 4 | 1D multi-observation affine-Gaussian elimination with `Stage::Data` `\| mi(mask)` missingness | `logquad.multi_obs_block_diag_eliminate` | `LogQuadMultiObsMasked.lean`<br>`NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound` |
+| Pass 5 | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) | `non_center_chart` | `NonCenter.lean`<br>`NumenomicsPPL.nonCenter_sound` |
 
 ## Evidence tiers
 

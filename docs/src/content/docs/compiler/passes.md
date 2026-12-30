@@ -8,7 +8,7 @@ Numenomics compiles models through a fixed pass stack over a three-level typed I
 ## Pass overview
 
 | Pass | Transformation | Basis |
-| :---: | :--- | :--- |
+| :--- | :--- | :--- |
 | Pass 0 | Dimension, stage, support, and plate checks; multi-lag Lyren `N30` sequence guards (`t >= k`); shape-independent CSE | By construction |
 | Pass 1–2 | Floating-point expression stabilization (`fp_stabilize`), `Set` symmetry folding, data-stage evaluation, and sufficient statistics collapse (`normal` i.i.d. observations → `LogQuad`) | Certified (Lean 4 `FpRewrite.lean`); sufficient stats by construction, cost-gated |
 | Pass 3 | Exact forward-algorithm discrete marginalization (`hmm.forward_marginal`) with FFBS reconstruction for `Finite(dim)` latents | Certified (Lean 4 `HmmMarginal.lean`) |
