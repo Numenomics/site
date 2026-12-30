@@ -1,12 +1,18 @@
 /** Reads data files on the page. The compiler parses tables, and this explains what it returns. */
 
-/** The labels of each dimension, in the order of their numbers. */
-export type Encodings = Record<string, string[]>;
+/** The numbers that text labels became. A label's position in its list is its number. */
+export type Encodings = {
+  /** The labels of each dimension. */
+  dims: Record<string, string[]>;
+  /** The labels of each data variable. Variables of one dimension have the same list. */
+  variables: Record<string, string[]>;
+};
 
 export type TableImport = {
   data_json: string;
   dims: Record<string, number>;
-  dim_encodings: Encodings;
+  dim_encodings: Record<string, string[]>;
+  group_encodings: Record<string, string[]>;
   warnings: string[];
   n_rows: number;
 };
@@ -104,4 +110,31 @@ export function describeLabels(labels: string[], limit = 6): string {
     ...shown.map((label, i) => `${label}→${i}`),
     ...(rest > 0 ? [`… ${rest.toLocaleString()} more`] : []),
   ].join(', ');
+}
+
+export type LabelGroup = { dim: string | null; variables: string[]; labels: string[] };
+
+/**
+ * Which variables share the labels of which dimension. The compiler does not say, but every
+ * variable has exactly the labels of its dimension. If two dimensions have the same labels, their
+ * variables cannot be told apart, so they come in a group with no dimension.
+ */
+export function labelGroups({ dims, variables }: Encodings): LabelGroup[] {
+  const byLabels = new Map<string, { dims: string[]; variables: string[]; labels: string[] }>();
+  const entry = (labels: string[]) => {
+    const key = JSON.stringify(labels);
+    let group = byLabels.get(key);
+    if (!group) byLabels.set(key, (group = { dims: [], variables: [], labels }));
+    return group;
+  };
+  for (const [dim, labels] of Object.entries(dims)) entry(labels).dims.push(dim);
+  for (const [variable, labels] of Object.entries(variables)) entry(labels).variables.push(variable);
+  return [...byLabels.values()].flatMap<LabelGroup>(({ dims: names, variables: columns, labels }) =>
+    names.length === 1
+      ? [{ dim: names[0], variables: columns, labels }]
+      : [
+          ...names.map((dim) => ({ dim, variables: [], labels })),
+          ...(columns.length ? [{ dim: null, variables: columns, labels }] : []),
+        ],
+  );
 }

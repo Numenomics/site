@@ -1,5 +1,7 @@
 /** What a sampling run costs and what it leaves behind, in words. */
 import type { SampleResult } from './engine';
+import type { Tally } from './pool';
+import type { Encodings } from './tabular';
 
 export type Estimate = {
   model_hash: string;
@@ -61,27 +63,60 @@ export function describe(e: Estimate, wallMs: number | null): string {
   ].join(' · ');
 }
 
-export function advice(e: Estimate): string {
-  if (!e.within_safe_bounds) {
-    return 'This run does not fit in the memory of a browser tab. Lower Chains, Warmup, or Draws to sample.';
+/**
+ * What a chain keeps apart from its draws: its record on the page, the JSON that takes it to the
+ * compiler, and the copy the compiler reads it into. Each chain repeats all parameter names.
+ */
+const CHAIN_BYTES = 8 * 1024;
+const CHAIN_NAME_BYTES = 160;
+/** A running worker: its own JavaScript engine and WebAssembly memory. */
+const WORKER_BYTES = 16 * 1024 ** 2;
+
+/** The compiler combines all draws and chain records in one memory, and refuses more than this. */
+const MAX_COMBINED_BYTES = 1024 ** 3;
+/** About what a browser gives to one tab. */
+const MAX_TAB_BYTES = 4 * 1024 ** 3;
+
+export type Load = { tier: Estimate['warning_tier'] | 'blocked'; overheadBytes: number };
+
+/** The compiler's estimate counts only draws and steps. This adds the cost of chains and workers. */
+export function assess(e: Estimate, workers: number): Load {
+  const records = e.n_chains * (CHAIN_BYTES + CHAIN_NAME_BYTES * e.param_count);
+  const running = Math.min(workers, e.n_chains) * WORKER_BYTES;
+  const combined = e.draw_buffer_bytes + records;
+  const overheadBytes = records + running;
+  if (
+    !e.within_safe_bounds ||
+    combined > MAX_COMBINED_BYTES ||
+    combined + running > MAX_TAB_BYTES
+  ) {
+    return { tier: 'blocked', overheadBytes };
   }
-  return {
+  const tiers = ['ok', 'caution', 'high', 'critical'] as const;
+  // The same limits as the compiler has for draws alone.
+  const own = [32, 128, 512].filter((mb) => combined >= mb * 1024 ** 2).length;
+  return { tier: tiers[Math.max(own, tiers.indexOf(e.warning_tier))], overheadBytes };
+}
+
+export const advice = (tier: Load['tier']): string =>
+  ({
     ok: '',
     caution: 'This run can take a while.',
     high: 'This is a large run. It can take minutes and slow this device.',
     critical: 'This run comes close to the memory limit of a browser tab. Save your project first.',
-  }[e.warning_tier];
-}
+    blocked:
+      'This run does not fit in the memory of a browser tab. Lower Chains, Warmup, or Draws to sample.',
+  })[tier];
 
 /** `Chain 1/4 done · 2/4 running`. */
-export function progress(states: readonly ('queued' | 'running' | 'done')[]): string {
-  const count = (state: string) => states.filter((s) => s === state).length;
-  const total = states.length;
-  if (count('done') === total) return 'Combining chains';
+export function progress({ queued, running, done, failed, total }: Readonly<Tally>): string {
+  if (done === total) return 'Combining chains';
+  const count = (n: number) => n.toLocaleString();
   return [
-    `Chain ${count('done')}/${total} done`,
-    `${count('running')}/${total} running`,
-    ...(count('queued') ? [`${count('queued')} queued`] : []),
+    `Chain ${count(done)}/${count(total)} done`,
+    `${count(running)}/${count(total)} running`,
+    ...(queued ? [`${count(queued)} queued`] : []),
+    ...(failed ? [`${count(failed)} failed`] : []),
   ].join(' · ');
 }
 
@@ -109,9 +144,43 @@ const NOT_REPORTED = new Set([
   'max_treedepth_hits',
 ]);
 
-/** The text of `diagnostics.json`. */
+/** Where the posterior predictive check and PSIS-LOO of a run come from. */
+export type ChecksProvenance = {
+  /** `same_fit` came with the draws. The other two sampled again with the same settings. */
+  source: 'same_fit' | 'exact_rerun' | 'separate_cascade_run';
+  /** Whether they were computed from the draws in `draws.arrow`. */
+  matches_exported_draws: boolean;
+};
+
+export function checksProvenance(sampler: string, reran: boolean): ChecksProvenance {
+  if (!reran) return { source: 'same_fit', matches_exported_draws: true };
+  // Cascade seeds its chains differently when they share a worker. NUTS and MAMS do not.
+  return sampler === 'cascade'
+    ? { source: 'separate_cascade_run', matches_exported_draws: false }
+    : { source: 'exact_rerun', matches_exported_draws: true };
+}
+
+/** What readers of the checks must know, or null if they describe the draws of the run. */
+export const provenanceNote = ({ source }: ChecksProvenance): string | null =>
+  source === 'separate_cascade_run'
+    ? 'From a separate Cascade run with the same settings, not from the draws in Summary, Traces, or the fit bundle. Small differences are expected.'
+    : null;
+
+/** The text of `diagnostics.json`. The provenance is there only if the checks are. */
 export const fitReport = (
   fit: SampleResult,
-  extra: { seed: number; dim_encodings?: Record<string, string[]> },
+  extra: { seed: number; encodings?: Encodings; provenance: ChecksProvenance },
 ): string =>
-  JSON.stringify({ ...fit, ...extra }, (key, value) => (NOT_REPORTED.has(key) ? undefined : value), 2);
+  JSON.stringify(
+    {
+      ...fit,
+      seed: extra.seed,
+      ...((fit.ppc || fit.loo) && { predictive_checks_provenance: extra.provenance }),
+      ...(extra.encodings && {
+        dim_encodings: extra.encodings.dims,
+        group_encodings: extra.encodings.variables,
+      }),
+    },
+    (key, value) => (NOT_REPORTED.has(key) ? undefined : value),
+    2,
+  );

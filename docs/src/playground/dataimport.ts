@@ -1,13 +1,14 @@
 /** Fills the data editor from a CSV, TSV, or JSON file that is dropped or chosen. */
-import { dropdown, el, plural } from './dom';
+import { dropdown, el, plural } from './dom.ts';
 import {
   describeLabels,
   explainRejection,
+  labelGroups,
   readDataFile,
   type DataFile,
   type Encodings,
   type TableImport,
-} from './tabular';
+} from './tabular.ts';
 
 type Host = {
   /** Fits a table to the model in the editor. */
@@ -23,8 +24,18 @@ export function dataImport(
   report: HTMLElement,
   host: Host,
 ) {
-  /** Changes when the report is cleared or another file arrives, so a slow file cannot return. */
+  /**
+   * Goes up whenever the editors change or another file arrives. A file that is still being read
+   * or parsed belongs to an older turn, and must not touch the editors when it finishes.
+   */
   let turn = 0;
+  /** The file that is being read or parsed. */
+  let pending: string | null = null;
+
+  const begin = (name: string) => {
+    pending = name;
+    return (turn += 1);
+  };
 
   const show = (...nodes: Node[]) => {
     report.replaceChildren(...nodes);
@@ -62,7 +73,7 @@ export function dataImport(
       : `Imported ${name}.`;
     show(
       el('div', 'num-pg-import-head', el('span', '', summary), back),
-      ...(table ? [mapping(table.dims, table.dim_encodings)] : []),
+      ...(table ? [mapping(table.dims, encodingsOf(table))] : []),
       ...(table?.warnings.length
         ? [el('ul', 'num-pg-import-notes', ...table.warnings.map((w) => el('li', '', plain(w))))]
         : []),
@@ -71,6 +82,7 @@ export function dataImport(
 
   const load = async (name: string, file: DataFile, columns: Record<string, string>, mine: number) => {
     if (file.kind === 'json') {
+      pending = null;
       accepted(name, null, host.apply(file.data, undefined));
       return;
     }
@@ -79,27 +91,39 @@ export function dataImport(
       table = await host.parse(file.text, columns);
     } catch (err) {
       if (mine !== turn) return;
-      reject(name, (err as Error).message, (more) => void load(name, file, { ...columns, ...more }, mine));
+      pending = null;
+      // The reader may correct the model before choosing a column, so a choice starts a new turn.
+      reject(name, (err as Error).message, (more) =>
+        void load(name, file, { ...columns, ...more }, begin(name)),
+      );
       return;
     }
     if (mine !== turn) return;
-    const encodings = Object.keys(table.dim_encodings).length ? table.dim_encodings : undefined;
+    pending = null;
+    const encodings = encodingsOf(table);
     accepted(name, table, host.apply(JSON.parse(table.data_json), encodings));
   };
 
   const open = async (file: File | undefined) => {
     if (!file) return;
-    const mine = (turn += 1);
+    const mine = begin(file.name);
     try {
       const read = await readDataFile(file);
       if (mine === turn) await load(file.name, read, {}, mine);
     } catch (err) {
-      if (mine === turn) reject(file.name, (err as Error).message);
+      if (mine !== turn) return;
+      pending = null;
+      reject(file.name, (err as Error).message);
     }
   };
 
-  const clear = () => {
+  const cancel = () => {
     turn += 1;
+    pending = null;
+  };
+
+  const clear = () => {
+    cancel();
     show();
   };
 
@@ -133,29 +157,60 @@ export function dataImport(
 
   return {
     clear,
+    /** Drops a file that is still on its way, because the editors now hold something else. */
+    cancel,
+    /** The reader changed `what`. Says so if that stopped an import. */
+    edited(what: 'model' | 'data') {
+      const name = pending;
+      cancel();
+      if (name === null) {
+        // The labels no longer describe the data, and Undo would throw the new edits away.
+        if (what === 'data') show();
+        return;
+      }
+      show(
+        el(
+          'div',
+          'num-pg-card is-warn',
+          el('strong', '', `${name} was not imported`),
+          el('p', '', 'You changed the editors while the file was read. Import it again to use it.'),
+        ),
+      );
+    },
     /** Shows the labels of data that was imported earlier, such as in a saved project. */
-    remember: (encodings: Encodings | undefined) =>
-      encodings ? show(mapping({}, encodings)) : clear(),
+    remember(encodings: Encodings | undefined) {
+      clear();
+      if (encodings) show(mapping({}, encodings));
+    },
   };
 }
 
-/** The size of each dimension, and the number that each group label became. */
-function mapping(dims: Record<string, number>, encodings: Encodings): HTMLElement {
-  const names = [...new Set([...Object.keys(encodings), ...Object.keys(dims)])];
+const encodingsOf = (table: TableImport): Encodings | undefined =>
+  Object.keys(table.dim_encodings).length
+    ? { dims: table.dim_encodings, variables: table.group_encodings }
+    : undefined;
+
+/** The size of each dimension, the variables that use its labels, and the number of each label. */
+function mapping(dims: Record<string, number>, encodings: Encodings | undefined): HTMLElement {
+  const groups = encodings ? labelGroups(encodings) : [];
+  const plainDims = Object.keys(dims).filter((name) => !groups.some((g) => g.dim === name));
+  const row = (variables: string[], dim: string | null, size: number, labels?: string[]) => {
+    const item = el('li', '');
+    if (variables.length) item.append(variables.join(', '), dim ? ' → ' : '');
+    if (dim) item.append(el('strong', '', dim));
+    item.append(` ${size.toLocaleString()}`);
+    if (labels) {
+      const list = el('span', '', describeLabels(labels));
+      list.title = describeLabels(labels, 200);
+      item.append(list);
+    }
+    return item;
+  };
   return el(
     'ul',
     'num-pg-dims',
-    ...names.map((name) => {
-      const labels = encodings[name];
-      const size = dims[name] ?? labels.length;
-      const item = el('li', '', el('strong', '', name), ` ${size.toLocaleString()}`);
-      if (labels) {
-        const list = el('span', '', describeLabels(labels));
-        list.title = describeLabels(labels, 200);
-        item.append(list);
-      }
-      return item;
-    }),
+    ...groups.map((g) => row(g.variables, g.dim, g.labels.length, g.labels)),
+    ...plainDims.map((name) => row([], name, dims[name])),
   );
 }
 

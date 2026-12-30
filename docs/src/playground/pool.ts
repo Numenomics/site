@@ -57,23 +57,33 @@ export interface Port {
   terminate(): void;
 }
 
-/** Starts a worker. It has no compiler until the promise resolves. */
-export type Spawn = () => Promise<Port>;
+/** Starts a worker. It has no compiler until the promise resolves. `signal` closes it before that. */
+export type Spawn = (signal?: AbortSignal) => Promise<Port>;
 
 export const isAbort = (err: unknown): boolean => (err as Error | null)?.name === 'AbortError';
 
 const stopped = () => new DOMException('Stopped.', 'AbortError');
 
-/** Starts the worker script at `url` with a compiled module. Rejects if the browser refuses. */
-export function connect(url: string, module: WebAssembly.Module): Promise<Port> {
+/**
+ * Starts the worker script at `url` with a compiled module. Rejects if the browser refuses. Until
+ * the worker is ready, `signal` terminates it at once.
+ */
+export function connect(
+  url: string,
+  module: WebAssembly.Module,
+  signal?: AbortSignal,
+): Promise<Port> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(stopped());
     const worker = new Worker(url, { type: 'module' });
     const waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>();
     let calls = 0;
     let dead: Error | null = null;
 
+    const abort = () => stop(stopped());
     const stop = (reason: Error) => {
       dead ??= reason;
+      signal?.removeEventListener('abort', abort);
       worker.terminate();
       for (const call of waiting.values()) call.reject(dead);
       waiting.clear();
@@ -99,7 +109,11 @@ export function connect(url: string, module: WebAssembly.Module): Promise<Port> 
       stop(new Error(event.message || 'The worker did not start.'));
     };
     worker.onmessage = ({ data }) => {
-      if (data.id === undefined) return data.ready ? resolve(port) : stop(new Error(data.error));
+      if (data.id === undefined) {
+        if (!data.ready) return stop(new Error(data.error));
+        signal?.removeEventListener('abort', abort);
+        return resolve(port);
+      }
       const call = waiting.get(data.id);
       waiting.delete(data.id);
       if (data.error === undefined) return call?.resolve(data.value as never);
@@ -107,7 +121,13 @@ export function connect(url: string, module: WebAssembly.Module): Promise<Port> 
       // A trap can corrupt the memory of the instance.
       if (data.trapped) stop(new Error('The worker was closed after a WebAssembly trap.'));
     };
-    worker.postMessage({ module });
+    signal?.addEventListener('abort', abort);
+    try {
+      worker.postMessage({ module });
+    } catch (err) {
+      // Without this the worker would stay alive with nothing to do.
+      stop(err as Error);
+    }
   });
 }
 
@@ -118,7 +138,25 @@ export class TrapError extends Error {
   }
 }
 
-export type ChainState = 'queued' | 'running' | 'done';
+export type ChainState = 'queued' | 'running' | 'done' | 'failed';
+
+/** How many chains are in each state. */
+export type Tally = Record<ChainState, number> & { readonly total: number };
+
+/** One chain that changed state, and the counts after it. */
+export type ChainEvent = { index: number; state: ChainState; tally: Readonly<Tally> };
+
+/** Counts chains as they change state. A change costs the same however many chains there are. */
+export function chainTally(total: number) {
+  const tally: Tally = { queued: total, running: 0, done: 0, failed: 0, total };
+  return {
+    tally: tally as Readonly<Tally>,
+    move(from: ChainState, to: ChainState) {
+      tally[from] -= 1;
+      tally[to] += 1;
+    },
+  };
+}
 
 /** Runs `use` with a worker of its own and closes the worker after. `signal` closes it early. */
 export async function withPort<T>(
@@ -139,7 +177,7 @@ export async function withPort<T>(
   aborted.catch(() => {});
   signal?.addEventListener('abort', abort);
   try {
-    const started = spawn().then((p) => {
+    const started = spawn(signal).then((p) => {
       port = p;
       // Stop can arrive while the worker starts.
       if (signal?.aborted) p.terminate();
@@ -164,11 +202,12 @@ export async function sampleChains(
   options: {
     workers: number;
     signal: AbortSignal;
-    onProgress?: (states: readonly ChainState[]) => void;
+    /** Called for each change, with the same `tally` object every time. */
+    onProgress?: (event: ChainEvent) => void;
   },
 ): Promise<PoolFit> {
   const { signal, onProgress } = options;
-  const states: ChainState[] = Array.from({ length: chains }, () => 'queued');
+  const { tally, move } = chainTally(chains);
   const metas: ChainMeta[] = [];
   let all: Float64Array<ArrayBuffer> | null = null;
   let next = 0;
@@ -178,19 +217,22 @@ export async function sampleChains(
   const abort = () => halt.abort();
   if (signal.aborted) abort();
   signal.addEventListener('abort', abort);
-  const mark = (index: number, state: ChainState) => {
-    states[index] = state;
-    onProgress?.(states);
+  const mark = (index: number, from: ChainState, state: ChainState) => {
+    move(from, state);
+    onProgress?.({ index, state, tally });
   };
   /** Takes chains from the queue until it is empty. */
   const lane = async () => {
     while (next < chains) {
       const index = next;
       next += 1;
-      mark(index, 'running');
+      mark(index, 'queued', 'running');
       const { meta, draws } = await withPort(spawn, halt.signal, (port) =>
         port.call('chain', { ...request, index }),
-      );
+      ).catch((err) => {
+        if (!isAbort(err)) mark(index, 'running', 'failed');
+        throw err;
+      });
       // Copy each chain into place as it arrives, so its own buffer can be freed.
       all ??= new Float64Array(draws.length * chains);
       if (draws.length * chains !== all.length) {
@@ -198,10 +240,9 @@ export async function sampleChains(
       }
       all.set(draws, index * draws.length);
       metas[index] = meta;
-      mark(index, 'done');
+      mark(index, 'running', 'done');
     }
   };
-  onProgress?.(states);
   const lanes = Array.from({ length: Math.max(1, Math.min(options.workers, chains)) }, lane);
   try {
     await Promise.all(lanes);

@@ -11,7 +11,7 @@ import {
   TrapError,
   withPort,
   type ChainRequest,
-  type ChainState,
+  type ChainEvent,
   type Port,
 } from './pool';
 import type { Estimate } from './resources';
@@ -283,7 +283,7 @@ export class Engine {
     options: {
       workers: number;
       signal: AbortSignal;
-      onProgress?: (states: readonly ChainState[]) => void;
+      onProgress?: (event: ChainEvent) => void;
     },
   ): Promise<Sampled> {
     if (this.cores > 0) {
@@ -335,7 +335,8 @@ export class Engine {
     );
   }
 
-  private readonly spawn = (): Promise<Port> => connect(workerUrl(this.entry), this.module);
+  private readonly spawn = (signal?: AbortSignal): Promise<Port> =>
+    connect(workerUrl(this.entry), this.module, signal);
 
   /** Calls an export that returns a string, in the helper worker if there is one. */
   private async quick(name: string, ...args: unknown[]): Promise<string> {

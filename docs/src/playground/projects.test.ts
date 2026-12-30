@@ -13,14 +13,16 @@ const project = (id: string, updated: number, more: Partial<Project> = {}): Proj
   ...more,
 });
 
+const encodings = { dims: { School: ['A', 'B'] }, variables: { school: ['A', 'B'] } };
+
 test('projects survive a reload, with the last saved first', async () => {
   const disk = new IDBFactory();
   const first = await openProjects(() => disk);
-  await first!.save(project('a', 1, { encodings: { School: ['A', 'B'] } }));
+  await first!.save(project('a', 1, { encodings }));
   await first!.save(project('b', 2));
   const later = await openProjects(() => disk);
   assert.deepEqual((await later!.list()).map((p) => p.id), ['b', 'a']);
-  assert.deepEqual((await later!.list())[1], project('a', 1, { encodings: { School: ['A', 'B'] } }));
+  assert.deepEqual((await later!.list())[1], project('a', 1, { encodings }));
 });
 
 test('saving again replaces a project, and delete removes only that one', async () => {

@@ -24,7 +24,7 @@ Models, data, and draws stay in your browser. The page sends none of them to a s
 
 `Sample` runs each chain in its own Web Worker, so the page stays usable. **Workers** sets how many chains run at the same time, up to the number of processor threads that the browser reports. The other chains wait for a free worker. **Stop** ends all of them. The same **Seed**, model, data, and settings give the same draws.
 
-The line under the settings shows the size of the next run, such as `4 × 2,000 · 12 params · 750 KB draws`. After a run it also estimates the time. There is no fixed limit on chains, warmup, or draws. The line warns about large runs, and `Sample` is off only if the draws need more than 1 GB or the warmup is longer than 10 million steps. Use the [CLI](/docs/tooling/cli/) for those.
+The line under the settings shows the size of the next run, such as `4 × 2,000 · 12 params · 750 KB draws`. After a run it also estimates the time. There is no fixed limit on chains, warmup, or draws. The line warns about large runs, and `Sample` is off only if the run does not fit in the memory of a browser tab (about 1 GB for the draws and the records of the chains), or if the warmup is longer than 10 million steps. Use the [CLI](/docs/tooling/cli/) for those.
 
 A browser without Web Workers samples on the page, which blocks it until the run ends, and cannot download the fit.
 
@@ -39,13 +39,13 @@ After a run, four tabs inspect the posterior:
 - **Prior-PC & PPC** compares the data with data simulated from the prior or the posterior. `Prior predictive` runs the prior check without sampling.
 - **PSIS-LOO** estimates out-of-sample fit and counts the observations for which that estimate is not reliable.
 
-Workers return only draws, so the page samples again in the background to compute the posterior predictive check and PSIS-LOO. NUTS and MAMS repeat the same draws. Cascade gives a separate run with the same settings. If this takes more than about 15 seconds, the tabs ask first.
+Workers return only draws, so the page samples again in the background to compute the posterior predictive check and PSIS-LOO. NUTS and MAMS repeat the same draws. Cascade gives a separate run with the same settings, and the tabs say so. `predictive_checks_provenance` in `diagnostics.json` records which of the two it was. If this takes more than about 15 seconds, the tabs ask first.
 
 ### Data from a file
 
 Drop a `.csv`, `.tsv`, or `.json` file on the editors, or choose one. A table needs a header row and one column for each data variable in the model. If a name does not match, the page asks which column to use.
 
-Text labels become numbers only in columns declared as group indices, such as `school: index[School][Obs]`. Labels are sorted and numbered from 0, and the page shows the mapping. Columns that share a dimension share one mapping. Text in a `real` column is refused, because the choice of contrasts changes what the coefficients mean. As in Stan, add the coded columns yourself.
+Text labels become numbers only in columns declared as group indices, such as `school: index[School][Obs]`. Labels are sorted and numbered from 0, and the page shows the mapping. Columns that share a dimension share one mapping, such as `home_team, away_team → Team`. Text in a `real` column is refused, because the choice of contrasts changes what the coefficients mean. As in Stan, add the coded columns yourself.
 
 ### Download the fit
 

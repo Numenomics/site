@@ -7,7 +7,19 @@ import { readLink, writeLink, type SharedModel } from './link';
 import { isAbort, type ChainRequest } from './pool';
 import { projectBar, type Workspace } from './projectbar';
 import { openProjects, type Project, type Settings } from './projects';
-import { advice, duration, expectedMs, fitReport, pace, type Estimate, type Pace } from './resources';
+import {
+  advice,
+  assess,
+  checksProvenance,
+  duration,
+  expectedMs,
+  fitReport,
+  pace,
+  provenanceNote,
+  type ChecksProvenance,
+  type Estimate,
+  type Pace,
+} from './resources';
 import { runStrip } from './runstrip';
 import type { Encodings } from './tabular';
 import * as views from './views';
@@ -65,6 +77,7 @@ type Fit = Made<inspect.Run> & {
   encodings?: Encodings;
   /** How the predictive check and PSIS-LOO stand. Without workers they arrive with the run. */
   checks: 'done' | 'offered' | 'running' | { failed: string };
+  provenance: ChecksProvenance;
 };
 
 /** `.num` models are named (`model schools[...]`); Stan blocks are not. */
@@ -129,7 +142,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   /** Stops the predictive check and PSIS-LOO of the last run. */
   let checking: AbortController | null = null;
 
-  const strip = runStrip(part('run'), () => sampling?.abort());
+  const strip = runStrip(part('run'), part('run-live'), () => sampling?.abort());
 
   /* ---------- tabs ---------- */
 
@@ -189,7 +202,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     if (!run) {
       fill('loo', el('div', 'num-pg-empty', message('Select Sample to estimate how well the model predicts new observations.')));
     } else {
-      fill('loo', ...(waiting(run) ?? inspect.loo(run.value)));
+      fill('loo', ...(waiting(run) ?? [...provenance(run), ...inspect.loo(run.value)]));
     }
     flag('loo', !!run && inspect.looNeedsCare(run.value));
     showPredictive();
@@ -233,6 +246,12 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     ];
   };
 
+  /** Stays with the finished checks if they do not describe the draws of the run. */
+  const provenance = ({ provenance: from }: Fit): Node[] => {
+    const text = provenanceNote(from);
+    return text ? [el('p', 'num-pg-provenance', text)] : [];
+  };
+
   const runChecks = async (fit: Fit) => {
     if (!engine) return;
     checking?.abort();
@@ -269,7 +288,11 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
           e.bundle(
             fit.request,
             { fit: fit.value, draws: all },
-            fitReport(fit.value, { seed: Number(fit.request.seed), dim_encodings: fit.encodings }),
+            fitReport(fit.value, {
+              seed: Number(fit.request.seed),
+              encodings: fit.encodings,
+              provenance: fit.provenance,
+            }),
             csv,
           ),
       },
@@ -327,7 +350,10 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     if (pending) return pending;
     const { ppc } = run.value;
     if (!ppc?.available) return [inspect.noPosteriorPredictive(ppc?.reason, !ppc)];
-    return inspect.predictive('posterior', ppc.n_draws_used, ppc.observables, choices);
+    return [
+      ...provenance(run),
+      ...inspect.predictive('posterior', ppc.n_draws_used, ppc.observables, choices),
+    ];
   };
 
   /* ---------- editors ---------- */
@@ -387,15 +413,17 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     const ms = lastPace?.key === paceKey() ? expectedMs(next, lastPace, workerCount()) : null;
     strip.estimate(
       next,
+      poolSize(),
       ms,
       e.cores === 0 ? 'This browser has no Web Workers, so sampling blocks the page until it ends.' : '',
     );
   };
 
-  const blocked = () => estimate?.within_safe_bounds === false;
+  const blocked = () => !!estimate && assess(estimate, poolSize()).tier === 'blocked';
 
   /** Puts a model in the editors and drops the results of the previous one. */
   const load = async (next: Original) => {
+    importer.cancel();
     // A long run must not keep the reader from opening something else.
     sampling?.abort();
     checking?.abort();
@@ -442,6 +470,8 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   });
 
   const workerCount = () => setting(workers);
+  /** Zero if sampling runs on the page. */
+  const poolSize = () => (engine?.cores ? workerCount() : 0);
 
   const applySettings = (next: Settings) => {
     // A sampler that this build does not have would leave the list empty.
@@ -515,6 +545,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       tab: 'compiler',
       async act(e) {
         source.value = await e.format(source.value);
+        importer.edited('model');
         compiler(message('Formatted source.'));
       },
     },
@@ -524,6 +555,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       async act(e) {
         const result = await e.importStan(source.value);
         source.value = result.num_source;
+        importer.edited('model');
         compiler(views.imported(result, 'Converted Stan program to .num.'));
       },
     },
@@ -552,16 +584,18 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
         if (program === null) return;
         const request = { source: program, data: data.value, ...counts, seed: BigInt(start) };
         const size = await e.estimate(program, request.data, counts);
-        if (!size.within_safe_bounds) throw new Error(advice(size));
+        const { tier } = assess(size, poolSize());
+        if (tier === 'blocked') throw new Error(advice(tier));
         checking?.abort();
         const mine = (sampling = new AbortController());
+        if (e.cores > 0) strip.begin(counts.chains);
         const began = performance.now();
         let made: Sampled;
         try {
           made = await e.sample(request, {
             workers: workerCount(),
             signal: mine.signal,
-            onProgress: strip.running,
+            onProgress: strip.update,
           });
         } finally {
           sampling = null;
@@ -581,6 +615,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
           draws: made.draws,
           encodings: labels,
           checks: value.ppc ? 'done' : 'offered',
+          provenance: checksProvenance(counts.sampler, !value.ppc),
         };
         if (run.checks === 'offered' && cpu <= QUICK_CHECKS_MS) void runChecks(run);
         predictiveKind = 'posterior';
@@ -647,7 +682,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       status.textContent = `${command.done} in ${ms < 10 ? `${ms.toFixed(1)} ms` : duration(ms)}`;
     } catch (err) {
       if (isAbort(err)) {
-        status.textContent = run ? 'Stopped. These are the results of the run before.' : 'Stopped';
+        status.textContent = run ? 'Sampling stopped. These are the results of the run before.' : 'Sampling stopped';
         reveal = false;
       } else {
         fail(command, err);
@@ -943,10 +978,8 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       refresh();
     });
   }
-  // The labels in the report belong to the imported data only.
-  data.addEventListener('input', () => {
-    if (encodings && encodings.from !== data.value) importer.clear();
-  });
+  source.addEventListener('input', () => importer.edited('model'));
+  data.addEventListener('input', () => importer.edited('data'));
   tabs.forEach((button, i) => {
     button.addEventListener('click', () => open(button.dataset.tab as Tab));
     button.addEventListener('keydown', (event) => {

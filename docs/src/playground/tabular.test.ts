@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describeLabels, explainRejection, readDataFile } from './tabular.ts';
+import { describeLabels, explainRejection, labelGroups, readDataFile } from './tabular.ts';
 
 const file = (name: string, text: string) => ({ name, text: async () => text });
 
@@ -47,4 +47,24 @@ test('long label lists are cut, but never to save one label', () => {
   const labels = [...'ABCDEFGHIJ'];
   assert.equal(describeLabels(labels.slice(0, 7)), 'A→0, B→1, C→2, D→3, E→4, F→5, G→6');
   assert.equal(describeLabels(labels), 'A→0, B→1, C→2, D→3, E→4, F→5, … 4 more');
+});
+
+test('variables are matched to the dimension whose labels they have', () => {
+  const teams = ['A', 'B', 'C'];
+  assert.deepEqual(
+    labelGroups({
+      dims: { Team: teams, Venue: ['X', 'Y'] },
+      variables: { home_team: teams, away_team: teams, venue: ['X', 'Y'] },
+    }),
+    [
+      { dim: 'Team', variables: ['home_team', 'away_team'], labels: teams },
+      { dim: 'Venue', variables: ['venue'], labels: ['X', 'Y'] },
+    ],
+  );
+  // Equal labels do not say which variable belongs to which dimension, so none is claimed.
+  assert.deepEqual(labelGroups({ dims: { P: ['a'], Q: ['a'] }, variables: { p: ['a'], q: ['a'] } }), [
+    { dim: 'P', variables: [], labels: ['a'] },
+    { dim: 'Q', variables: [], labels: ['a'] },
+    { dim: null, variables: ['p', 'q'], labels: ['a'] },
+  ]);
 });

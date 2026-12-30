@@ -21,6 +21,7 @@
     "sharp": "^0.34.5"
   },
   "devDependencies": {
-    "fake-indexeddb": "^6.2.9"
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4"
   }
 }

@@ -64,6 +64,8 @@ const OLD_BUNDLE = 'This build of the compiler does not return it. Reload the pa
 /** A model can have thousands of parameters, and drawing a row for each would freeze the page. */
 const MAX_ROWS = 200;
 const MAX_INTERVALS = 40;
+/** More chains than this are neither readable in one plot nor quick to draw. */
+const MAX_PLOTTED_CHAINS = 64;
 
 /** `a`, `a and b`, or `a, b and 3 more`. */
 function list(items: (string | number)[], limit = 6): string {
@@ -207,12 +209,13 @@ function table({ summaries: all, total_params: total }: Run): HTMLElement {
 const chainColor = (chain: number) => `var(--num-chain-${(chain % 8) + 1})`;
 
 export function traces(run: Run, choices: Choices): Node[] {
-  const all = run.chain_draws;
+  const plotted = Math.min(run.chains, MAX_PLOTTED_CHAINS);
+  const all = run.chain_draws?.map((p) => ({ ...p, chains: p.chains.slice(0, plotted) }));
   if (!all) return [unavailable('No draws to plot', undefined, OLD_BUNDLE)];
   if (all.length === 0) return [unavailable('No draws to plot', undefined, 'This model has no parameters.')];
 
   if (!all.some((p) => p.name === choices.parameter)) choices.parameter = all[0].name;
-  if (choices.chain !== null && choices.chain >= run.chains) choices.chain = null;
+  if (choices.chain !== null && choices.chain >= plotted) choices.chain = null;
 
   const trace = el('div');
   const mixing = el('div');
@@ -244,7 +247,7 @@ export function traces(run: Run, choices: Choices): Node[] {
   const legend = el('div', 'num-pg-legend');
   legend.setAttribute('role', 'group');
   legend.setAttribute('aria-label', 'Bring one chain forward');
-  const chips = Array.from({ length: run.chains }, (_, chain) => {
+  const chips = Array.from({ length: plotted }, (_, chain) => {
     const line = el('i');
     line.style.background = chainColor(chain);
     const chip = el('button', '', line, `Chain ${chain + 1}`);
@@ -273,6 +276,9 @@ export function traces(run: Run, choices: Choices): Node[] {
     ),
     ...(total > all.length
       ? [message(`The list has the first ${all.length} of ${total.toLocaleString()} parameters.`)]
+      : []),
+    ...(plotted < run.chains
+      ? [message(`The plots have the first ${plotted} of ${run.chains.toLocaleString()} chains. R̂ and ESS use all of them.`)]
       : []),
     legend,
     trace,
