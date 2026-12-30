@@ -33,6 +33,14 @@ test('rounding in the SD of equal draws does not hide or invent a constant', () 
   );
 });
 
+test('an SD that underflows to zero does not make differing draws constant', () => {
+  // Chains stuck at 0 and 1e-200: the squared deviations underflow.
+  const tiny = { rhat: null, mean: 5e-201, sd: 0, q50: 5e-201 };
+  assert.equal(convergence(param({ ...tiny, q05: 0, q95: 1e-200 })), 'undefined');
+  assert.equal(convergence(param({ ...tiny, q05: null, q95: null })), 'undefined');
+  assert.equal(convergence(param({ rhat: null, mean: 0, sd: 0, q05: 0, q95: 0 })), 'constant');
+});
+
 test('draws that are not finite need care', () => {
   assert.equal(convergence(param({ rhat: null, mean: null, sd: null })), 'undefined');
 });
@@ -49,22 +57,38 @@ test('coverage leaves out and reports missing intervals', () => {
   const observed = [1, 5, 1, 1, 1, null];
   const lo = [0, 0, null, 0, NaN, 0];
   const hi = [2, 2, 2, Infinity, 2, 2];
-  assert.deepEqual(coverage(observed, lo, hi), { inside: 1, counted: 2, unavailable: 3 });
+  assert.deepEqual(coverage(observed, lo, hi), { inside: 1, counted: 2, unavailable: [2, 3, 4] });
 });
 
 test('coverage in words gives each interval its own total', () => {
-  const full = { inside: 4, counted: 8, unavailable: 0 };
+  const full = { inside: 4, counted: 8, unavailable: [] };
   assert.equal(
-    describeCoverage(full, { inside: 7, counted: 8, unavailable: 0 }, '200 draws'),
+    describeCoverage(full, { inside: 7, counted: 8, unavailable: [] }, '200 draws'),
     '4 of 8 observations are inside their 50% interval and 7 of 8 observations are inside their 90% interval, from 200 draws.',
   );
   assert.match(
-    describeCoverage(full, { inside: 6, counted: 7, unavailable: 1 }, '200 draws'),
+    describeCoverage(full, { inside: 6, counted: 7, unavailable: [3] }, '200 draws'),
     /6 of 7 .* Not counted: 1 observation has no finite 90% interval\.$/,
   );
-  const none = { inside: 0, counted: 0, unavailable: 8 };
+  const none = { inside: 0, counted: 0, unavailable: [0, 1, 2, 3, 4, 5, 6, 7] };
   assert.equal(
     describeCoverage(none, none, '200 draws'),
     'No observation has a finite 50% interval and no observation has a finite 90% interval, from 200 draws. Not counted: 8 observations have no finite 50% or 90% interval.',
   );
+});
+
+test('intervals missing for different observations are reported apart', () => {
+  const y = [1, 1, 1];
+  const [lo, hi] = [[0, 0, 0], [2, 2, 2]];
+  const text = (half: (number | null)[], most: (number | null)[]) =>
+    describeCoverage(coverage(y, half, hi), coverage(y, most, hi), '200 draws');
+  assert.match(
+    text([null, 0, 0], [0, null, 0]),
+    /Not counted: 1 observation has no finite 50% interval, and 1 observation has no finite 90% interval\.$/,
+  );
+  assert.match(
+    text([0, null, 0], [0, null, 0]),
+    /Not counted: 1 observation has no finite 50% or 90% interval\.$/,
+  );
+  assert.doesNotMatch(text(lo, lo), /Not counted/);
 });

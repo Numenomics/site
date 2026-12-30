@@ -17,10 +17,13 @@ export function convergence(s: ParamSummary): Convergence {
   return isConstant(s) ? 'constant' : 'undefined';
 }
 
-/** The SD of equal draws can be a rounding error above zero, because their mean is rounded. */
+/**
+ * The SD alone cannot tell. For equal draws it can be a rounding error above zero, because their
+ * mean is rounded. For draws that differ very little it can underflow to zero.
+ */
 function isConstant({ mean, sd, q05, q95 }: ParamSummary): boolean {
-  if (sd === null || mean === null) return false;
-  return sd === 0 || (q05 !== null && q05 === q95 && sd <= 1e-11 * Math.abs(mean));
+  if (sd === null || mean === null || q05 === null || q05 !== q95) return false;
+  return sd <= 1e-11 * Math.abs(mean);
 }
 
 export const needsCare = (s: ParamSummary): boolean =>
@@ -38,17 +41,17 @@ export type Coverage = {
   inside: number;
   /** Observations that have a finite interval, so `inside` is out of these. */
   counted: number;
-  /** Observations left out because an end of their interval is missing. */
-  unavailable: number;
+  /** Indexes of the observations left out because an end of their interval is missing. */
+  unavailable: number[];
 };
 
 /** How many observed values are inside their interval. Missing observations are not in any count. */
 export function coverage(observed: Values, lo: Values, hi: Values): Coverage {
-  const total: Coverage = { inside: 0, counted: 0, unavailable: 0 };
+  const total: Coverage = { inside: 0, counted: 0, unavailable: [] };
   observed.forEach((y, i) => {
     if (!Number.isFinite(y)) return;
     const hit = within(y, lo[i], hi[i]);
-    if (hit === null) total.unavailable += 1;
+    if (hit === null) total.unavailable.push(i);
     else total.counted += 1;
     if (hit) total.inside += 1;
   });
@@ -61,18 +64,18 @@ export function describeCoverage(half: Coverage, most: Coverage, source: string)
     c.counted
       ? `${c.inside} of ${c.counted} observations are inside their ${level} interval`
       : `no observation has a finite ${level} interval`;
-  const left = (count: number, level: string) =>
-    `${count} ${count === 1 ? 'observation has' : 'observations have'} no finite ${level} interval`;
+  const left = ({ length: count }: number[], level: string) =>
+    count
+      ? [`${count} ${count === 1 ? 'observation has' : 'observations have'} no finite ${level} interval`]
+      : [];
   const text = `${share(half, '50%')} and ${share(most, '90%')}, from ${source}.`;
-  const missing =
-    half.unavailable === most.unavailable
-      ? half.unavailable
-        ? [left(half.unavailable, '50% or 90%')]
-        : []
-      : [
-          ...(half.unavailable ? [left(half.unavailable, '50%')] : []),
-          ...(most.unavailable ? [left(most.unavailable, '90%')] : []),
-        ];
+  // Equal counts can still be different observations. Both lists are in index order.
+  const same =
+    half.unavailable.length === most.unavailable.length &&
+    half.unavailable.every((index, i) => index === most.unavailable[i]);
+  const missing = same
+    ? left(half.unavailable, '50% or 90%')
+    : [...left(half.unavailable, '50%'), ...left(most.unavailable, '90%')];
   return [
     text[0].toUpperCase() + text.slice(1),
     ...(missing.length ? [`Not counted: ${missing.join(', and ')}.`] : []),

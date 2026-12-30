@@ -581,7 +581,7 @@ function intervalPlot(kind: string, draws: number, o: PredictiveObservable): HTM
     heading(
       'Predictive intervals',
       ...(observed ? [key('is-point', 'Observed'), key('is-point is-outside', 'Outside 90%')] : []),
-      ...(most.unavailable ? [key('is-point is-unknown', 'No 90% interval')] : []),
+      ...(most.unavailable.length ? [key('is-point is-unknown', 'No 90% interval')] : []),
       key('is-inner', '50%'),
       key('is-outer', '90%'),
     ),
