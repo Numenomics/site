@@ -1,7 +1,21 @@
 /**
  * The compiler and samplers, loaded once as WebAssembly. Methods take source text and return
  * parsed results, and throw an `Error` with the compiler's message when a call fails.
+ *
+ * Quick calls run on the page. Sampling, imports, and exports run in Web Workers if the browser
+ * has them. Without workers, sampling blocks the page and there are no draws to export.
  */
+import {
+  connect,
+  sampleChains,
+  TrapError,
+  withPort,
+  type ChainRequest,
+  type ChainState,
+  type Port,
+} from './pool';
+import type { Estimate } from './resources';
+import type { TableImport } from './tabular';
 
 export type Diagnostic = {
   kind?: string;
@@ -56,7 +70,6 @@ export type ParamSummary = {
   q95: number | null;
   rhat: number | null;
   ess_bulk: number;
-  /** Missing in bundles from before the inspection payloads. */
   ess_tail?: number;
   mcse?: number | null;
 };
@@ -117,12 +130,30 @@ export type SampleResult = {
   divergences: number;
   total_draws: number;
   summaries: ParamSummary[];
-  /** Missing in bundles from before the inspection payloads, like the fields below. */
   chain_draws?: ParamTrace[];
   chain_draws_total_params?: number;
+  /** Only when chains ran in workers, like the three fields below. */
+  total_cpu_ms?: number | null;
+  per_chain?: ChainDiagnostics[];
+  param_names?: string[];
+  /** The model name in the program. */
+  model_name?: string;
+  /** Workers return only draws, so `Engine.checks` adds these two after such a run. */
   ppc?: Ppc;
   loo?: Loo;
 };
+
+export type ChainDiagnostics = {
+  chain_index: number;
+  divergences: number;
+  n_evals: number;
+  wall_ms: number | null;
+  step_size: number | null;
+  e_bfmi: number | null;
+};
+
+/** A run and every draw of it, by chain, then draw, then parameter. Null without workers. */
+export type Sampled = { fit: SampleResult; draws: Float64Array<ArrayBuffer> | null };
 
 export type SamplerInfo = {
   id: string;
@@ -131,10 +162,8 @@ export type SamplerInfo = {
   uses_warmup: boolean;
 };
 
-export type SampleOptions = { sampler: string; chains: number; warmup: number; draws: number };
-
 type Wasm = {
-  default: () => Promise<unknown>;
+  default: (from: { module_or_path: WebAssembly.Module }) => Promise<unknown>;
   check_num: (source: string) => string;
   format_num: (source: string) => string;
   explain_num: (source: string, data: string, model: undefined, optimize: number) => string;
@@ -164,8 +193,8 @@ const NUTS_ONLY: SamplerInfo[] = [
   { id: 'nuts', label: 'NUTS', description: 'No-U-Turn sampler.', uses_warmup: true },
 ];
 
-/** A fixed seed, so a run gives the same draws every time. */
-const SEED = 42n;
+/** Prior simulation uses a fixed seed, so it gives the same draws every time. */
+const PRIOR_SEED = 42n;
 
 /** The most draws the compiler simulates for a prior predictive check. */
 const PRIOR_DRAWS = 200;
@@ -174,19 +203,31 @@ export class Engine {
   readonly samplers: SamplerInfo[];
   /** False for bundles from before `prior_predictive_num`. */
   readonly simulatesPriors: boolean;
+  /** How many chains the device can run at once. Zero if the browser has no Web Workers. */
+  readonly cores: number;
   private loads = 0;
 
   private constructor(
     private readonly entry: string,
+    private readonly module: WebAssembly.Module,
     /** Set to null after a Wasm trap so the next call loads a fresh instance. */
     private wasm: Wasm | null,
+    /** Answers short calls that would still make typing stutter. Null after a trap, or without workers. */
+    private helper: Port | null,
   ) {
     this.samplers = wasm?.list_samplers ? JSON.parse(wasm.list_samplers()) : NUTS_ONLY;
     this.simulatesPriors = !!wasm?.prior_predictive_num;
+    this.cores = helper ? Math.max(1, navigator.hardwareConcurrency || 1) : 0;
   }
 
   static async load(entry: string): Promise<Engine> {
-    return new Engine(entry, await instantiate(entry));
+    const module = await compile(new URL('numenomics_wasm_bg.wasm', new URL(entry, location.href)));
+    const [wasm, helper] = await Promise.all([
+      instantiate(entry, module),
+      // Old browsers and strict content policies refuse module workers.
+      connect(workerUrl(entry), module).catch(() => null),
+    ]);
+    return new Engine(entry, module, wasm, helper);
   }
 
   async check(source: string): Promise<CheckResult> {
@@ -205,29 +246,116 @@ export class Engine {
     return JSON.parse(await this.call((w) => w.import_stan_to_num(source)));
   }
 
-  async sample(source: string, data: string, o: SampleOptions): Promise<SampleResult> {
-    return JSON.parse(
-      await this.call((w) =>
-        w.sample_num(source, data, undefined, o.chains, o.warmup, o.draws, SEED, o.sampler),
-      ),
-    );
-  }
-
   /** Data simulated from the priors alone, without sampling. */
   async priorPredictive(source: string, data: string): Promise<PriorPredictive> {
     return JSON.parse(
       await this.call((w) => {
         if (!w.prior_predictive_num) throw new Error('This build cannot simulate from the priors.');
-        return w.prior_predictive_num(source, data, undefined, PRIOR_DRAWS, SEED);
+        return w.prior_predictive_num(source, data, undefined, PRIOR_DRAWS, PRIOR_SEED);
       }),
     );
+  }
+
+  /** The size of a run, without sampling. Throws if the model or the data is not valid. */
+  async estimate(
+    source: string,
+    data: string,
+    { chains, warmup, draws }: Pick<ChainRequest, 'chains' | 'warmup' | 'draws'>,
+  ): Promise<Estimate> {
+    return JSON.parse(
+      await this.quick('estimate_fit_resources', source, data, chains, draws, warmup),
+    );
+  }
+
+  /** Fits CSV or TSV text to the data that the model declares. `columns` renames columns. */
+  async importTable(
+    source: string,
+    text: string,
+    columns: Record<string, string> = {},
+  ): Promise<TableImport> {
+    const map = Object.keys(columns).length ? JSON.stringify(columns) : undefined;
+    return JSON.parse(await this.quick('parse_tabular_for_model', text, source, undefined, map));
+  }
+
+  /** Runs each chain in its own worker, at most `workers` at once. `signal` stops all of them. */
+  async sample(
+    request: ChainRequest,
+    options: {
+      workers: number;
+      signal: AbortSignal;
+      onProgress?: (states: readonly ChainState[]) => void;
+    },
+  ): Promise<Sampled> {
+    if (this.cores > 0) {
+      const workers = Math.min(options.workers, this.cores);
+      return sampleChains(this.spawn, request, { ...options, workers });
+    }
+    const { source, data, chains, warmup, draws, seed, sampler } = request;
+    const fit = await this.call((w) =>
+      w.sample_num(source, data, undefined, chains, warmup, draws, seed, sampler),
+    );
+    return { fit: JSON.parse(fit), draws: null };
+  }
+
+  /**
+   * The posterior predictive check and PSIS-LOO of a run. The compiler computes them only while
+   * it samples, so this samples the same chains again, one after the other, in one worker.
+   */
+  async checks(request: ChainRequest, signal: AbortSignal): Promise<Required<Pick<SampleResult, 'ppc' | 'loo'>>> {
+    const { source, data, chains, warmup, draws, seed, sampler } = request;
+    const text = await withPort(this.spawn, signal, (port) =>
+      port.call('text', {
+        name: 'sample_num',
+        args: [source, data, undefined, chains, warmup, draws, seed, sampler],
+      }),
+    );
+    const { ppc, loo } = JSON.parse(text);
+    return { ppc, loo };
+  }
+
+  /** A zip with the model, the data, every draw, and the diagnostics. */
+  async bundle(
+    { source, data }: Pick<ChainRequest, 'source' | 'data'>,
+    { fit, draws }: Sampled,
+    diagnostics: string,
+    csv: boolean,
+  ): Promise<Uint8Array<ArrayBuffer>> {
+    if (!draws) throw new Error('This run has no draws to export.');
+    return withPort(this.spawn, undefined, (port) =>
+      port.call('bundle', {
+        source,
+        data,
+        diagnostics,
+        names: fit.param_names ?? [],
+        draws,
+        nChains: fit.chains,
+        nDraws: fit.draws,
+        csv,
+      }),
+    );
+  }
+
+  private readonly spawn = (): Promise<Port> => connect(workerUrl(this.entry), this.module);
+
+  /** Calls an export that returns a string, in the helper worker if there is one. */
+  private async quick(name: string, ...args: unknown[]): Promise<string> {
+    if (this.cores === 0) {
+      return this.call((w) => (w as unknown as Record<string, (...a: unknown[]) => string>)[name](...args));
+    }
+    const helper = (this.helper ??= await this.spawn());
+    try {
+      return await helper.call('text', { name, args });
+    } catch (err) {
+      if (err instanceof TrapError && this.helper === helper) this.helper = null;
+      throw err;
+    }
   }
 
   private async call(run: (wasm: Wasm) => string): Promise<string> {
     if (!this.wasm) {
       // Use a fresh URL so the browser creates a new module instance instead of returning a cached one.
       this.loads += 1;
-      this.wasm = await instantiate(`${this.entry}?reload=${this.loads}`);
+      this.wasm = await instantiate(`${this.entry}?reload=${this.loads}`, this.module);
     }
     try {
       return run(this.wasm);
@@ -235,17 +363,27 @@ export class Engine {
       if (err instanceof WebAssembly.RuntimeError) {
         // A trap can corrupt Wasm linear memory, so discard this instance.
         this.wasm = null;
-        throw new Error(
-          `The WebAssembly module trapped (${err.message}). Run again to load a fresh instance.`,
-        );
+        throw new TrapError(err.message);
       }
       throw err instanceof Error ? err : new Error(String(err));
     }
   }
 }
 
-async function instantiate(entry: string): Promise<Wasm> {
+const workerUrl = (entry: string) => entry.replace(/[^/]*$/, 'num-worker.js');
+
+/** Compiled once here and shared with the workers. */
+async function compile(url: URL): Promise<WebAssembly.Module> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url.pathname}: ${response.status}`);
+  // Streaming needs the right content type, which some local servers do not send.
+  return response.headers.get('content-type')?.startsWith('application/wasm')
+    ? WebAssembly.compileStreaming(response)
+    : WebAssembly.compile(await response.arrayBuffer());
+}
+
+async function instantiate(entry: string, module: WebAssembly.Module): Promise<Wasm> {
   const wasm = (await import(/* @vite-ignore */ entry)) as Wasm;
-  await wasm.default();
+  await wasm.default({ module_or_path: module });
   return wasm;
 }

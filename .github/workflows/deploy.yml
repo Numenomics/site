@@ -35,33 +35,26 @@ jobs:
         with:
           workspaces: "_numenomics -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Build browser WASM playground module
-        run: |
-          set -euo pipefail
-          if [ -f _numenomics/bindings/numenomics-wasm/src/ppl.rs ]; then
-            WBG_VER=$(python3 -c '
-          import tomllib
-          lock = tomllib.load(open("_numenomics/Cargo.lock", "rb"))
-          print(next(p["version"] for p in lock["package"] if p["name"] == "wasm-bindgen"))
-          ')
-            cargo install --locked wasm-bindgen-cli --version "${WBG_VER}"
-            cargo build --manifest-path _numenomics/Cargo.toml --locked -p numenomics-wasm --target wasm32-unknown-unknown --release
-            mkdir -p docs/public/wasm
-            wasm-bindgen --target web --out-dir docs/public/wasm \
-              _numenomics/target/wasm32-unknown-unknown/release/numenomics_wasm.wasm
-          else
-            echo "::notice::numenomics main does not yet contain ppl.rs; building docs with static fallback previews."
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: docs/package-lock.json
+      - name: Build browser WASM playground module
+        run: |
+          set -euo pipefail
+          WBG_VER=$(python3 -c '
+          import tomllib
+          lock = tomllib.load(open("_numenomics/Cargo.lock", "rb"))
+          print(next(p["version"] for p in lock["package"] if p["name"] == "wasm-bindgen"))
+          ')
+          cargo install --locked wasm-bindgen-cli --version "${WBG_VER}"
+          node docs/scripts/build-wasm.mjs _numenomics
       - name: Check landing page scripts
         run: node --check public/assets/gallery.js && node --check public/assets/theme.js
       - name: Build Astro Starlight docs and agent feeds
         working-directory: docs
-        run: npm ci && npm run build
+        run: npm ci && npm test && npm run build
       - name: Remove temporary numenomics checkout before deploy
         run: rm -rf _numenomics
       - name: Deploy static assets

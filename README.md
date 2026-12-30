@@ -11,6 +11,12 @@ npm --prefix docs ci
 npm --prefix docs run build
 ```
 
+The playground needs the compiler as WebAssembly. Build it from a [numenomics](https://github.com/Numenomics/numenomics) checkout before the docs. The files are not in Git, apart from the worker script `docs/public/wasm/num-worker.js`:
+
+```sh
+npm --prefix docs run build:wasm -- /path/to/numenomics
+```
+
 ```sh
 python3 -m http.server 8000 --directory public
 ```

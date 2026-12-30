@@ -1,6 +1,6 @@
 ---
 title: Playground
-description: Write, check, explain, and sample .num models in your browser with WebAssembly.
+description: Write, check, explain, and sample .num models in your browser, import tables, and download the fit.
 tableOfContents: false
 ---
 
@@ -16,11 +16,21 @@ import NumPlayground from '../../components/NumPlayground.astro';
 
 ## Notes
 
-Compilation and sampling run locally in WebAssembly.
+Models, data, and draws stay in your browser. The page sends none of them to a server.
 
-`Explain` lists which compiler passes fire and the resulting sampling dimension. `Sample` runs up to 8 chains with 2,000 warmup iterations and 5,000 draws each; use the [CLI](/docs/tooling/cli/) for larger runs.
+`Explain` lists which compiler passes fire and the resulting sampling dimension.
+
+### Sampling
+
+`Sample` runs each chain in its own Web Worker, so the page stays usable. **Workers** sets how many chains run at the same time, up to the number of processor threads that the browser reports. The other chains wait for a free worker. **Stop** ends all of them. The same **Seed**, model, data, and settings give the same draws.
+
+The line under the settings shows the size of the next run, such as `4 × 2,000 · 12 params · 750 KB draws`. After a run it also estimates the time. There is no fixed limit on chains, warmup, or draws. The line warns about large runs, and `Sample` is off only if the draws need more than 1 GB or the warmup is longer than 10 million steps. Use the [CLI](/docs/tooling/cli/) for those.
+
+A browser without Web Workers samples on the page, which blocks it until the run ends, and cannot download the fit.
 
 `NUTS` is the default sampler. Switch to `Cascade` (which schedules its own warmup) or `MAMS` to compare samplers on the same posterior.
+
+### Results
 
 After a run, four tabs inspect the posterior:
 
@@ -29,6 +39,46 @@ After a run, four tabs inspect the posterior:
 - **Prior-PC & PPC** compares the data with data simulated from the prior or the posterior. `Prior predictive` runs the prior check without sampling.
 - **PSIS-LOO** estimates out-of-sample fit and counts the observations for which that estimate is not reliable.
 
+Workers return only draws, so the page samples again in the background to compute the posterior predictive check and PSIS-LOO. NUTS and MAMS repeat the same draws. Cascade gives a separate run with the same settings. If this takes more than about 15 seconds, the tabs ask first.
+
+### Data from a file
+
+Drop a `.csv`, `.tsv`, or `.json` file on the editors, or choose one. A table needs a header row and one column for each data variable in the model. If a name does not match, the page asks which column to use.
+
+Text labels become numbers only in columns declared as group indices, such as `school: index[School][Obs]`. Labels are sorted and numbered from 0, and the page shows the mapping. Columns that share a dimension share one mapping. Text in a `real` column is refused, because the choice of contrasts changes what the coefficients mean. As in Stan, add the coded columns yourself.
+
+### Download the fit
+
+**Download fit bundle** saves a `.zip` with `model.num`, `data.json`, `draws.arrow`, and `diagnostics.json`. `draws.arrow` is an Arrow IPC file with every draw and the columns `chain` and `draw`:
+
+```python
+import pyarrow as pa
+draws = pa.ipc.open_file("draws.arrow").read_pandas()
+```
+
+```r
+draws <- arrow::read_ipc_file("draws.arrow")
+```
+
+```julia
+using Arrow, DataFrames
+draws = DataFrame(Arrow.Table("draws.arrow"))
+```
+
+**Include draws.csv** adds the same draws as text, for spreadsheets. It makes the file larger.
+
+### Projects and links
+
+**Save** keeps the model, data, settings, and group labels as a named project in this browser (IndexedDB). It does not keep draws. Projects are not synced, and clearing the site data deletes them. Some private windows do not allow storage. Use a link there.
+
 **Copy link** puts the model and its data in a link. They are stored after the `#`, so the browser does not send them to a server.
 
-Select **Reset example** to restore the original model and data. See [Functions & Distributions](/docs/reference/functions-and-distributions/) for all built-in distributions, functions, and supports.
+Select **Reset example** to restore the original model and data. In a saved project, **Discard changes** returns to the last save. See [Functions & Distributions](/docs/reference/functions-and-distributions/) for all built-in distributions, functions, and supports.
+
+### Build the WebAssembly module
+
+The site builds `numenomics-wasm` from the main branch of [numenomics](https://github.com/Numenomics/numenomics) with `+simd128`, which every current browser supports. To build it for a local copy of the [site](https://github.com/Numenomics/site), run this in `docs/`:
+
+```sh
+npm run build:wasm -- ../../numenomics
+```

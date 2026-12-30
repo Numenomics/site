@@ -1,6 +1,7 @@
 ---
 import presets from '../data/playground-presets.json';
 import { prettyJson } from '../playground/playground';
+import { DATA_FILES } from '../playground/tabular';
 
 const [first] = presets;
 
@@ -19,6 +20,7 @@ const views = [
   data-wasm-entry="/docs/wasm/numenomics_wasm.js"
   aria-label="Playground"
 >
+  <div class="num-pg-projects" data-pg="projects" role="group" aria-label="Projects"></div>
   <div class="num-pg-tabs" role="group" aria-label="Examples">
     {
       presets.map((p) => (
@@ -33,7 +35,7 @@ const views = [
 
   <div class="num-pg-bar">
     <div class="num-pg-group">
-      <button type="button" class="is-primary" data-pg-action="sample" disabled>Sample</button>
+      <button type="button" class="is-primary" data-pg-action="sample" data-pg="sample" disabled>Sample</button>
       <button type="button" data-pg-action="prior" data-pg="prior" disabled>Prior predictive</button>
       <button type="button" data-pg-action="explain" disabled>Explain</button>
       <button type="button" data-pg-action="check" disabled>Check</button>
@@ -51,15 +53,14 @@ const views = [
       </label>
       <label>
         Chains
-        <input type="number" min="1" max="8" value="4" autocomplete="off" data-pg="chains" />
+        <input type="number" min="1" value="4" autocomplete="off" data-pg="chains" />
       </label>
       <label>
         Warmup
         <input
           type="number"
-          min="10"
-          max="2000"
-          step="10"
+          min="0"
+          step="any"
           value="500"
           autocomplete="off"
           data-pg="warmup"
@@ -67,21 +68,22 @@ const views = [
       </label>
       <label>
         Draws
-        <input
-          type="number"
-          min="10"
-          max="5000"
-          step="10"
-          value="500"
-          autocomplete="off"
-          data-pg="draws"
-        />
+        <input type="number" min="1" step="any" value="500" autocomplete="off" data-pg="draws" />
+      </label>
+      <label>
+        Seed
+        <input type="number" min="0" value="42" autocomplete="off" data-pg="seed" />
+      </label>
+      <label title="How many chains run at the same time. The others wait for a free worker.">
+        Workers
+        <input type="number" min="1" max="1" value="1" autocomplete="off" data-pg="workers" />
       </label>
     </div>
   </div>
+  <div class="num-pg-run" data-pg="run"></div>
 
   <div class="num-pg-grid">
-    <div class="num-pg-pane">
+    <div class="num-pg-pane" data-pg="editors">
       <div class="num-pg-pane-head">
         <label for="num-pg-source" data-pg="source-label">Model (.num)</label>
         <span class="num-pg-group">
@@ -101,6 +103,10 @@ const views = [
         <label for="num-pg-data">Data (JSON)</label>
         <button type="button" data-pg="scale" hidden>Explain at scale</button>
       </div>
+      <p class="num-pg-drop">
+        Drop a CSV, TSV, or JSON file here, or{' '}
+        <label><input type="file" accept={DATA_FILES} data-pg="file" />choose a file</label>. It stays in this browser.
+      </p>
       <textarea
         id="num-pg-data"
         class="num-pg-data"
@@ -109,6 +115,7 @@ const views = [
         autocomplete="off"
         autocapitalize="off"
         wrap="off">{prettyJson(first.data)}</textarea>
+      <div class="num-pg-import" data-pg="import-report" role="status" hidden></div>
     </div>
 
     <div class="num-pg-pane num-pg-results" data-pg="results">
@@ -157,6 +164,7 @@ const views = [
           ))
         }
       </div>
+      <div class="num-pg-download" data-pg="download" role="group" aria-label="Download" hidden></div>
     </div>
   </div>
 </section>
@@ -234,6 +242,10 @@ const views = [
     font: 500 0.9375rem/1.2 var(--num-sans);
   }
 
+  .num-pg :is([data-pg='warmup'], [data-pg='draws'], [data-pg='seed']) {
+    width: 6.25rem;
+  }
+
   .num-pg button {
     padding: 0.25rem 0.8rem;
     cursor: pointer;
@@ -265,9 +277,39 @@ const views = [
   }
 
   .num-pg input {
-    width: 4.25rem;
+    width: 4.75rem;
     padding: 0.15rem 0.4rem;
     font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-projects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.25rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--num-line);
+  }
+
+  .num-pg-projects label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .num-pg .num-pg-projects input {
+    width: 16rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .num-pg-saved {
+    margin-inline-start: auto;
+  }
+
+  .num-pg .num-pg-saved select {
+    max-width: 14rem;
   }
 
   .num-pg-tabs {
@@ -355,6 +397,85 @@ const views = [
     padding: 0 1rem 0.85rem;
   }
 
+  /*
+   * The run strip. At rest it says how large the next run is. While chains run, it has one lane
+   * for each, in the colours that the trace plot uses for them.
+   */
+  .num-pg-run {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    min-height: 2.75rem;
+    padding: 0.35rem 1rem;
+    border-top: 1px solid var(--num-line);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-run-text {
+    color: var(--num-ink);
+  }
+
+  .num-pg-run:not([data-tier='ok']) .num-pg-run-note {
+    color: var(--num-copper);
+    font-weight: 500;
+  }
+
+  .num-pg-run:is([data-tier='high'], [data-tier='critical']) {
+    background: var(--num-copper-wash);
+  }
+
+  .num-pg-run[data-tier='blocked'] {
+    background: var(--num-clay-wash);
+  }
+
+  .num-pg-run[data-tier='blocked'] .num-pg-run-note {
+    color: var(--num-clay);
+  }
+
+  .num-pg-lanes {
+    display: flex;
+    flex: 1 1 8rem;
+    gap: 3px;
+  }
+
+  .num-pg-lanes i {
+    position: relative;
+    flex: 1;
+    min-width: 2px;
+    height: 0.5rem;
+    border-radius: 1px;
+    background: var(--num-line);
+    overflow: hidden;
+  }
+
+  .num-pg-lanes .is-done {
+    background: var(--lane);
+  }
+
+  /* How far a chain has come is not known, so the bar moves instead of filling up. */
+  .num-pg-lanes .is-running::after {
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: var(--lane);
+    content: '';
+    animation: num-pg-lane 1.1s ease-in-out infinite alternate;
+  }
+
+  @keyframes num-pg-lane {
+    to {
+      transform: translateX(150%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .num-pg-lanes .is-running::after {
+      width: 50%;
+      animation: none;
+    }
+  }
+
   .num-pg-group label {
     display: inline-flex;
     align-items: center;
@@ -417,6 +538,149 @@ const views = [
   .num-pg-data {
     height: 15rem;
     min-height: 7rem;
+  }
+
+  .num-pg-drop {
+    padding: 0.4rem 1rem;
+    border-bottom: 1px dashed var(--num-edge);
+    font-size: 0.875rem;
+  }
+
+  .num-pg-drop label {
+    color: var(--num-plum);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  /* Hidden from view only, so the keyboard still reaches the file picker. */
+  .num-pg .num-pg-drop input {
+    position: absolute;
+    width: 1px;
+    min-height: 0;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+  }
+
+  .num-pg-drop label:focus-within {
+    outline: 2px solid var(--num-plum);
+    outline-offset: 2px;
+  }
+
+  .num-pg-pane.is-over .num-pg-drop {
+    background: var(--num-plum-wash);
+    color: var(--num-ink);
+  }
+
+  .num-pg-pane.is-over {
+    box-shadow: inset 0 0 0 2px var(--num-plum);
+  }
+
+  .num-pg-import {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--num-line);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .num-pg-import-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .num-pg .num-pg-import button {
+    flex: none;
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  .num-pg-import-notes {
+    padding-inline-start: 1.1rem;
+    color: var(--num-muted);
+  }
+
+  .num-pg-dims {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-dims li {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--num-line);
+    border-radius: 4px;
+    background: var(--num-wash);
+  }
+
+  .num-pg-dims strong {
+    color: var(--num-ink);
+    font-weight: 500;
+  }
+
+  .num-pg-dims span {
+    margin-inline-start: 0.6rem;
+    font: 0.8125rem/1.5 var(--num-mono);
+  }
+
+  .num-pg-download {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--num-line);
+  }
+
+  .num-pg-export {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .num-pg-export > label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .num-pg .num-pg-export [type='checkbox'] {
+    width: 1rem;
+    min-height: 0;
+    height: 1rem;
+    accent-color: var(--num-plum);
+  }
+
+  .num-pg-snippet {
+    display: flex;
+    flex: 1 1 16rem;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .num-pg-snippet code {
+    flex: 1;
+    min-width: 0;
+    color: var(--num-ink);
+    font-size: 0.8125rem;
+  }
+
+  .num-pg .num-pg-snippet button {
+    flex: none;
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.875rem;
   }
 
   .num-pg-results {
@@ -506,6 +770,10 @@ const views = [
   .num-pg-empty {
     max-width: 60ch;
     padding: 0.5rem 0;
+  }
+
+  .num-pg-empty button {
+    margin-top: 0.75rem;
   }
 
   .num-pg-empty p + p,
