@@ -1,5 +1,6 @@
 /** The inspection panels for one sampling run. Every function returns detached elements. */
 import { extent, path, plot, steps, type Frame, type Reading } from './chart';
+import { convergence, coverage, describeCoverage, needsCare, RHAT_LIMIT, within } from './diagnose';
 import { choice, dropdown, el, message, num, plural, svg } from './dom';
 import type { Loo, ParamSummary, ParamTrace, PredictiveObservable, SampleResult } from './engine';
 import { ascending, ecdf, quantile, rankEcdf } from './stats';
@@ -23,13 +24,10 @@ export const freshChoices = (): Choices => ({
   observable: '',
 });
 
-const RHAT_LIMIT = 1.01;
 const K_LIMIT = 0.7;
 
-const highRhat = (s: ParamSummary) => s.rhat !== null && s.rhat > RHAT_LIMIT;
-
 export const summaryNeedsCare = (run: Run): boolean =>
-  run.divergences > 0 || run.summaries.some(highRhat);
+  run.divergences > 0 || run.summaries.some(needsCare);
 
 export const looNeedsCare = ({ loo }: Run): boolean =>
   !!loo?.available && loo.k_counts.bad + loo.k_counts.very_bad > 0;
@@ -96,10 +94,16 @@ export function summary(run: Run): Node[] {
       `${plural(divergences, 'divergent transition')} can bias these estimates. Raise Warmup or reparameterize the model.`,
     );
   }
-  const slow = run.summaries.filter(highRhat);
+  const slow = run.summaries.filter((s) => convergence(s) === 'high');
   if (slow.length > 0) {
     notes.push(
       `R̂ is above ${RHAT_LIMIT} for ${list(slow.map((s) => s.name))}. Raise Draws, then check the traces.`,
+    );
+  }
+  const unknown = run.summaries.filter((s) => convergence(s) === 'undefined');
+  if (unknown.length > 0) {
+    notes.push(
+      `R̂ is not finite for ${list(unknown.map((s) => s.name))}, although the draws are not constant. Chains can be stuck at different values, so do not use these estimates. Check the traces, then raise Warmup or reparameterize the model.`,
     );
   }
   const chart = intervals(run.summaries);
@@ -120,9 +124,14 @@ function table({ summaries, total_params: total }: Run): HTMLElement {
   const row = (s: ParamSummary) => {
     // Enough decimals to see the spread of a parameter with a small scale.
     const digits = s.sd ? Math.min(5, Math.max(2, 1 - Math.floor(Math.log10(s.sd)))) : 2;
-    // A constant, such as a fixed corner of a Cholesky factor, has no R̂ and no sample size.
-    const size = (ess: number | undefined) => (s.rhat === null ? '—' : num(ess, 0));
-    const rhat = el('td', highRhat(s) ? 'is-warn' : '', num(s.rhat, 3));
+    const state = convergence(s);
+    // A constant has no R̂ and no sample size.
+    const size = (ess: number | undefined) => (state === 'constant' ? '—' : num(ess, 0));
+    const rhat = el(
+      'td',
+      needsCare(s) ? 'is-warn' : '',
+      state === 'undefined' ? 'Not finite' : num(s.rhat, 3),
+    );
     const name = el('th', '', s.name);
     name.scope = 'row';
     return el(
@@ -176,8 +185,8 @@ export function traces(run: Run, choices: Choices): Node[] {
     const parameter = all.find((p) => p.name === choices.parameter) ?? all[0];
     const s = run.summaries.find((x) => x.name === parameter.name);
     stats.textContent =
-      s && s.rhat !== null
-        ? `R̂ ${num(s.rhat, 3)}, Bulk-ESS ${num(s.ess_bulk, 0)}, Tail-ESS ${num(s.ess_tail, 0)}`
+      s && convergence(s) !== 'constant'
+        ? `R̂ ${s.rhat === null ? 'not finite' : num(s.rhat, 3)}, Bulk-ESS ${num(s.ess_bulk, 0)}, Tail-ESS ${num(s.ess_tail, 0)}`
         : '';
     trace.replaceChildren(...tracePlot(run, parameter, choices));
     const curves = choices.curve === 'rank' ? rankPlot : marginalPlot;
@@ -508,13 +517,9 @@ function ecdfOverlay(kind: string, o: PredictiveObservable): HTMLElement {
 
 function intervalPlot(kind: string, draws: number, o: PredictiveObservable): HTMLElement {
   const n = o.q50.length;
-  const inside = (i: number, lo: (number | null)[], hi: (number | null)[]) => {
-    const [y, a, b] = [o.observed[i], lo[i], hi[i]];
-    return y != null && a !== null && b !== null && y >= a && y <= b;
-  };
   const observed = o.observed.filter((y) => y !== null).length;
-  const count = (lo: (number | null)[], hi: (number | null)[]) =>
-    o.observed.filter((_, i) => inside(i, lo, hi)).length;
+  const half = coverage(o.observed, o.q25, o.q75);
+  const most = coverage(o.observed, o.q05, o.q95);
   const node = plot({
     label: `Observed ${o.name} and ${kind} predictive intervals by observation`,
     height: 250,
@@ -545,7 +550,8 @@ function intervalPlot(kind: string, draws: number, o: PredictiveObservable): HTM
         ...indexes.flatMap((i) => {
           const y = o.observed[i];
           if (y == null) return [];
-          const className = inside(i, o.q05, o.q95) ? 'is-point' : 'is-point is-outside';
+          const hit = within(y, o.q05[i], o.q95[i]);
+          const className = `is-point${hit === null ? ' is-unknown' : hit ? '' : ' is-outside'}`;
           const dense = radius < 2.5 ? ' is-dense' : '';
           return [svg('circle', { class: className + dense, cx: f.x(i), cy: f.y(y), r: radius })];
         }),
@@ -575,13 +581,14 @@ function intervalPlot(kind: string, draws: number, o: PredictiveObservable): HTM
     heading(
       'Predictive intervals',
       ...(observed ? [key('is-point', 'Observed'), key('is-point is-outside', 'Outside 90%')] : []),
+      ...(most.unavailable ? [key('is-point is-unknown', 'No 90% interval')] : []),
       key('is-inner', '50%'),
       key('is-outer', '90%'),
     ),
     node,
     message(
       observed
-        ? `${count(o.q25, o.q75)} of ${observed} observations are inside their 50% interval and ${count(o.q05, o.q95)} are inside their 90% interval, from ${plural(draws, `${kind} draw`)}.`
+        ? describeCoverage(half, most, plural(draws, `${kind} draw`))
         : `No observed values for ${o.name} are in the data, so only the ${plural(draws, `${kind} draw`)} are shown.`,
     ),
   );

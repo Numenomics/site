@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { readLink, writeLink } from './link.ts';
+import { MAX_JSON_BYTES, MAX_PAYLOAD_CHARS, readLink, writeLink } from './link.ts';
 
 const PAGE = 'https://numenomics.com/docs/playground/';
 const encode = (value: unknown) =>
@@ -88,4 +88,49 @@ test('drops a name or note that is not text', async () => {
 
 test('refuses a small link that unpacks to a huge one', async () => {
   await assert.rejects(readLink(deflated(Buffer.alloc(64 * 1024 * 1024, 32))), /too large/);
+});
+
+test('refuses a link that is too long before decoding it', async (t) => {
+  const atob = t.mock.method(globalThis, 'atob');
+  const inflate = t.mock.method(globalThis, 'DecompressionStream');
+  for (const form of ['v1', 'v1-raw']) {
+    // Not base64url, so any decoding would report damage and not the size.
+    await assert.rejects(readLink(`#${form}=${'%'.repeat(MAX_PAYLOAD_CHARS + 1)}`), /too large/);
+    await assert.rejects(readLink(`#${form}=${'%'.repeat(MAX_PAYLOAD_CHARS)}`), /missing or changed/);
+  }
+  assert.equal(atob.mock.callCount() + inflate.mock.callCount(), 0);
+});
+
+test('stops unpacking soon after the limit', async (t) => {
+  const Real = globalThis.DecompressionStream;
+  let unpacked = 0;
+  t.mock.method(globalThis, 'DecompressionStream', function (format: CompressionFormat) {
+    const { readable, writable } = new Real(format);
+    const count = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        unpacked += chunk.length;
+        controller.enqueue(chunk);
+      },
+    });
+    return { writable, readable: readable.pipeThrough(count) };
+  });
+  const bomb = deflated(Buffer.alloc(256 * 1024 * 1024));
+  assert.ok(bomb.length < MAX_PAYLOAD_CHARS);
+  await assert.rejects(readLink(bomb), /too large/);
+  assert.ok(unpacked > MAX_JSON_BYTES && unpacked < 2 * MAX_JSON_BYTES, `${unpacked} bytes`);
+});
+
+test('writes only links that it can read', async () => {
+  const none = null as unknown as typeof CompressionStream;
+  // Compresses to almost nothing, but unpacks to more than the limit.
+  await assert.rejects(writeLink(PAGE, { source: 'x'.repeat(MAX_JSON_BYTES) }), /too large/);
+  // Within the JSON limit, but too long as text.
+  const wide = { source: 'x'.repeat(MAX_PAYLOAD_CHARS) };
+  await assert.rejects(writeLink(PAGE, wide, none), /too large/);
+  assert.deepEqual(await readLink(new URL(await writeLink(PAGE, wide)).hash), wide);
+  // The longest raw link that fits, and one character more.
+  const room = Math.floor((MAX_PAYLOAD_CHARS * 3) / 4) - JSON.stringify({ source: '' }).length;
+  const longest = { source: 'x'.repeat(room) };
+  assert.deepEqual(await readLink(new URL(await writeLink(PAGE, longest, none)).hash), longest);
+  await assert.rejects(writeLink(PAGE, { source: 'x'.repeat(room + 1) }, none), /too large/);
 });

@@ -776,6 +776,10 @@ const views = [
     stroke-width: 2;
   }
 
+  .num-pg-plot .is-point.is-unknown {
+    fill: var(--num-copper);
+  }
+
   .num-pg-plot .is-dense {
     stroke: none;
   }
@@ -827,6 +831,10 @@ const views = [
   .num-pg-key .is-point.is-outside {
     border: 2px solid var(--num-ink);
     background: none;
+  }
+
+  .num-pg-key .is-point.is-unknown {
+    background: var(--num-copper);
   }
 
   /* elpd_loo and the k̂ counts share a box, so the estimate is never read without them. */

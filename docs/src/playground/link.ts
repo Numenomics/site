@@ -16,16 +16,25 @@ export type SharedModel = {
   note?: string;
 };
 
-/** Stops a small link from unpacking into more than the page can hold. */
-const MAX_BYTES = 16 * 1024 * 1024;
+/** The most base64url text a link may hold. Chromium does not open a URL of more than 2 MiB. */
+export const MAX_PAYLOAD_CHARS = 2 * 1024 * 1024 - 1024;
 
-/** The model in a URL fragment, or null if the fragment is not a playground link. */
+/** The most JSON a link may unpack to. Stops a small link from filling the memory of the page. */
+export const MAX_JSON_BYTES = 16 * 1024 * 1024;
+
+/** Deflate expands at most about 1032 times, so one slice unpacks to about 4 MiB at most. */
+const INFLATE_SLICE_BYTES = 4 * 1024;
+
+/**
+ * The model in a URL fragment, or null if the fragment is not a playground link. Throws if the
+ * link is damaged or over a limit. The length is checked before anything is decoded.
+ */
 export async function readLink(hash: string): Promise<SharedModel | null> {
   const match = /^#(v1|v1-raw)=(.*)$/s.exec(hash);
   if (!match) return null;
+  if (match[2].length > MAX_PAYLOAD_CHARS) throw new Error(TOO_LARGE);
   const packed = fromBase64Url(match[2]);
   const json = match[1] === 'v1' ? await inflate(packed) : packed;
-  if (json.length > MAX_BYTES) throw new Error('its model is too large to open.');
   let value: unknown;
   try {
     value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json));
@@ -35,7 +44,7 @@ export async function readLink(hash: string): Promise<SharedModel | null> {
   return validate(value);
 }
 
-/** The URL that opens `model` on `page`. */
+/** The URL that opens `model` on `page`. Throws if `readLink` would refuse it as too large. */
 export async function writeLink(
   page: string,
   { name, source, data, note }: SharedModel,
@@ -43,16 +52,22 @@ export async function writeLink(
 ): Promise<string> {
   // The key order matches eval.numenomics.com. `stringify` drops the undefined ones.
   const json = new TextEncoder().encode(JSON.stringify({ name, source, data, note }));
+  if (json.length > MAX_JSON_BYTES) throw new Error(TOO_LARGE);
+  let form = 'v1';
   let packed: Uint8Array;
   try {
     if (!Compressor) throw new Error('no CompressionStream');
     const stream = new Blob([json]).stream().pipeThrough(new Compressor('deflate-raw'));
     packed = new Uint8Array(await new Response(stream).arrayBuffer());
   } catch {
-    return `${page}#v1-raw=${toBase64Url(json)}`;
+    form = 'v1-raw';
+    packed = json;
   }
-  return `${page}#v1=${toBase64Url(packed)}`;
+  if (Math.ceil((packed.length * 4) / 3) > MAX_PAYLOAD_CHARS) throw new Error(TOO_LARGE);
+  return `${page}#${form}=${toBase64Url(packed)}`;
 }
+
+const TOO_LARGE = 'its model and data are too large for a link.';
 
 function validate(value: unknown): SharedModel {
   if (!isRecord(value) || typeof value.source !== 'string' || !value.source.trim()) {
@@ -80,7 +95,20 @@ async function inflate(packed: Uint8Array<ArrayBuffer>): Promise<Uint8Array<Arra
   } catch {
     throw new Error('this browser cannot unpack compressed links. Update the browser and try again.');
   }
-  const reader = new Blob([packed]).stream().pipeThrough(stream).getReader();
+  // A browser may unpack a whole input chunk before the first read, however large the output.
+  // Small slices, each sent only when the last one is used up, let the size check stop it.
+  let sent = 0;
+  const slices = new ReadableStream<Uint8Array<ArrayBuffer>>(
+    {
+      pull(controller) {
+        if (sent >= packed.length) return controller.close();
+        controller.enqueue(packed.slice(sent, sent + INFLATE_SLICE_BYTES));
+        sent += INFLATE_SLICE_BYTES;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  const reader = slices.pipeThrough(stream).getReader();
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let size = 0;
   for (;;) {
@@ -89,9 +117,9 @@ async function inflate(packed: Uint8Array<ArrayBuffer>): Promise<Uint8Array<Arra
     });
     if (done) break;
     size += value.length;
-    if (size > MAX_BYTES) {
-      void reader.cancel();
-      throw new Error('its model is too large to open.');
+    if (size > MAX_JSON_BYTES) {
+      reader.cancel().catch(() => {});
+      throw new Error(TOO_LARGE);
     }
     chunks.push(value);
   }

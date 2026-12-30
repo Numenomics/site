@@ -492,7 +492,18 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       );
       return;
     }
-    const link = await writeLink(location.origin + location.pathname, model);
+    let link: string;
+    try {
+      link = await writeLink(location.origin + location.pathname, model);
+    } catch (err) {
+      announce(
+        'is-err',
+        el('strong', '', 'The link was not copied'),
+        el('p', '', `The link could not be made because ${err instanceof Error ? err.message : err}`),
+        el('p', '', 'Remove some of the data, then select Copy link again.'),
+      );
+      return;
+    }
     try {
       await navigator.clipboard.writeText(link);
       status.textContent = `Copied a link of ${link.length.toLocaleString()} characters`;
