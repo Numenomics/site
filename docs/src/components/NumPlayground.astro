@@ -145,7 +145,7 @@ const views = [
       <p class="num-pg-stale" data-pg="stale" hidden>
         The model or data changed after this run. Run it again to update these results.
       </p>
-      <div class="num-pg-output-wrap">
+      <div class="num-pg-output-wrap" data-pg="output">
         {
           views.map(([id], i) => (
             <div
@@ -1218,7 +1218,7 @@ const views = [
   .num-pg-pareto .is-limit-7 { stroke: var(--pg-k-bad); stroke-width: 1.5; }
   .num-pg-pareto .is-limit-10 { stroke: var(--pg-k-very-bad); }
 
-  .num-pg[aria-busy] .num-pg-output {
+  .num-pg-output-wrap[aria-busy] .num-pg-output {
     opacity: 0.55;
   }
 

@@ -405,7 +405,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     }
     if (mine !== measured || sampling) return;
     estimate = next;
-    sample.disabled = root.hasAttribute('aria-busy') || blocked();
+    sample.disabled = busy || blocked();
     if (!next) {
       strip.message('The size of the run appears here once the model and data are valid.');
       return;
@@ -417,6 +417,15 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       ms,
       e.cores === 0 ? 'This browser has no Web Workers, so sampling blocks the page until it ends.' : '',
     );
+  };
+
+  /** True while a command runs. */
+  let busy = false;
+  const setBusy = (value: boolean) => {
+    busy = value;
+    // Only the results are marked. Screen readers hold back live regions inside a busy element.
+    if (value) part('output').setAttribute('aria-busy', 'true');
+    else part('output').removeAttribute('aria-busy');
   };
 
   const blocked = () => !!estimate && assess(estimate, poolSize()).tier === 'blocked';
@@ -523,6 +532,8 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     done: string;
     /** The tab that reports a failure. */
     tab: Tab;
+    /** It replaces the model, which stops an import that is on its way. */
+    rewrites?: true;
     act: (e: Engine) => Promise<void>;
   };
 
@@ -543,8 +554,10 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     format: {
       done: 'Formatted',
       tab: 'compiler',
+      rewrites: true,
       async act(e) {
         source.value = await e.format(source.value);
+        // Also stops an import that began during this command.
         importer.edited('model');
         compiler(message('Formatted source.'));
       },
@@ -552,9 +565,11 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     import: {
       done: 'Converted',
       tab: 'compiler',
+      rewrites: true,
       async act(e) {
         const result = await e.importStan(source.value);
         source.value = result.num_source;
+        // Also stops an import that began during this command.
         importer.edited('model');
         compiler(views.imported(result, 'Converted Stan program to .num.'));
       },
@@ -663,7 +678,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   let idle: Promise<void> = Promise.resolve();
 
   const start = (name: string, reveal = true): Promise<void> => {
-    if (engine && !root.hasAttribute('aria-busy')) idle = execute(engine, name, reveal);
+    if (engine && !busy) idle = execute(engine, name, reveal);
     return idle;
   };
 
@@ -671,7 +686,9 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     const command = commands[name];
     const buttons = [...actions, scale, reset];
     for (const button of buttons) button.disabled = true;
-    root.setAttribute('aria-busy', 'true');
+    setBusy(true);
+    // Before anything waits, so that no import can land while the model is rewritten.
+    if (command.rewrites) importer.edited('model');
     status.textContent = name === 'sample' ? 'Sampling…' : 'Running…';
     // Some commands block the page, so let the browser paint the status first.
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -691,7 +708,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     }
     for (const button of buttons) button.disabled = false;
     sample.disabled = blocked();
-    root.removeAttribute('aria-busy');
+    setBusy(false);
     if (returnFocus) sample.focus();
     returnFocus = false;
     void measure();
@@ -965,7 +982,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   }
   scale.addEventListener('click', () => void start('scale'));
   reset.addEventListener('click', () => {
-    if (!root.hasAttribute('aria-busy')) void load(original).then(refresh);
+    if (!busy) void load(original).then(refresh);
   });
   share.addEventListener('click', () => void copyLink());
   for (const input of [source, data, sampler, chains, warmup, draws, seed, workers]) {

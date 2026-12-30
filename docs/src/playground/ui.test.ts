@@ -127,6 +127,9 @@ test('an edit during an import says that the file was not used', () => {
   choose('a.csv', new Promise(() => {}));
   control.edited('data');
   assert.match(report.textContent!, /a\.csv was not imported/);
+  // Format and Stan conversion report an edit when they start and again when they end.
+  control.edited('model');
+  assert.match(report.textContent!, /a\.csv was not imported/);
 });
 
 test('a column can still be chosen after the model is corrected', async () => {

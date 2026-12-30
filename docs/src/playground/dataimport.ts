@@ -173,7 +173,7 @@ export function dataImport(
           'div',
           'num-pg-card is-warn',
           el('strong', '', `${name} was not imported`),
-          el('p', '', 'You changed the editors while the file was read. Import it again to use it.'),
+          el('p', '', 'The model or data was edited, formatted, or converted while the file was read. Import it again to use it.'),
         ),
       );
     },
