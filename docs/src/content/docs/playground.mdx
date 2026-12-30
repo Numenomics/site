@@ -22,4 +22,13 @@ Compilation and sampling run locally in WebAssembly.
 
 `NUTS` is the default sampler. Switch to `Cascade` (which schedules its own warmup) or `MAMS` to compare samplers on the same posterior.
 
+After a run, four tabs inspect the posterior:
+
+- **Summary** has the estimates with R̂, bulk and tail effective sample size, and Monte Carlo standard error.
+- **Traces & Rank-ECDF** shows whether the chains agree on a parameter.
+- **Prior-PC & PPC** compares the data with data simulated from the prior or the posterior. `Prior predictive` runs the prior check without sampling.
+- **PSIS-LOO** estimates out-of-sample fit and counts the observations for which that estimate is not reliable.
+
+**Copy link** puts the model and its data in a link. They are stored after the `#`, so the browser does not send them to a server.
+
 Select **Reset example** to restore the original model and data. See [Functions & Distributions](/docs/reference/functions-and-distributions/) for all built-in distributions, functions, and supports.

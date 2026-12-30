@@ -16,6 +16,7 @@ export type CheckResult = {
   ok: boolean;
   hash?: string | null;
   model_name?: string | null;
+  dims?: string[];
   params?: number;
   factors?: number;
   emits?: number;
@@ -55,7 +56,54 @@ export type ParamSummary = {
   q95: number | null;
   rhat: number | null;
   ess_bulk: number;
+  /** Missing in bundles from before the inspection payloads. */
+  ess_tail?: number;
+  mcse?: number | null;
 };
+
+/** JSON has no NaN or infinity, so values that are not finite arrive as null. */
+type Values = (number | null)[];
+
+/** Draws of one scalar parameter, by chain. Long chains keep evenly spaced draws. */
+export type ParamTrace = { name: string; chains: Values[] };
+
+/** Simulated data beside the observed data, both in the order of the observations. */
+export type PredictiveObservable = {
+  name: string;
+  observed: Values;
+  n_obs: number;
+  q05: Values;
+  q25: Values;
+  q50: Values;
+  q75: Values;
+  q95: Values;
+  sample_draws: Values[];
+  obs_truncated: boolean;
+};
+
+export type Ppc = {
+  available: boolean;
+  reason?: string;
+  n_draws_used: number;
+  observables: PredictiveObservable[];
+};
+
+export type Loo = {
+  available: boolean;
+  reason?: string;
+  elpd_loo?: number;
+  se_elpd_loo?: number;
+  p_loo?: number;
+  waic?: number;
+  max_pareto_k?: number;
+  n_obs: number;
+  n_draws: number;
+  pareto_k: Values;
+  pareto_k_truncated: boolean;
+  k_counts: { good: number; ok: number; bad: number; very_bad: number };
+};
+
+export type PriorPredictive = { n_draws: number; observables: PredictiveObservable[] };
 
 export type SampleResult = {
   model_hash: string;
@@ -69,6 +117,11 @@ export type SampleResult = {
   divergences: number;
   total_draws: number;
   summaries: ParamSummary[];
+  /** Missing in bundles from before the inspection payloads, like the fields below. */
+  chain_draws?: ParamTrace[];
+  chain_draws_total_params?: number;
+  ppc?: Ppc;
+  loo?: Loo;
 };
 
 export type SamplerInfo = {
@@ -97,6 +150,13 @@ type Wasm = {
     seed: bigint,
     sampler: string,
   ) => string;
+  prior_predictive_num?: (
+    source: string,
+    data: string,
+    model: undefined,
+    draws: number,
+    seed: bigint,
+  ) => string;
 };
 
 // Bundles from before the sampler option always run NUTS.
@@ -107,8 +167,13 @@ const NUTS_ONLY: SamplerInfo[] = [
 /** A fixed seed, so a run gives the same draws every time. */
 const SEED = 42n;
 
+/** The most draws the compiler simulates for a prior predictive check. */
+const PRIOR_DRAWS = 200;
+
 export class Engine {
   readonly samplers: SamplerInfo[];
+  /** False for bundles from before `prior_predictive_num`. */
+  readonly simulatesPriors: boolean;
   private loads = 0;
 
   private constructor(
@@ -117,6 +182,7 @@ export class Engine {
     private wasm: Wasm | null,
   ) {
     this.samplers = wasm?.list_samplers ? JSON.parse(wasm.list_samplers()) : NUTS_ONLY;
+    this.simulatesPriors = !!wasm?.prior_predictive_num;
   }
 
   static async load(entry: string): Promise<Engine> {
@@ -144,6 +210,16 @@ export class Engine {
       await this.call((w) =>
         w.sample_num(source, data, undefined, o.chains, o.warmup, o.draws, SEED, o.sampler),
       ),
+    );
+  }
+
+  /** Data simulated from the priors alone, without sampling. */
+  async priorPredictive(source: string, data: string): Promise<PriorPredictive> {
+    return JSON.parse(
+      await this.call((w) => {
+        if (!w.prior_predictive_num) throw new Error('This build cannot simulate from the priors.');
+        return w.prior_predictive_num(source, data, undefined, PRIOR_DRAWS, SEED);
+      }),
     );
   }
 

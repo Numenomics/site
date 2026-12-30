@@ -3,6 +3,14 @@ import presets from '../data/playground-presets.json';
 import { prettyJson } from '../playground/playground';
 
 const [first] = presets;
+
+const views = [
+  ['compiler', 'Compiler'],
+  ['summary', 'Summary'],
+  ['traces', 'Traces & Rank-ECDF'],
+  ['predictive', 'Prior-PC & PPC'],
+  ['loo', 'PSIS-LOO'],
+] as const;
 ---
 
 <section
@@ -21,10 +29,12 @@ const [first] = presets;
     }
   </div>
   <p class="num-pg-description" data-pg="description">{first.description}</p>
+  <div class="num-pg-notice" data-pg="notice" role="status" hidden></div>
 
   <div class="num-pg-bar">
     <div class="num-pg-group">
       <button type="button" class="is-primary" data-pg-action="sample" disabled>Sample</button>
+      <button type="button" data-pg-action="prior" data-pg="prior" disabled>Prior predictive</button>
       <button type="button" data-pg-action="explain" disabled>Explain</button>
       <button type="button" data-pg-action="check" disabled>Check</button>
       <button type="button" data-pg-action="format" data-pg="format" disabled>Format</button>
@@ -74,7 +84,10 @@ const [first] = presets;
     <div class="num-pg-pane">
       <div class="num-pg-pane-head">
         <label for="num-pg-source" data-pg="source-label">Model (.num)</label>
-        <button type="button" data-pg="reset" hidden>Reset example</button>
+        <span class="num-pg-group">
+          <button type="button" data-pg="reset" hidden>Reset example</button>
+          <button type="button" data-pg="share">Copy link</button>
+        </span>
       </div>
       <textarea
         id="num-pg-source"
@@ -98,17 +111,51 @@ const [first] = presets;
         wrap="off">{prettyJson(first.data)}</textarea>
     </div>
 
-    <div class="num-pg-pane">
+    <div class="num-pg-pane num-pg-results" data-pg="results">
       <div class="num-pg-pane-head">
         <span>Result</span>
         <span role="status" data-pg="status">Loading compiler…</span>
       </div>
+      <div class="num-pg-views" role="tablist" aria-label="Result">
+        {
+          views.map(([id, label], i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`num-pg-tab-${id}`}
+              aria-controls={`num-pg-panel-${id}`}
+              aria-selected={String(i === 0)}
+              tabindex={i === 0 ? 0 : -1}
+              data-tab={id}
+            >
+              {label}
+            </button>
+          ))
+        }
+      </div>
+      <p class="num-pg-stale" data-pg="stale" hidden>
+        The model or data changed after this run. Run it again to update these results.
+      </p>
       <div class="num-pg-output-wrap">
-        <div class="num-pg-output" data-pg="output" tabindex="0" role="region" aria-label="Result">
-          <noscript>
-            <p>Enable JavaScript to run the playground, or run models locally with the CLI.</p>
-          </noscript>
-        </div>
+        {
+          views.map(([id], i) => (
+            <div
+              class="num-pg-output"
+              role="tabpanel"
+              id={`num-pg-panel-${id}`}
+              aria-labelledby={`num-pg-tab-${id}`}
+              data-pg={`panel-${id}`}
+              tabindex="0"
+              hidden={i > 0}
+            >
+              {i === 0 && (
+                <noscript>
+                  <p>Enable JavaScript to run the playground, or run models locally with the CLI.</p>
+                </noscript>
+              )}
+            </div>
+          ))
+        }
       </div>
     </div>
   </div>
@@ -125,6 +172,21 @@ const [first] = presets;
 
 {/* Global because the script creates the result panels, and scoped styles would miss them. */}
 <style is:global>
+  /*
+   * One colour for each chain, in a fixed order. The first four stay apart for every kind of
+   * colour blindness wherever the lines cross, and all eight stay apart from their neighbours.
+   */
+  .num-pg {
+    --num-chain-1: light-dark(#6d367e, #d36ab3);
+    --num-chain-2: light-dark(#d67814, #985001);
+    --num-chain-3: light-dark(#0997f3, #04a4ff);
+    --num-chain-4: light-dark(#206100, #96aa04);
+    --num-chain-5: light-dark(#a13972, #b42d5f);
+    --num-chain-6: light-dark(#3e9f7d, #48a886);
+    --num-chain-7: light-dark(#8760da, #7e57d1);
+    --num-chain-8: light-dark(#ad5c3e, #d05613);
+  }
+
   .num-pg {
     margin-top: 1rem;
     border: 1px solid var(--num-edge);
@@ -239,6 +301,45 @@ const [first] = presets;
     max-width: 110ch;
   }
 
+  .num-pg-notice {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--num-line);
+    margin-bottom: 0.85rem;
+    background: var(--num-plum-wash);
+    overflow-wrap: anywhere;
+  }
+
+  .num-pg-notice.is-err {
+    background: var(--num-clay-wash);
+  }
+
+  .num-pg-notice > div {
+    min-width: 0;
+    max-width: 90ch;
+  }
+
+  .num-pg-notice strong {
+    color: var(--num-ink);
+    font: 550 1.1875rem/1.3 var(--num-serif);
+  }
+
+  .num-pg .num-pg-notice input {
+    width: 100%;
+    margin-top: 0.35rem;
+    font: 0.8125rem/1.4 var(--num-mono);
+  }
+
+  .num-pg .num-pg-notice button {
+    flex: none;
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.875rem;
+  }
+
   .num-pg-bar,
   .num-pg-group,
   .num-pg-pills {
@@ -318,26 +419,528 @@ const [first] = presets;
     min-height: 7rem;
   }
 
-  /* Out of flow, so a long result scrolls instead of stretching the editors' row. */
+  .num-pg-results {
+    scroll-margin-top: calc(var(--sl-nav-height) + 0.5rem);
+  }
+
+  .num-pg-views {
+    display: flex;
+    gap: 0 1.1rem;
+    padding-inline: 1rem;
+    border-bottom: 1px solid var(--num-line);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .num-pg .num-pg-views button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--num-body);
+  }
+
+  .num-pg .num-pg-views button:hover:not([aria-selected='true']) {
+    border-color: transparent;
+  }
+
+  .num-pg .num-pg-views button[aria-selected='true'] {
+    border-bottom-color: var(--num-plum);
+    color: var(--num-plum);
+  }
+
+  .num-pg-flag {
+    display: inline-grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--num-copper);
+    color: var(--num-sheet);
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .num-pg-stale {
+    padding: 0.45rem 1rem;
+    border-bottom: 1px solid var(--num-line);
+    background: var(--num-copper-wash);
+    color: var(--num-ink);
+  }
+
   .num-pg-output-wrap {
     position: relative;
     flex: 1;
-    min-height: 29.5rem;
+    min-height: 24rem;
   }
 
   .num-pg-output {
-    position: absolute;
-    inset: 0;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     padding: 1rem;
-    overflow: auto;
   }
 
   .num-pg-output > * {
     flex: none;
+    min-width: 0;
   }
+
+  .num-pg-output a,
+  .num-pg-notice a {
+    color: var(--num-plum);
+    text-underline-offset: 0.15em;
+  }
+
+  .num-pg-muted {
+    color: var(--num-muted);
+    font-size: 0.875rem;
+  }
+
+  .num-pg-empty {
+    max-width: 60ch;
+    padding: 0.5rem 0;
+  }
+
+  .num-pg-empty p + p,
+  .num-pg-empty strong + p {
+    margin-top: 0.35rem;
+  }
+
+  .num-pg-empty strong {
+    color: var(--num-ink);
+    font: 550 1.25rem/1.25 var(--num-serif);
+  }
+
+  .num-pg-heading,
+  .num-pg-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+  }
+
+  .num-pg-heading {
+    margin-bottom: 0.35rem;
+    font-size: 0.875rem;
+  }
+
+  .num-pg-heading h3 {
+    margin: 0;
+    margin-inline-end: auto;
+  }
+
+  .num-pg-heading > span {
+    color: var(--num-muted);
+  }
+
+  .num-pg-dropdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+  }
+
+  .num-pg .num-pg-dropdown select {
+    min-width: 0;
+    max-width: 14rem;
+    font-family: var(--num-mono);
+    font-size: 0.8125rem;
+  }
+
+  .num-pg-choice {
+    display: inline-flex;
+    max-width: 100%;
+    align-self: flex-start;
+  }
+
+  .num-pg .num-pg-choice button {
+    min-height: 1.9rem;
+    margin-inline-start: -1px;
+    padding: 0.15rem 0.7rem;
+    border-radius: 0;
+    font-size: 0.875rem;
+  }
+
+  .num-pg .num-pg-choice button:first-child {
+    margin: 0;
+    border-start-start-radius: 4px;
+    border-end-start-radius: 4px;
+  }
+
+  .num-pg .num-pg-choice button:last-child {
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+
+  .num-pg .num-pg-choice button[aria-pressed='true'] {
+    position: relative;
+    border-color: var(--num-plum);
+    background: var(--num-plum-wash);
+    color: var(--num-plum);
+  }
+
+  /* Run facts: one row of figures, divided by hairlines. */
+  .num-pg-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.5rem;
+    margin: 0;
+    padding-block: 0.6rem;
+    border-block: 1px solid var(--num-line);
+  }
+
+  .num-pg-facts dt {
+    color: var(--num-muted);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .num-pg-facts dd {
+    margin: 0;
+    color: var(--num-ink);
+    font: 550 1.125rem/1.3 var(--num-serif);
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+  }
+
+  .num-pg-facts .is-warn dd {
+    color: var(--num-copper);
+  }
+
+  .num-pg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    /* Lines up the first line key with the text above. */
+    margin-inline-start: -0.65rem;
+  }
+
+  .num-pg .num-pg-legend button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 1.75rem;
+    padding: 0.05rem 0.6rem;
+    border-color: transparent;
+    font-size: 0.875rem;
+  }
+
+  .num-pg .num-pg-legend button[aria-pressed='true'] {
+    border-color: var(--num-edge);
+    background: var(--num-wash);
+  }
+
+  .num-pg-legend i,
+  .num-pg-tip i {
+    flex: none;
+    width: 0.9rem;
+    height: 3px;
+    border-radius: 1px;
+  }
+
+  .num-pg-plot {
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .num-pg-plot svg {
+    display: block;
+    cursor: crosshair;
+  }
+
+  .num-pg-plot text {
+    fill: var(--num-body);
+    font: 12px var(--num-sans);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-plot .is-title {
+    fill: var(--num-muted);
+  }
+
+  .num-pg-plot :is(line, path) {
+    fill: none;
+    stroke-linejoin: round;
+  }
+
+  .num-pg-plot .is-grid {
+    stroke: var(--num-line);
+    stroke-opacity: 0.6;
+  }
+
+  .num-pg-plot :is(.is-axis, .is-zero),
+  .num-pg-cursor line {
+    stroke: var(--num-edge);
+  }
+
+  .num-pg-cursor circle {
+    stroke: var(--num-sheet);
+    stroke-width: 1.5;
+  }
+
+  .num-pg-plot .is-chain {
+    stroke-width: 1.2;
+  }
+
+  .num-pg-plot .is-dim {
+    opacity: 0.18;
+  }
+
+  .num-pg-plot .is-band {
+    fill: var(--num-wash);
+    stroke: var(--num-edge);
+    stroke-dasharray: 3 3;
+  }
+
+  .num-pg-tip {
+    position: absolute;
+    top: 1.75rem;
+    z-index: 1;
+    width: max-content;
+    max-width: 14rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--num-edge);
+    border-radius: 4px;
+    background: var(--num-sheet);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    pointer-events: none;
+  }
+
+  .num-pg-tip div {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .num-pg-tip strong {
+    color: var(--num-ink);
+    font-weight: 500;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-tip :is(p, span) {
+    color: var(--num-muted);
+  }
+
+  .num-pg-tip i:not([style]) {
+    display: none;
+  }
+
+  /* Draws from the prior and from the posterior keep separate colours. */
+  .num-pg {
+    --pg-draw: var(--num-plum);
+  }
+
+  .num-pg .is-prior {
+    --pg-draw: light-dark(#0b6fb3, #4fb4f5);
+  }
+
+  .num-pg-plot .is-simulated {
+    stroke: var(--pg-draw);
+    stroke-opacity: 0.28;
+  }
+
+  .num-pg-plot .is-observed {
+    stroke: var(--num-ink);
+    stroke-width: 2.75;
+  }
+
+  .num-pg-plot :is(.is-outer, .is-inner) {
+    stroke: var(--pg-draw);
+  }
+
+  .num-pg-plot .is-outer {
+    stroke-opacity: 0.4;
+  }
+
+  .num-pg-plot .is-inner {
+    stroke-opacity: 0.65;
+  }
+
+  .num-pg-plot .is-point {
+    fill: var(--num-ink);
+    stroke: var(--num-sheet);
+  }
+
+  .num-pg-plot .is-point.is-outside {
+    fill: var(--num-sheet);
+    stroke: var(--num-ink);
+    stroke-width: 2;
+  }
+
+  .num-pg-plot .is-point.is-unknown {
+    fill: var(--num-copper);
+  }
+
+  .num-pg-plot .is-dense {
+    stroke: none;
+  }
+
+  .num-pg-plot .is-dense.is-outside {
+    stroke: var(--num-ink);
+    stroke-width: 1.25;
+  }
+
+  .num-pg-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .num-pg-key i {
+    width: 0.9rem;
+    height: 3px;
+    background: var(--pg-draw);
+  }
+
+  .num-pg-key .is-observed {
+    background: var(--num-ink);
+  }
+
+  .num-pg-key .is-simulated {
+    height: 1.5px;
+    opacity: 0.6;
+  }
+
+  .num-pg-key :is(.is-inner, .is-outer) {
+    width: 0.6rem;
+    height: 0.9rem;
+    opacity: 0.75;
+  }
+
+  .num-pg-key .is-outer {
+    width: 0.25rem;
+    opacity: 0.4;
+  }
+
+  .num-pg-key .is-point {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--num-ink);
+  }
+
+  .num-pg-key .is-point.is-outside {
+    border: 2px solid var(--num-ink);
+    background: none;
+  }
+
+  .num-pg-key .is-point.is-unknown {
+    background: var(--num-copper);
+  }
+
+  /* elpd_loo and the k̂ counts share a box, so the estimate is never read without them. */
+  .num-pg-elpd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--num-edge);
+    border-radius: 4px;
+  }
+
+  .num-pg-elpd.is-warn {
+    border-color: var(--num-copper);
+  }
+
+  .num-pg-elpd p {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .num-pg-elpd p span {
+    color: var(--num-muted);
+  }
+
+  .num-pg-elpd p strong {
+    color: var(--num-ink);
+    font: 550 2.25rem/1.15 var(--num-serif);
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+  }
+
+  .num-pg-elpd p small {
+    font-size: 1.125rem;
+  }
+
+  .num-pg-elpd p em {
+    color: var(--num-copper);
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  .num-pg-counts {
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .num-pg-counts caption {
+    color: var(--num-muted);
+    text-align: start;
+  }
+
+  .num-pg-counts :is(th, td) {
+    padding: 0.1rem 0 0.1rem 1.25rem;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .num-pg-counts th {
+    padding-inline-start: 0;
+    color: var(--num-ink);
+    font-weight: 400;
+    text-align: start;
+  }
+
+  .num-pg-counts td:last-child {
+    color: var(--num-ink);
+    font-weight: 500;
+  }
+
+  .num-pg-counts .is-hot :is(th, td) {
+    color: var(--num-clay);
+    font-weight: 500;
+  }
+
+  .num-pg-counts i {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-inline-end: 0.5rem;
+    border-radius: 50%;
+  }
+
+  .num-pg {
+    --pg-k-good: var(--num-moss);
+    --pg-k-ok: var(--num-muted);
+    --pg-k-bad: var(--num-copper);
+    --pg-k-very-bad: var(--num-clay);
+  }
+
+  .num-pg-counts .is-good { background: var(--pg-k-good); }
+  .num-pg-counts .is-ok { background: var(--pg-k-ok); }
+  .num-pg-counts .is-bad { background: var(--pg-k-bad); }
+  .num-pg-counts .is-very_bad { background: var(--pg-k-very-bad); }
+  .num-pg-pareto circle.is-good { fill: var(--pg-k-good); }
+  .num-pg-pareto circle.is-ok { fill: var(--pg-k-ok); }
+  .num-pg-pareto circle.is-bad { fill: var(--pg-k-bad); }
+  .num-pg-pareto circle.is-very_bad { fill: var(--pg-k-very-bad); }
+  .num-pg-pareto .is-stem { stroke: var(--num-edge); stroke-opacity: 0.55; }
+  .num-pg-pareto :is(.is-limit-5, .is-limit-7, .is-limit-10) { stroke-dasharray: 5 3; }
+  .num-pg-pareto .is-limit-5 { stroke: var(--pg-k-ok); }
+  .num-pg-pareto .is-limit-7 { stroke: var(--pg-k-bad); stroke-width: 1.5; }
+  .num-pg-pareto .is-limit-10 { stroke: var(--pg-k-very-bad); }
 
   .num-pg[aria-busy] .num-pg-output {
     opacity: 0.55;
@@ -364,6 +967,11 @@ const [first] = presets;
     background: var(--num-moss-wash);
   }
 
+  .num-pg-card.is-warn {
+    border-color: var(--num-copper);
+    background: var(--num-copper-wash);
+  }
+
   .num-pg-card.is-err {
     border-color: var(--num-clay);
     background: var(--num-clay-wash);
@@ -386,11 +994,6 @@ const [first] = presets;
   .num-pg-pill.is-ok {
     border-color: var(--num-moss);
     color: var(--num-moss);
-  }
-
-  .num-pg-pill.is-warn {
-    border-color: var(--num-copper);
-    color: var(--num-copper);
   }
 
   .num-pg-pill.is-err {
@@ -435,9 +1038,6 @@ const [first] = presets;
 
   .num-pg-svg {
     display: block;
-    width: 100%;
-    max-width: 40rem;
-    height: auto;
   }
 
   .num-pg-svg line {
@@ -465,8 +1065,12 @@ const [first] = presets;
     font: 12px var(--num-mono);
   }
 
+  /* The shade on the right edge shows that more columns follow. It scrolls away at the end. */
   .num-pg-table {
     overflow-x: auto;
+    background:
+      linear-gradient(to left, var(--num-sheet) 40%, transparent) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--num-line), transparent) right / 1rem 100% no-repeat scroll;
   }
 
   .num-pg-table table {
@@ -477,7 +1081,7 @@ const [first] = presets;
   }
 
   .num-pg-table :is(th, td) {
-    padding: 0.3rem 0.5rem;
+    padding: 0.3rem 0 0.3rem 0.75rem;
     border-bottom: 1px solid var(--num-line);
     text-align: right;
     white-space: nowrap;
@@ -487,21 +1091,42 @@ const [first] = presets;
     font-weight: 500;
   }
 
+  .num-pg-table thead th {
+    color: var(--num-muted);
+  }
+
+  /* Parameter names stay in view while the numbers scroll. */
   .num-pg-table th:first-child {
-    padding-inline-start: 0;
+    position: sticky;
+    left: 0;
+    padding-inline: 0 0.25rem;
+    background: var(--num-sheet);
     text-align: left;
-    font-family: var(--num-mono);
-    font-weight: 400;
+  }
+
+  .num-pg-table tbody th {
+    color: var(--num-ink);
+    font: 0.8125rem/1.4 var(--num-mono);
   }
 
   .num-pg-table .is-warn {
     background: var(--num-copper-wash);
     color: var(--num-copper);
+    font-weight: 500;
+    box-shadow: 0.3rem 0 0 var(--num-copper-wash);
   }
 
   @media (min-width: 64rem) {
     .num-pg-grid {
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    /* Out of flow, so a long result scrolls instead of stretching the editors' row. */
+    .num-pg-output {
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      scrollbar-gutter: stable;
     }
   }
 
