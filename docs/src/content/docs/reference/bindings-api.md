@@ -54,7 +54,7 @@ numenomics fmt <file.num|dir|->... [--stdin] [--check] [--write] [--json]
 Show which rewrite passes fire, and why.
 
 ```sh
-numenomics explain <file.num> [--model <name>] [--data <data.json>] [--optimize <0..7>] [--ablate-pass <name>] [--mermaid] [--plan-json] [--json]
+numenomics explain <file.num> [--model <name>] [--data <data.json|csv|tsv|parquet>] [--optimize <0..7>] [--ablate-pass <name>] [--mermaid] [--plan-json] [--json]
 ```
 
 | Option | Meaning |
@@ -72,7 +72,7 @@ numenomics explain <file.num> [--model <name>] [--data <data.json>] [--optimize 
 Emit a declarative inference-plan/v3 or contract-program/v3 JSON plan (0 ns runtime cost).
 
 ```sh
-numenomics plan <file.num> [--model <name>] [--data <data.json>] [--optimize <0..7>] [--ablate-pass <name>] [--chains N] [--engine cascade|nuts] [--mode cascade|nuts] [--output-contract independent-batch|integral-estimate] [--evidence] [--kernel hmc|adaptive-walnuts|mams] [--format plan|contract|rewrite-pair] [--contract] [--rewrite-pair] [--json]
+numenomics plan <file.num> [--model <name>] [--data <data.json|csv|tsv|parquet>] [--optimize <0..7>] [--ablate-pass <name>] [--chains N] [--engine cascade|nuts] [--mode cascade|nuts] [--output-contract independent-batch|integral-estimate] [--evidence] [--kernel hmc|adaptive-walnuts|mams] [--format plan|contract|rewrite-pair] [--contract] [--rewrite-pair] [--json]
 ```
 
 | Option | Meaning |
@@ -97,7 +97,7 @@ numenomics plan <file.num> [--model <name>] [--data <data.json>] [--optimize <0.
 Time gradients before and after the certified rewrites.
 
 ```sh
-numenomics bench <file.num> --data <data.json> [--model <name>] [--ablate-pass <name>] [--iters N] [--card] [--svg <path>] [--json]
+numenomics bench <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--ablate-pass <name>] [--iters N] [--card] [--svg <path>] [--json]
 ```
 
 | Option | Meaning |
@@ -115,7 +115,7 @@ numenomics bench <file.num> --data <data.json> [--model <name>] [--ablate-pass <
 Draw from the posterior (Cascade by default).
 
 ```sh
-numenomics sample <file.num> --data <data.json> [--model <name>] [--ablate-pass <name>] [--engine cascade|nuts|pathfinder|laplace|optimize] [--mode cascade|nuts|pathfinder|laplace|optimize] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--plan-json] [--json]
+numenomics sample <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--ablate-pass <name>] [--engine cascade|nuts|pathfinder|laplace|optimize] [--mode cascade|nuts|pathfinder|laplace|optimize] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--plan-json] [--json]
 ```
 
 | Option | Meaning |
@@ -138,7 +138,7 @@ numenomics sample <file.num> --data <data.json> [--model <name>] [--ablate-pass 
 Compute MAP / penalized-MLE point estimate via L-BFGS.
 
 ```sh
-numenomics optimize <file.num> --data <data.json> [--model <name>] [--jacobian|--no-jacobian] [--max-iters N] [--grad-tol TOL] [--seed S] [--json]
+numenomics optimize <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--jacobian|--no-jacobian] [--max-iters N] [--grad-tol TOL] [--seed S] [--json]
 ```
 
 | Option | Meaning |
@@ -157,7 +157,7 @@ numenomics optimize <file.num> --data <data.json> [--model <name>] [--jacobian|-
 Compute Laplace Gaussian approximation at the MAP mode.
 
 ```sh
-numenomics laplace <file.num> --data <data.json> [--model <name>] [--draws N] [--max-iters N] [--grad-tol TOL] [--seed S] [--save-fit <path.numfit>] [--json]
+numenomics laplace <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--draws N] [--max-iters N] [--grad-tol TOL] [--seed S] [--save-fit <path.numfit>] [--json]
 ```
 
 | Option | Meaning |
@@ -176,7 +176,7 @@ numenomics laplace <file.num> --data <data.json> [--model <name>] [--draws N] [-
 Run multi-path Pathfinder with PSIS importance resampling.
 
 ```sh
-numenomics pathfinder <file.num> --data <data.json> [--model <name>] [--paths N] [--draws N] [--draws-per-path N] [--max-evals-per-path N] [--seed S] [--save-fit <path.numfit>] [--json]
+numenomics pathfinder <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--paths N] [--draws N] [--draws-per-path N] [--max-evals-per-path N] [--seed S] [--save-fit <path.numfit>] [--json]
 ```
 
 | Option | Meaning |
@@ -196,12 +196,12 @@ numenomics pathfinder <file.num> --data <data.json> [--model <name>] [--paths N]
 Predict new data from a saved fit.
 
 ```sh
-numenomics predict <fit.numfit> --newdata <data.json> [--kind linpred|epred|predict] [--allow-new-levels|--no-allow-new-levels] [--seed S] [--json]
+numenomics predict <fit.numfit> --newdata <data.json|csv|tsv|parquet> [--kind linpred|epred|predict] [--allow-new-levels|--no-allow-new-levels] [--seed S] [--json]
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `--newdata <data.json>` | Dimension sizes and covariates to predict at. |
+| `--newdata <data.json\|csv\|tsv\|parquet>` | Dimension sizes and covariates to predict at (JSON, CSV, TSV, or Parquet). |
 | `--kind <kind>` | linpred, epred, or predict (default). |
 | `--allow-new-levels` | Draw effects of unseen groups from their prior (default). |
 | `--no-allow-new-levels` | Fail on unseen groups. |
@@ -213,7 +213,7 @@ numenomics predict <fit.numfit> --newdata <data.json> [--kind linpred|epred|pred
 Estimate out-of-sample fit with PSIS-LOO and WAIC.
 
 ```sh
-numenomics loo <fit.numfit> --data <data.json> [--json]
+numenomics loo <fit.numfit> --data <data.json|csv|tsv|parquet> [--json]
 ```
 
 | Option | Meaning |
@@ -226,7 +226,7 @@ numenomics loo <fit.numfit> --data <data.json> [--json]
 Compare fitted models by PSIS-LOO ELPD and stacking weights.
 
 ```sh
-numenomics loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json>] [--names <a,b,...>] [--loos <loos.json>] [--json]
+numenomics loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json|csv|tsv|parquet>] [--names <a,b,...>] [--loos <loos.json>] [--json]
 ```
 
 | Option | Meaning |
@@ -241,7 +241,7 @@ numenomics loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json>] [--na
 Test how sensitive the posterior is to prior and likelihood.
 
 ```sh
-numenomics priorsense <fit.numfit> --data <data.json> [--alpha 1.05] [--json]
+numenomics priorsense <fit.numfit> --data <data.json|csv|tsv|parquet> [--alpha 1.05] [--json]
 ```
 
 | Option | Meaning |
@@ -255,7 +255,7 @@ numenomics priorsense <fit.numfit> --data <data.json> [--alpha 1.05] [--json]
 Check calibration of the sampler by simulation.
 
 ```sh
-numenomics sbc <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
+numenomics sbc <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--mode prior|posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
 ```
 
 | Option | Meaning |
@@ -279,7 +279,7 @@ numenomics sbc <file.num> --data <data.json> [--model <name>] [--mode prior|post
 Replay certificates and compare densities with the reference interpreter.
 
 ```sh
-numenomics audit <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
+numenomics audit <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
 ```
 
 | Option | Meaning |
@@ -296,7 +296,7 @@ numenomics audit <file.num> --data <data.json> [--model <name>] [--receipt] [--n
 Audit every optimization level and name the first bad pass.
 
 ```sh
-numenomics bisect <file.num> --data <data.json> [--model <name>] [--json]
+numenomics bisect <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--json]
 ```
 
 | Option | Meaning |

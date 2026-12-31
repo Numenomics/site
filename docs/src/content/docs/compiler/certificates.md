@@ -45,7 +45,7 @@ structure SoundRewrite (μ : Measure X) (ν : Measure Y) (K : Kernel Y X) : Prop
 | Pass 5 | Partial centering with one exponent per group | `pass5.partial_center` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.partialCenter_hierarchical_sound` |
 | Pass 5 | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) | `non_center_chart` | `NonCenter.lean`<br>`NumenomicsPPL.nonCenter_sound` |
 
-`pass5.thin_qr` and `pass5.partial_center` run only [when a Rust program supplies data at compile time](/docs/compiler/passes/#pass-5-reparameterization).
+`pass5.thin_qr` and `pass5.partial_center` can run only [when you supply data](/docs/compiler/passes/#pass-5-reparameterization). This holds for the CLI, Python, R, Julia, MCP, WebAssembly, and Rust.
 
 ### Cascade rules
 
@@ -231,7 +231,7 @@ Entries are scoped per model (`<model>:<key>`, or `<model>:model_hash` when `ass
 
 ## Rewrite graph export (`explain --mermaid`)
 
-`numenomics explain <file.num> [--data <data.json>] --mermaid` (and the `mermaid` field of `explain --json` / MCP `num_explain`) outputs a `flowchart LR` graph from `Model (orig_dim coords)` through each fired Pass 3–6 step to `ReducedPosterior (reduced_dim coords)` and `Reconstruction Kernel K(q, seed)`:
+`numenomics explain <file.num> [--data <data.json|csv|tsv|parquet>] --mermaid` (and the `mermaid` field of `explain --json` / MCP `num_explain`) outputs a `flowchart LR` graph from `Model (orig_dim coords)` through each fired Pass 3–6 step to `ReducedPosterior (reduced_dim coords)` and `Reconstruction Kernel K(q, seed)`:
 
 ```bash
 numenomics explain schools.num --data data.json --mermaid
