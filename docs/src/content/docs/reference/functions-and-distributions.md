@@ -42,7 +42,7 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | `scaled_inv_chi_square(nu, s)` | Scaled inverse chi-square with scale `s`. | > 0 |
 | `beta_prime(alpha, beta)` | Beta prime. | > 0 |
 | `frechet(alpha, sigma)` | Fréchet with shape `alpha` and scale `sigma`. | > 0 |
-| `pareto(m, alpha)` | Pareto (type I) with minimum `m` and shape `alpha`. | > `m` |
+| `pareto(m, alpha)` | Pareto (type I) with minimum `m` and shape `alpha`. | >= `m` |
 | `gompertz(eta, b)` | Gompertz survival time. | > 0 |
 | `inv_gaussian(mu, lambda)` | Inverse Gaussian with mean `mu` and shape `lambda`. | > 0 |
 | `shifted_lognormal(mu, sigma, ndt)` | Log-normal shifted by the non-decision time `ndt`. | > `ndt` |
@@ -234,8 +234,8 @@ Passing `x` alone reduces over every dimension. Pass dimension names to reduce o
 | `trace(A)` | Sum of the diagonal of a square matrix. |
 | `diagonal(A)` | Diagonal of a square matrix, as a vector. |
 | `cumulative_sum(x)` | Running sums of a vector. |
-| `variance(x)` | Sample variance of all elements, with divisor `n - 1`. |
-| `sd(x)` | Sample standard deviation of all elements, with divisor `n - 1`. |
+| `variance(x)` | Sample variance of all elements, with divisor `max(n - 1, 1)`. A single element gives 0. |
+| `sd(x)` | Sample standard deviation of all elements: the square root of `variance(x)`. A single element gives 0. |
 
 ### Covariance kernels
 

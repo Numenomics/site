@@ -284,7 +284,7 @@ While you develop a model, three methods give a quick answer without full sampli
 
 | Method | Result |
 | :--- | :--- |
-| `optimize` | Point estimate at the posterior mode |
+| `optimize` | Mode of the reduced posterior, for the variables that stay in the sampler |
 | `laplace` | Draws from a Gaussian fitted at the mode |
 | `pathfinder` | Draws from Gaussians fitted along several optimization paths |
 
@@ -318,6 +318,8 @@ While you develop a model, three methods give a quick answer without full sampli
     ```
   </TabItem>
 </Tabs>
+
+In this model, `optimize` returns the mode of `mu`, `tau`, and `sigma`. The compiler has integrated out the school effects, so each `alpha` in the output is one random draw given that mode, not an optimized value.
 
 Use `sample` for the results you report.
 

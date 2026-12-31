@@ -96,7 +96,7 @@ const DISTRIBUTIONS = {
     scaled_inv_chi_square: ['Scaled inverse chi-square with scale `s`.', '> 0'],
     beta_prime: ['Beta prime.', '> 0'],
     frechet: ['Fréchet with shape `alpha` and scale `sigma`.', '> 0'],
-    pareto: ['Pareto (type I) with minimum `m` and shape `alpha`.', '> `m`'],
+    pareto: ['Pareto (type I) with minimum `m` and shape `alpha`.', '>= `m`'],
     gompertz: ['Gompertz survival time.', '> 0'],
     inv_gaussian: ['Inverse Gaussian with mean `mu` and shape `lambda`.', '> 0'],
     shifted_lognormal: ['Log-normal shifted by the non-decision time `ndt`.', '> `ndt`'],
@@ -299,8 +299,8 @@ const LINALG = {
   trace: 'Sum of the diagonal of a square matrix.',
   diagonal: 'Diagonal of a square matrix, as a vector.',
   cumulative_sum: 'Running sums of a vector.',
-  variance: 'Sample variance of all elements, with divisor `n - 1`.',
-  sd: 'Sample standard deviation of all elements, with divisor `n - 1`.',
+  variance: 'Sample variance of all elements, with divisor `max(n - 1, 1)`. A single element gives 0.',
+  sd: 'Sample standard deviation of all elements: the square root of `variance(x)`. A single element gives 0.',
 };
 
 const LPDFS = {
@@ -739,7 +739,11 @@ function julia() {
   for (const m of text.matchAll(/^"""\n((?: {4}[^\n]+\n)+)([\s\S]*?)"""/gm)) {
     const signature = squash(m[1]);
     const name = /^(?:struct )?([\w!]+)/.exec(signature)?.[1];
-    if (name && !docs.has(name)) docs.set(name, { signature, doc: m[2] });
+    if (!name) continue;
+    // A function can have several documented methods. List each one.
+    const methods = docs.get(name) ?? [];
+    if (!methods.some((d) => d.signature === signature)) methods.push({ signature, doc: m[2] });
+    docs.set(name, methods);
   }
   const undocumented = describer(
     {
@@ -752,20 +756,20 @@ function julia() {
   const types = [];
   const constants = [];
   for (const name of exported) {
-    const d = docs.get(name);
     if (/^[A-Z][A-Z0-9_]+$/.test(name)) {
       constants.push(code(name));
     } else if (/^[A-Z]/.test(name)) {
       types.push(code(name));
     } else {
-      if (!d) fail(`Julia \`${name}\` is exported but has no docstring`);
-      const about = d.doc.trim() ? summary(d.doc) : undocumented.get(name);
-      functionsOut.push(item(d.signature, about));
+      const methods = docs.get(name) ?? fail(`Julia \`${name}\` is exported but has no docstring`);
+      for (const d of methods) {
+        functionsOut.push(item(d.signature, d.doc.trim() ? summary(d.doc) : undocumented.get(name)));
+      }
     }
   }
   undocumented.done();
-  const fit = docs.get('summary') ?? fail('Julia summary has no docstring');
-  functionsOut.push(item(fit.signature, summary(fit.doc)));
+  const fits = docs.get('summary') ?? fail('Julia summary has no docstring');
+  for (const fit of fits) functionsOut.push(item(fit.signature, summary(fit.doc)));
   return `${functionsOut.join('\n')}\n\nExported types: ${types.join(', ')}.\n\nExported constants: ${constants.join(', ')}.`;
 }
 

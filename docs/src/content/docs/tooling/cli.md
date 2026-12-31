@@ -43,7 +43,9 @@ COMMANDS:
 | `.csv` | Comma-separated table with a header row |
 | `.tsv`, `.tab` | Tab-separated table with a header row |
 | `.parquet`, `.pq` | Parquet table |
-| Any other | JSON object |
+| `.json` | JSON object |
+
+For any other extension, a file that starts with the bytes `PAR1` is read as Parquet. Everything else is read as JSON.
 
 ### JSON
 
@@ -174,7 +176,7 @@ Compiles the model, binds the data, runs Cascade, reconstructs eliminated variab
 | `nuts` | No-U-Turn Sampler |
 | `pathfinder` | Multi-path Pathfinder approximation |
 | `laplace` | Gaussian approximation at the posterior mode |
-| `optimize` | Point estimate at the posterior mode |
+| `optimize` | Mode of the [reduced posterior](#optimize-laplace-and-pathfinder) |
 
 ## `optimize`, `laplace`, and `pathfinder`
 
@@ -184,9 +186,10 @@ numenomics laplace schools.num --data schools.json --draws 1000 --save-fit lapla
 numenomics pathfinder schools.num --data schools.json --paths 4 --draws 1000 --save-fit pathfinder.numfit
 ```
 
-These commands give a fast approximation. They run on the reduced model, so eliminated variables stay exact given the sampled ones. Use `sample` for final results.
+These commands give a fast approximation. They run on the reduced model, after the compiler has integrated out the variables it can eliminate. Use `sample` for final results.
 
-- `optimize` finds the posterior mode with L-BFGS. By default it maximizes the density on the unconstrained scale. `--no-jacobian` maximizes it on the constrained scale, which gives a penalized maximum-likelihood estimate.
+- `optimize` finds the mode of the reduced posterior with L-BFGS. By default it maximizes the density on the unconstrained scale. `--no-jacobian` maximizes it on the constrained scale, which gives a penalized maximum-likelihood estimate.
+- `optimize` does not optimize eliminated variables. It draws them once from their conditional distribution at the mode, so their values change with `--seed`. In `schools.num`, `mu`, `tau`, and `sigma` are the mode, and each `alpha` is a random draw. To optimize every variable together, turn off elimination with `--ablate-pass` in `sample --engine optimize`.
 - `laplace` fits a Gaussian at the mode and draws from it.
 - `pathfinder` runs several optimization paths, fits a Gaussian along each, and resamples the draws by importance. It reports `pareto_k`. A value above 0.7 means that the approximation is poor.
 - `laplace` and `pathfinder` write `.numfit` files that `predict`, `loo`, and `priorsense` can read.
@@ -278,18 +281,22 @@ numenomics bench schools.num --data schools.json --iters 1000 --card --svg schoo
 numenomics bench schools.num --data schools.json --iters 1000 --json
 ```
 
-Benchmarks `optimize=0` against `optimize=6` over `--iters N` iterations and produces a speedup receipt containing median timings, `RefInterpreter` parity status, certificate count, hardware tag, and reproduction command:
+Times gradient evaluations for the original and the compiled model, and prints a receipt:
 
 ```text
-┌─ numenomics speedup receipt ──────────────────────────────────────────┐
-│ model:       schools (sha256: <model_hash>)                           │
-│ optimize=0:  median <t0> ms   (dims: <d0>, RefInterpreter parity N/A) │
-│ optimize=6:  median <t6> ms   (dims: <d6>, certs verified: <k>/<k>)   │
-│ speedup:     <t0/t6>x         parity: PASS (RefInterpreter, tol 1e-10)│
-│ hardware:    <os/arch/cpu>                                            │
-│ repro:       numenomics bench schools.num --data schools.json ...     │
-└───────────────────────────────────────────────────────────────────────┘
+numenomics speedup receipt
+model       schools (2b66d7273640)
+dims        11 -> 3  (72.73% reduced)
+before        0.754 us/grad  (optimize=0, 11d)
+after         0.520 us/grad  (optimize=6, 3d)
+  1.45x faster (wall median, 1000 iters)
+parity PASS (max_diff 2.8e-14)   certs 1 VERIFIED   hardware linux-x86_64
+reproduce: numenomics bench schools.num --data schools.json --iters 1000 --card
 ```
+
+- `before` and `after` are median times per gradient, in microseconds. They depend on your hardware.
+- `max_diff` is the largest difference from the reference interpreter.
+- `certs` is the number of certificates replayed.
 
 - `--card` prints the terminal receipt.
 - `--svg <path>` writes a standalone SVG receipt.

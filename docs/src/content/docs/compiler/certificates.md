@@ -3,16 +3,14 @@ title: Certificates & Lean 4
 description: The 19 certified rewrite rules and their Lean 4 theorems, inference plans, plan_validator, verification receipts, and assumption ledgers.
 ---
 
-The optimizer is untrusted. Every exact rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`.
+The optimizer is untrusted. Every compiler rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`. Each certificate names a Lean 4 theorem. For most rules, that theorem covers the whole rewrite. For three, it covers [one part of the calculation](#what-each-theorem-proves).
 
 ## `SoundRewrite` in Lean 4
 
-In `pudding/lean/src/NumenomicsPPL/`, every exact rewrite instantiates one measure-theoretic interface:
+`SoundRewrite` states that a rewrite preserves the original measure `μ`. Drawing from the reduced measure `ν` and then from the reconstruction kernel `K` gives `μ` again:
 
 ```lean
-structure SoundRewrite (μ : Measure X) where
-  ν : Measure Y
-  K : Kernel Y X
+structure SoundRewrite (μ : Measure X) (ν : Measure Y) (K : Kernel Y X) : Prop where
   markov : IsMarkovKernel K
   sound  : ν.bind K = μ
 ```
@@ -56,6 +54,22 @@ structure SoundRewrite (μ : Measure X) where
 | Sparse Gaussian whitening | `transport.sparse_gaussian` | `SparseGaussian.lean`<br>`Cascade.Transforms.SparseGaussian.map_backSolve_joint` |
 | Guarded transport for BYM2 spatial models | `transport.guarded_bym2` | `GuardedTransport.lean`<br>`Cascade.Transforms.GuardedTransport.map_guardedSemi_joint` |
 
+### What each theorem proves
+
+| Scope | Rules |
+| :--- | :--- |
+| Full `SoundRewrite`, including reconstruction | The other 14 compiler rules, subject to the trusted steps below |
+| Change of variables that preserves the joint measure | `transport.sparse_gaussian`, `transport.guarded_bym2` |
+| One part of the calculation | `pass4.kronecker_gp_marginal`, `pass4.dynamic_block_marginal`, `pass4.conjugate_dirichlet_multinomial` |
+
+The three partial theorems prove these identities:
+
+- `kron_add_noise_quadForm`: the quadratic form in the Gaussian density on the grid.
+- `dynamicBlock_logMarginal_deriv`: the derivative of the log marginal density.
+- `dirichletMultinom_logDensity_factorization`: the factorization of the log density.
+
+For these rules, the step from the identity to the full rewrite, including reconstruction, is trusted. Only the Dirichlet-multinomial certificate marks this step with a tag. `numenomics audit` tests the compiled result of every rule numerically.
+
 ### Trusted steps
 
 Some conjugate rewrites include a step that Lean does not prove. The certificate adds a `+trusted:` suffix to the theorem name and names that step:
@@ -70,9 +84,9 @@ Some conjugate rewrites include a step that Lean does not prove. The certificate
 
 ```rust
 enum Evidence {
-    Proved { theorem, witness }, // Discharged by Lean 4 + replayed by numenomics-cert
-    Tested { suite },            // Differential & analytic audit; refused under --certified
-    Assumed { by },              // e.g. stan-import before independent discharge
+    Proved { theorem, witness_hash }, // Lean 4 theorem + certificate replayed by numenomics-cert
+    Tested { suite },                // Differential and analytic tests
+    Assumed { by },                  // e.g. stan-import before independent discharge
 }
 ```
 
@@ -151,9 +165,10 @@ Both jobs:
 ## Verification layers
 
 1. Per-compile replay (`numenomics-cert`): Checks the SHA-256 digest and preconditions of every certificate on every compile.
-2. Lean 4 replay (`pudding`): Proves the rewrite rules (`SoundRewrite`) and finite-precision leaf bounds (`FloatLib`).
+2. Lean 4 replay (`pudding`): Proves the theorem named by each rule, within [the scope listed above](#what-each-theorem-proves), and finite-precision leaf bounds (`FloatLib`).
 3. Differential oracle (`numenomics-ref`): Independent reference interpreter sharing no kernels with the optimizer, checked by `numenomics audit` and `numenomics bisect` (`AUDIT_TOL = 1e-10`).
-4. `--certified` scope: Certifies that the compiled program evaluates the denoted measure within the listed leaf floating-point contracts on x86-64 Linux (other platforms are labeled `Tested`). It does not certify MCMC convergence or model fit.
+
+These layers check the rewrites and the compiled log density. They do not certify MCMC convergence or model fit.
 
 ## Independent auditability
 
