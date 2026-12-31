@@ -92,6 +92,8 @@ Each plot receives its own baseline intercept `a[p]` to capture soil differences
   </TabItem>
 </Tabs>
 
+The data can also be a table with the columns `plot`, `dose`, and `crop`. The CLI reads CSV, TSV, and Parquet files. Python, R, and Julia accept data frames. If `plot` holds text labels, the fit remembers them and uses them again in step 8. See [Data files](/docs/tooling/cli/#data-files).
+
 ## 2. Check and explain
 
 <Tabs>
@@ -203,6 +205,8 @@ AUDIT PASSED (1 cert(s) verified, max discrepancy 2.274e-13, grad discrepancy 5.
 
 Sampling finished with zero divergences. Yield increases by about 0.39 per fertilizer dose (90% interval 0.32 to 0.45).
 
+While you are still changing the model, use a fast approximation instead: `numenomics pathfinder crops.num --data crops.json`, or `optimize` and `laplace`. See [the quickstart](/docs/quickstart/#get-a-fast-approximation) for the Python, R, and Julia calls. The results on this page come from full sampling.
+
 ## 5. Compare with a simpler model
 
 To test whether plot-level intercepts improve out-of-sample prediction, fit `crops_pooled.num` (which replaces `a[plot[i]]` with a single intercept) and compare both fits with PSIS-LOO:
@@ -244,7 +248,11 @@ To test whether plot-level intercepts improve out-of-sample prediction, fit `cro
     ```
   </TabItem>
   <TabItem label="Julia">
-    Not yet exposed in the Julia package; run this step from the CLI.
+    ```julia
+    m_pooled = read("crops_pooled.num", String)
+    pooled = sample_num(m_pooled, data; chains = 4, warmup = 1000, draws = 1000, seed = 1)
+    loo_compare_num(["plots" => loo_num(fit, data), "pooled" => loo_num(pooled, data)])
+    ```
   </TabItem>
 </Tabs>
 
@@ -278,7 +286,9 @@ The hierarchical model outperforms the pooled model by 31.5 ELPD points (nearly 
     ```
   </TabItem>
   <TabItem label="Julia">
-    Not yet exposed in the Julia package; run this step from the CLI.
+    ```julia
+    priorsense_num(fit, data)
+    ```
   </TabItem>
 </Tabs>
 
@@ -306,7 +316,9 @@ Simulation-based calibration (SBC) draws parameters from the prior, simulates sy
     ```
   </TabItem>
   <TabItem label="Julia">
-    Not yet exposed in the Julia package; run this step from the CLI.
+    ```julia
+    sbc_num(m, data; sims = 100, chains = 2, warmup = 200, draws = 200)
+    ```
   </TabItem>
 </Tabs>
 
@@ -335,7 +347,10 @@ All 13 monitored quantities pass with the settings shown for this example. Becau
     ```
   </TabItem>
   <TabItem label="Julia">
-    Not yet exposed in the Julia package; run this step from the CLI.
+    ```julia
+    new = read("crops_new.json", String)
+    posterior_predict(fit, new)["summaries"]
+    ```
   </TabItem>
 </Tabs>
 

@@ -32,7 +32,7 @@ To connect Claude Code, Codex, Cursor, or another client, follow the [AI Agents 
 | :--- | :--- |
 | `num_check` | Parse and Pass 0 check inline `.num` source. Returns the SHA-256 IR hash or `N00`–`N30` diagnostics (including `N30` counterexamples). |
 | `num_explain` | Compile through Passes 0–6 with certificate replay. Returns dimension counts (`10,003 → 3`), pass decisions (`fired`, `skipped`, `refused`), `mermaid` rewrite graph, `mv_eliminations`, certificate digests, and compile time. |
-| `num_sample` | Compile and run Cascade NUTS sampling in `wait` or `async` mode, with optional `clientRequestId` deduplication, `timeoutMs` wait limit (max `45000` ms), and `fitPath` JSON output. |
+| `num_sample` | Compile the model and sample it with Cascade in `wait` or `async` mode, with optional `clientRequestId` deduplication, `timeoutMs` wait limit (max `45000` ms), and `fitPath` JSON output. |
 | `num_job_status` | Query an async `num_sample` job by `jobId` (`running`, `completed`, `failed`, or `cancelled`), summaries, elapsed time, and `next` hints. |
 | `num_tool_search` | Search tool schemas by keyword (`query`). `tier` is `"lazy"` (deferred tools, the default), `"eager"`, or `"all"`. |
 | `num_tool_call` | Call any eager or deferred tool by exact `name` and `arguments`. |
@@ -52,15 +52,15 @@ To connect Claude Code, Codex, Cursor, or another client, follow the [AI Agents 
 | `num_audit` | Replay rewrite certificates in `numenomics-cert` and check Bayes factorization against `numenomics-ref`. Pass `ndjson: true` to return streaming NDJSON receipts under `ndjson`. |
 | `num_import_stan` | Translate Stan or `brms` `.stan` source into `.num` and `ModelGraph` v2 IR without C++ or `stanc`. Tags provenance as `Evidence::Assumed`. |
 | `num_job_cancel` | Request cancellation of a running `num_sample` job by `jobId`. |
-| `num_capabilities` | Return supported passes (`0`–`6`), distributions, importers (`stan`, `brms`), tool tiers, and runtime limits. |
+| `num_capabilities` | Return supported passes (`0`–`6`), all 62 distributions, importers (`stan`, `brms`), tool tiers, and runtime limits. |
 
 ## `data` payload, async sampling, idempotency, and `fitPath`
 
-Every `data` (or `newdata`) argument uses the same JSON schema as `--data`: include a `"dims"` object for dynamic dimension sizes, use zero-based integers for `index[Dim]` arrays, and pass 2D or higher-rank tensors either as nested ND JSON arrays or as flattened row-major 1D arrays.
+Every `data` (or `newdata`) argument is a JSON object with [the same layout as a JSON data file](/docs/tooling/cli/#json). The MCP tools do not read CSV or Parquet files. In the object, include a `"dims"` object for dynamic dimension sizes, use zero-based integers for `index[Dim]` arrays, and pass 2D or higher-rank tensors either as nested ND JSON arrays or as flattened row-major 1D arrays.
 
-`num_sample` accepts four execution options:
+`num_sample` always uses Cascade. For another engine, run [`numenomics sample --engine`](/docs/tooling/cli/#sample) in a shell. The tool accepts four execution options:
 
-- `mode`: `"wait"` (default) blocks up to `timeoutMs` and returns the completed fit, or returns the running `jobId` if sampling exceeds the timeout. `"async"` returns `jobId` immediately.
+- `mode`: Controls waiting, not the engine. `"wait"` (default) blocks up to `timeoutMs` and returns the completed fit, or returns the running `jobId` if sampling exceeds the timeout. `"async"` returns `jobId` immediately.
 - `timeoutMs`: Maximum wait time in milliseconds (clamped to `45000` ms).
 - `clientRequestId`: Idempotency key so retried calls deduplicate (`"deduplicated": true`) instead of starting duplicate MCMC runs.
 - `fitPath`: Path for writing a JSON fit artifact containing `model`, `model_hash`, dimension counts, summaries, and reconstructed draws (`fitPath` and `fitBytes` are echoed in the response).

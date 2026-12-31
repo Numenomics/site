@@ -23,6 +23,8 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | `skew_normal(xi, omega, alpha)` | Skew-normal with location `xi`, scale `omega`, shape `alpha`. | real |
 | `exgaussian(mu, sigma, beta)` | Normal plus an independent exponential. | real |
 | `gen_extreme_value(mu, sigma, xi)` | Generalized extreme value with shape `xi`. | depends on `xi` |
+| `logistic(mu, s)` | Logistic with location `mu` and scale `s`. | real |
+| `gumbel(mu, beta)` | Gumbel (maximum extreme value) with location `mu` and scale `beta`. | real |
 | `von_mises(mu, kappa)` | Circular normal with concentration `kappa`. | angle in radians |
 
 ### Continuous, positive
@@ -40,7 +42,7 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | `scaled_inv_chi_square(nu, s)` | Scaled inverse chi-square with scale `s`. | > 0 |
 | `beta_prime(alpha, beta)` | Beta prime. | > 0 |
 | `frechet(alpha, sigma)` | Fréchet with shape `alpha` and scale `sigma`. | > 0 |
-| `pareto(m, alpha)` | Pareto (type I) with minimum `m` and shape `alpha`. | > `m` |
+| `pareto(m, alpha)` | Pareto (type I) with minimum `m` and shape `alpha`. | >= `m` |
 | `gompertz(eta, b)` | Gompertz survival time. | > 0 |
 | `inv_gaussian(mu, lambda)` | Inverse Gaussian with mean `mu` and shape `lambda`. | > 0 |
 | `shifted_lognormal(mu, sigma, ndt)` | Log-normal shifted by the non-decision time `ndt`. | > `ndt` |
@@ -51,6 +53,7 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | Distribution | Description | Values |
 | --- | --- | --- |
 | `beta(alpha, beta)` | Beta. | (0, 1) |
+| `beta_proportion(mu, kappa)` | Beta with mean `mu` and precision `kappa`. | (0, 1) |
 | `kumaraswamy(a, b)` | Kumaraswamy. | (0, 1) |
 | `uniform(lo, hi)` | Uniform. | (`lo`, `hi`) |
 
@@ -73,6 +76,10 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | `poisson_log(eta)` | Poisson with log mean `eta`. | 0, 1, 2, … |
 | `neg_binomial_2(mu, phi)` | Negative binomial with mean `mu` and dispersion `phi`. | 0, 1, 2, … |
 | `neg_binomial_2_log(eta, phi)` | Negative binomial with log mean `eta`. | 0, 1, 2, … |
+| `zero_inflated_poisson(theta, lambda)` | Poisson with an extra probability `theta` of 0. | 0, 1, 2, … |
+| `zero_inflated_neg_binomial(theta, mu, phi)` | `neg_binomial_2` with an extra probability `theta` of 0. | 0, 1, 2, … |
+| `hurdle_poisson(theta, lambda)` | 0 with probability `theta`, else a Poisson count above 0. | 0, 1, 2, … |
+| `hurdle_neg_binomial(theta, mu, phi)` | 0 with probability `theta`, else a `neg_binomial_2` count above 0. | 0, 1, 2, … |
 
 ### Categorical and ordinal
 
@@ -97,6 +104,8 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | `mv_normal(mu, cov)` | Multivariate normal with a covariance matrix or kernel. | `real[D]` |
 | `mv_normal_chol(mu, L)` | Multivariate normal with a lower Cholesky factor of the covariance. | `real[D]` |
 | `mv_normal_prec(mu, P)` | Multivariate normal with a precision matrix. | `real[D]` |
+| `mv_student_t(nu, mu, Sigma)` | Multivariate Student-t with `nu` degrees of freedom and a scale matrix. | `real[D]` |
+| `mv_student_t_chol(nu, mu, L)` | Multivariate Student-t with a lower Cholesky factor of the scale matrix. | `real[D]` |
 | `lkj_corr_chol(eta)` | LKJ prior on the Cholesky factor of a correlation matrix. | `chol_corr[D]` |
 
 ## Modifiers
@@ -124,7 +133,9 @@ Declare a type after a colon: `tau: positive ~ half_normal(5)`. Add dimensions i
 | `lower(lo)` | Greater than `lo`. |
 | `upper(hi)` | Less than `hi`. |
 | `interval(lo, hi)` | Between `lo` and `hi`. |
+| `chol_cov[M, N]` | Cholesky factor of a covariance matrix: `M` rows, `N` columns, positive diagonal. `chol_cov[M]` is square. |
 | `ordered[Dim]` | Strictly increasing vector. |
+| `positive_ordered[Dim]` | Strictly increasing vector of positive numbers. |
 | `simplex[Dim]` | Positive vector that sums to 1. |
 | `zero_sum[Dim]` | Vector that sums to 0. |
 | `chol_corr[Dim]` | Cholesky factor of a correlation matrix. |
@@ -166,11 +177,14 @@ These apply to each element of an array.
 | `square(x)` | `x ^ 2`. |
 | `inv(x)` | `1 / x`. |
 | `relu(x)` | `max(0, x)` for one number. |
+| `floor(x)` | Largest integer that is not above `x`. |
+| `ceil(x)` | Smallest integer that is not below `x`. |
 | `softmax(v)` | Normalizes a vector to a simplex: `exp(v - log_sum_exp(v))`. |
 | `pow(x, y)` | `x` to the power `y`; the same as `x ^ y`. |
 | `log_add_exp(a, b)` | `log(exp(a) + exp(b))`, computed stably. |
 | `log_diff_exp(a, b)` | `log(exp(a) - exp(b))` for `a >= b`, computed stably. |
 | `log_mix(p, lp1, lp2)` | Log density of a two-part mixture with weight `p`. |
+| `hypot(x, y)` | `sqrt(x ^ 2 + y ^ 2)`, computed without overflow. |
 
 ### Reductions
 
@@ -202,9 +216,26 @@ Passing `x` alone reduces over every dimension. Pass dimension names to reduce o
 | `expand(x, Dim)` | Repeats `x` along a new dimension. |
 | `dot(a, b)` | Dot product; the same as `a @ b`. |
 | `transpose(m)` | Swaps the two dimensions of a matrix. |
+| `kron(A, B)` | Kronecker product of two structured covariance matrices, such as kernels, for a Gaussian process on a grid. |
 | `diag(v)` | Diagonal matrix of a vector. For a scalar, name the dimension: `diag(s, Dim)`. |
 | `dense(m)` | Uses a square matrix as a covariance or precision. |
 | `vec_like(template, e0, e1, ...)` | Vector with the dimension of `template`, built from scalars. |
+| `cholesky(A)` | Lower Cholesky factor `L`, with `A = L @ transpose(L)`. |
+| `solve_lower(L, b)` | Solves `L @ x = b` for a lower-triangular `L`. `b` is a vector or a matrix. |
+| `lower_self_transpose(L)` | `L @ transpose(L)`, reading only the lower triangle of `L`. |
+| `eigenvalues_sym(A)` | Eigenvalues of a symmetric matrix, in ascending order. |
+| `eigenvectors_sym(A)` | Orthonormal eigenvectors of a symmetric matrix, one per column. |
+| `log_determinant(A)` | Log determinant of a symmetric positive definite matrix. |
+| `quad_form(A, B)` | `transpose(B) @ A @ B`, for a vector or matrix `B`. |
+| `tcrossprod(A)` | `A @ transpose(A)`. |
+| `crossprod(A)` | `transpose(A) @ A`. |
+| `diag_pre_multiply(v, M)` | `diag(v) @ M`: scales row `i` of `M` by `v[i]`. |
+| `diag_post_multiply(M, v)` | `M @ diag(v)`: scales column `j` of `M` by `v[j]`. |
+| `trace(A)` | Sum of the diagonal of a square matrix. |
+| `diagonal(A)` | Diagonal of a square matrix, as a vector. |
+| `cumulative_sum(x)` | Running sums of a vector. |
+| `variance(x)` | Sample variance of all elements, with divisor `max(n - 1, 1)`. A single element gives 0. |
+| `sd(x)` | Sample standard deviation of all elements: the square root of `variance(x)`. A single element gives 0. |
 
 ### Covariance kernels
 
@@ -240,6 +271,7 @@ For use in `potential` statements and custom distributions.
 | `mv_normal_lpdf(x, mu, Sigma)` | Multivariate normal with covariance `Sigma`. |
 | `mv_normal_chol_lpdf(x, mu, L)` | Multivariate normal with Cholesky factor `L`. |
 | `mv_student_t_lpdf(x, nu, mu, Sigma)` | Multivariate Student-t. |
+| `mv_student_t_chol_lpdf(x, nu, mu, L)` | Multivariate Student-t with Cholesky factor `L`. |
 | `mv_normal_mix_lpdf(x, log_w, mu, Sigma)` | Mixture of multivariate normals. |
 | `mv_student_t_mix_lpdf(x, log_w, nu, mu, Sigma)` | Mixture of multivariate Student-t distributions. |
 | `wiener_lccdf(y, alpha, tau, beta, delta)` | Log probability that a Wiener process has reached neither boundary by time `y`, for right-censored response times. |

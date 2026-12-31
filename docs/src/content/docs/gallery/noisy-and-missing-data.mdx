@@ -100,7 +100,7 @@ model assay[Person, Visit, Sample](
 189 → 6 sampling dimensions  (96.83% reduced)
 [pass 2] sufficient_stats FIRED   (Sample → Person k×k sufficient stats at data load)
 [pass 4] logquad.block_diag_mv_eliminate FIRED   (level[Person, Visit]: Person*Visit
-         varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@227a99)
+         varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@6756a7)
 ```
 
 Pass 4 integrates out all 180 latent levels, reducing sampling from 189 dimensions to 6. The regression slope from visit 1 to visit 2 is `l_omega[2] * tau[1] / tau[0]`.

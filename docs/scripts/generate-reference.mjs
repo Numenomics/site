@@ -80,6 +80,8 @@ const DISTRIBUTIONS = {
     skew_normal: ['Skew-normal with location `xi`, scale `omega`, shape `alpha`.', 'real'],
     exgaussian: ['Normal plus an independent exponential.', 'real'],
     gen_extreme_value: ['Generalized extreme value with shape `xi`.', 'depends on `xi`'],
+    logistic: ['Logistic with location `mu` and scale `s`.', 'real'],
+    gumbel: ['Gumbel (maximum extreme value) with location `mu` and scale `beta`.', 'real'],
     von_mises: ['Circular normal with concentration `kappa`.', 'angle in radians'],
   },
   'Continuous, positive': {
@@ -94,7 +96,7 @@ const DISTRIBUTIONS = {
     scaled_inv_chi_square: ['Scaled inverse chi-square with scale `s`.', '> 0'],
     beta_prime: ['Beta prime.', '> 0'],
     frechet: ['Fréchet with shape `alpha` and scale `sigma`.', '> 0'],
-    pareto: ['Pareto (type I) with minimum `m` and shape `alpha`.', '> `m`'],
+    pareto: ['Pareto (type I) with minimum `m` and shape `alpha`.', '>= `m`'],
     gompertz: ['Gompertz survival time.', '> 0'],
     inv_gaussian: ['Inverse Gaussian with mean `mu` and shape `lambda`.', '> 0'],
     shifted_lognormal: ['Log-normal shifted by the non-decision time `ndt`.', '> `ndt`'],
@@ -105,6 +107,7 @@ const DISTRIBUTIONS = {
   },
   'Continuous, bounded': {
     beta: ['Beta.', '(0, 1)'],
+    beta_proportion: ['Beta with mean `mu` and precision `kappa`.', '(0, 1)'],
     kumaraswamy: ['Kumaraswamy.', '(0, 1)'],
     uniform: ['Uniform.', '(`lo`, `hi`)'],
   },
@@ -121,6 +124,10 @@ const DISTRIBUTIONS = {
     poisson_log: ['Poisson with log mean `eta`.', '0, 1, 2, …'],
     neg_binomial_2: ['Negative binomial with mean `mu` and dispersion `phi`.', '0, 1, 2, …'],
     neg_binomial_2_log: ['Negative binomial with log mean `eta`.', '0, 1, 2, …'],
+    zero_inflated_poisson: ['Poisson with an extra probability `theta` of 0.', '0, 1, 2, …'],
+    zero_inflated_neg_binomial: ['`neg_binomial_2` with an extra probability `theta` of 0.', '0, 1, 2, …'],
+    hurdle_poisson: ['0 with probability `theta`, else a Poisson count above 0.', '0, 1, 2, …'],
+    hurdle_neg_binomial: ['0 with probability `theta`, else a `neg_binomial_2` count above 0.', '0, 1, 2, …'],
   },
   'Categorical and ordinal': {
     categorical: ['Category with probabilities `probs` (a simplex).', '0 to K-1'],
@@ -139,6 +146,8 @@ const DISTRIBUTIONS = {
     mv_normal: ['Multivariate normal with a covariance matrix or kernel.', '`real[D]`'],
     mv_normal_chol: ['Multivariate normal with a lower Cholesky factor of the covariance.', '`real[D]`'],
     mv_normal_prec: ['Multivariate normal with a precision matrix.', '`real[D]`'],
+    mv_student_t: ['Multivariate Student-t with `nu` degrees of freedom and a scale matrix.', '`real[D]`'],
+    mv_student_t_chol: ['Multivariate Student-t with a lower Cholesky factor of the scale matrix.', '`real[D]`'],
     lkj_corr_chol: ['LKJ prior on the Cholesky factor of a correlation matrix.', '`chol_corr[D]`'],
   },
 };
@@ -202,6 +211,11 @@ const SPECIAL = {
     'diag(v)',
     'Diagonal matrix of a vector. For a scalar, name the dimension: `diag(s, Dim)`.',
   ],
+  kron: [
+    'Arrays and linear algebra',
+    'kron(A, B)',
+    'Kronecker product of two structured covariance matrices, such as kernels, for a Gaussian process on a grid.',
+  ],
   dense: ['Arrays and linear algebra', 'dense(m)', 'Uses a square matrix as a covariance or precision.'],
   vec_like: [
     'Arrays and linear algebra',
@@ -215,6 +229,7 @@ const SPECIAL = {
   ],
   softmax: ['Elementwise', 'softmax(v)', 'Normalizes a vector to a simplex: `exp(v - log_sum_exp(v))`.'],
   pow: ['Elementwise', 'pow(x, y)', '`x` to the power `y`; the same as `x ^ y`.'],
+  hypot: ['Elementwise', 'hypot(x, y)', '`sqrt(x ^ 2 + y ^ 2)`, computed without overflow.'],
   log_add_exp: ['Elementwise', 'log_add_exp(a, b)', '`log(exp(a) + exp(b))`, computed stably.'],
   log_diff_exp: ['Elementwise', 'log_diff_exp(a, b)', '`log(exp(a) - exp(b))` for `a >= b`, computed stably.'],
   log_mix: ['Elementwise', 'log_mix(p, lp1, lp2)', 'Log density of a two-part mixture with weight `p`.'],
@@ -246,6 +261,8 @@ const UNARY = {
   square: '`x ^ 2`.',
   inv: '`1 / x`.',
   relu: '`max(0, x)` for one number.',
+  floor: 'Largest integer that is not above `x`.',
+  ceil: 'Smallest integer that is not below `x`.',
 };
 
 const REDUCTIONS = {
@@ -266,11 +283,32 @@ const KERNELS = {
   linear_kernel: ['x, alpha', 'Linear (dot product).'],
 };
 
+/** `LinalgKernel` in the model crate. Signatures and argument counts come from the source. */
+const LINALG = {
+  cholesky: 'Lower Cholesky factor `L`, with `A = L @ transpose(L)`.',
+  solve_lower: 'Solves `L @ x = b` for a lower-triangular `L`. `b` is a vector or a matrix.',
+  lower_self_transpose: '`L @ transpose(L)`, reading only the lower triangle of `L`.',
+  eigenvalues_sym: 'Eigenvalues of a symmetric matrix, in ascending order.',
+  eigenvectors_sym: 'Orthonormal eigenvectors of a symmetric matrix, one per column.',
+  log_determinant: 'Log determinant of a symmetric positive definite matrix.',
+  quad_form: '`transpose(B) @ A @ B`, for a vector or matrix `B`.',
+  tcrossprod: '`A @ transpose(A)`.',
+  crossprod: '`transpose(A) @ A`.',
+  diag_pre_multiply: '`diag(v) @ M`: scales row `i` of `M` by `v[i]`.',
+  diag_post_multiply: '`M @ diag(v)`: scales column `j` of `M` by `v[j]`.',
+  trace: 'Sum of the diagonal of a square matrix.',
+  diagonal: 'Diagonal of a square matrix, as a vector.',
+  cumulative_sum: 'Running sums of a vector.',
+  variance: 'Sample variance of all elements, with divisor `max(n - 1, 1)`. A single element gives 0.',
+  sd: 'Sample standard deviation of all elements: the square root of `variance(x)`. A single element gives 0.',
+};
+
 const LPDFS = {
   normal_lpdf: 'Normal log density, summed over matching dimensions.',
   mv_normal_lpdf: 'Multivariate normal with covariance `Sigma`.',
   mv_normal_chol_lpdf: 'Multivariate normal with Cholesky factor `L`.',
   mv_student_t_lpdf: 'Multivariate Student-t.',
+  mv_student_t_chol_lpdf: 'Multivariate Student-t with Cholesky factor `L`.',
   mv_normal_mix_lpdf: 'Mixture of multivariate normals.',
   mv_student_t_mix_lpdf: 'Mixture of multivariate Student-t distributions.',
   wiener_lccdf:
@@ -294,9 +332,14 @@ const SUPPORTS = {
   upper: ['upper(hi)', 'Less than `hi`.'],
   interval: ['interval(lo, hi)', 'Between `lo` and `hi`.'],
   ordered: ['ordered[Dim]', 'Strictly increasing vector.'],
+  positive_ordered: ['positive_ordered[Dim]', 'Strictly increasing vector of positive numbers.'],
   simplex: ['simplex[Dim]', 'Positive vector that sums to 1.'],
   zero_sum: ['zero_sum[Dim]', 'Vector that sums to 0.'],
   chol_corr: ['chol_corr[Dim]', 'Cholesky factor of a correlation matrix.'],
+  chol_cov: [
+    'chol_cov[M, N]',
+    'Cholesky factor of a covariance matrix: `M` rows, `N` columns, positive diagonal. `chol_cov[M]` is square.',
+  ],
   spd: ['spd[Dim]', 'Symmetric positive definite matrix.'],
   unit_vector: ['unit_vector[Dim]', 'Vector of length 1.'],
   finite: ['finite[Dim]', 'Discrete latent parameter from 0 to size - 1.'],
@@ -378,6 +421,30 @@ function functions() {
   ]);
   lpdf.done();
 
+  const linalgImpl = between(expr, 'impl LinalgKernel {', '\n}\n', 'LinalgKernel');
+  const linalgDesc = describer(LINALG, 'linear algebra function');
+  /** Values of a `const fn` whose arms are `Self::A | Self::B => value`. */
+  const linalgArms = (fnName, value) =>
+    new Map(
+      matches(
+        between(linalgImpl, `pub const fn ${fnName}(self)`, '\n    }', fnName),
+        new RegExp(`((?:\\s*\\|?\\s*Self::\\w+)+)\\s*=> ${value}`, 'g'),
+        fnName,
+      ).flatMap((m) => [...m[1].matchAll(/Self::(\w+)/g)].map((v) => [v[1], m[2]])),
+    );
+  const linalgSig = linalgArms('signature', '"(\\([^"]*\\))"');
+  const linalgArity = linalgArms('arity', '(\\d+)');
+  const linalg = matches(linalgImpl, /"(\w+)" => Some\(Self::(\w+)\)/g, 'linear algebra functions').map(
+    ([, name, variant]) => {
+      const sig = linalgSig.get(variant) ?? fail(`\`${name}\` has no signature`);
+      if (sig.split(',').length !== Number(linalgArity.get(variant))) {
+        fail(`\`${name}\`: signature ${sig} disagrees with arity ${linalgArity.get(variant)}`);
+      }
+      return [code(name + sig), linalgDesc.get(name)];
+    },
+  );
+  linalgDesc.done();
+
   const odeDesc = describer(ODES, 'ODE kernel');
   const odeConsts = matches(
     between(expr, 'pub fn is_ode_kernel(', '\n}', 'is_ode_kernel'),
@@ -411,7 +478,7 @@ function functions() {
 
   const fn = (rows) => table(['Function', 'Description'], rows);
   return {
-    count: unary.length + reductions.length + kernels.length + specials.length + lpdfs.length + odes.length,
+    count: unary.length + reductions.length + kernels.length + specials.length + linalg.length + lpdfs.length + odes.length,
     supports: table(['Type', 'Meaning'], supports),
     modifiers: table(['Modifier', 'Effect'], modifiers),
     text: `### Elementwise
@@ -436,7 +503,7 @@ ${fn([
 
 ### Arrays and linear algebra
 
-${fn(ofGroup('Arrays and linear algebra'))}
+${fn([...ofGroup('Arrays and linear algebra'), ...linalg])}
 
 ### Covariance kernels
 
@@ -495,7 +562,7 @@ function cli() {
         new RegExp(`${field}:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(block)?.[1] ?? fail(`CLI ${field} missing`);
       const options = between(block, 'options: &[', '\n    }', 'CLI options');
       const rows = [
-        ...options.matchAll(/\(\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)",?\s*\)|\b([A-Z]{4,})\b(?=\s*[,\]])/g),
+        ...options.matchAll(/\(\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)",?\s*\)|\b([A-Z][A-Z0-9_]{3,})\b(?=\s*[,\]])/g),
       ].map((m) => {
         const [flag, about] = m[3] ? (shared.get(m[3]) ?? fail(`CLI option ${m[3]}`)) : [m[1], m[2]];
         return [code(flag), sentence(about.replaceAll('\\"', '"'))];
@@ -528,7 +595,7 @@ function python() {
     '__all__',
   ).map((m) => m[1]);
   const ppl = read(`${dir}/ppl.py`);
-  const files = ['ppl', 'arviz', 'import_pymc', 'import_numpyro', 'jax_backend'].map((f) => read(`${dir}/${f}.py`));
+  const files = ['ppl', 'arviz', 'import_pymc', 'import_numpyro', 'jax_backend', 'tabular'].map((f) => read(`${dir}/${f}.py`));
   const defs = new Map(files.flatMap((f) => pythonDefs(f, 0)).map((d) => [d.name, d]));
   const entry = describer(
     {
@@ -545,6 +612,8 @@ function python() {
       pathfinder_num: 'Draws from a multi-path Pathfinder approximation, resampled by importance.',
       loo_compare: '',
       to_arviz: '',
+      is_tabular: 'Tests whether an object is a table that `prepare_tabular_data` accepts.',
+      prepare_tabular_data: '',
     },
     'Python function',
   );
@@ -626,7 +695,7 @@ Properties: ${props.join(', ')}.`;
 function r() {
   const ns = read('bindings/numenomics-r/NAMESPACE');
   const names = matches(ns, /^export\((\w+)\)/gm, 'R exports').map((m) => m[1]);
-  const files = ['ppl', 'posterior', 'numenomics', 'brms', 'stan_compile', 'stanfit'].map((f) =>
+  const files = ['ppl', 'posterior', 'numenomics', 'brms', 'stan_compile', 'stanfit', 'tabular'].map((f) =>
     read(`bindings/numenomics-r/R/${f}.R`),
   );
   const found = new Map();
@@ -665,12 +734,16 @@ function julia() {
     /[\w!]+/g,
     'Julia exports',
   ).map((m) => m[0]);
-  const text = main + read('bindings/julia/src/ppl.jl');
+  const text = main + ['ppl', 'tabular'].map((f) => read(`bindings/julia/src/${f}.jl`)).join('\n');
   const docs = new Map();
   for (const m of text.matchAll(/^"""\n((?: {4}[^\n]+\n)+)([\s\S]*?)"""/gm)) {
     const signature = squash(m[1]);
     const name = /^(?:struct )?([\w!]+)/.exec(signature)?.[1];
-    if (name && !docs.has(name)) docs.set(name, { signature, doc: m[2] });
+    if (!name) continue;
+    // A function can have several documented methods. List each one.
+    const methods = docs.get(name) ?? [];
+    if (!methods.some((d) => d.signature === signature)) methods.push({ signature, doc: m[2] });
+    docs.set(name, methods);
   }
   const undocumented = describer(
     {
@@ -683,20 +756,20 @@ function julia() {
   const types = [];
   const constants = [];
   for (const name of exported) {
-    const d = docs.get(name);
     if (/^[A-Z][A-Z0-9_]+$/.test(name)) {
       constants.push(code(name));
     } else if (/^[A-Z]/.test(name)) {
       types.push(code(name));
     } else {
-      if (!d) fail(`Julia \`${name}\` is exported but has no docstring`);
-      const about = d.doc.trim() ? summary(d.doc) : undocumented.get(name);
-      functionsOut.push(item(d.signature, about));
+      const methods = docs.get(name) ?? fail(`Julia \`${name}\` is exported but has no docstring`);
+      for (const d of methods) {
+        functionsOut.push(item(d.signature, d.doc.trim() ? summary(d.doc) : undocumented.get(name)));
+      }
     }
   }
   undocumented.done();
-  const fit = docs.get('summary') ?? fail('Julia summary has no docstring');
-  functionsOut.push(item(fit.signature, summary(fit.doc)));
+  const fits = docs.get('summary') ?? fail('Julia summary has no docstring');
+  for (const fit of fits) functionsOut.push(item(fit.signature, summary(fit.doc)));
   return `${functionsOut.join('\n')}\n\nExported types: ${types.join(', ')}.\n\nExported constants: ${constants.join(', ')}.`;
 }
 

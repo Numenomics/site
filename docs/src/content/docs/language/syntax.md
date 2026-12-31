@@ -15,8 +15,10 @@ Param    := Ident : TypeExpr
 TypeExpr := Support ([Dim, ...])?
 Support  := real | positive | unit | int | bool
           | lower(Expr) | upper(Expr) | interval(Expr, Expr)
-          | ordered[Dim] | simplex[Dim] | zero_sum[Dim]
-          | chol_corr[Dim] | spd[Dim] | finite[Dim] | index[Dim]
+          | ordered[Dim] | positive_ordered[Dim] | simplex[Dim]
+          | zero_sum[Dim] | unit_vector[Dim]
+          | chol_corr[Dim] | chol_cov[M, N] | spd[Dim]
+          | finite[Dim] | index[Dim]
 Stmt     := LValue (: TypeExpr)? ~ Dist(Args) (| Modifier)?  // latent prior
           | observe Expr ~ Dist(Args) (| Modifier)?          // observed
           | Ident (: TypeExpr)? = Expr                       // bind or call
@@ -35,6 +37,8 @@ Expr     := literals | ident | path.name | -e | !e | e op e | e[i, ...]
 ```
 
 Comments use `//` for line comments and `/* ... */` for block comments. Binary operators are `||`, `&&`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `+`, `-`, `*`, `/`, `@` (matrix multiplication or contraction), and `^` (right-associative).
+
+A second bracket on a structured support adds plate dimensions: `positive_ordered[K][Group]` declares one ordered vector per group. See [Structured supports in plates](/docs/language/supports-and-stages/#structured-supports-in-plates).
 
 Indexed deterministic assignment (`h[i] = expr`) is rejected with `N01`. Inline the expression inside `observe`, or bind a whole-tensor expression outside `plate`.
 
@@ -75,8 +79,28 @@ model two_groups[G1, G2, Obs](
 ## `observe`, `emit`, and `potential`
 
 - `observe expr ~ dist(...)`: Conditions the model on a `Stage::Data` or `Stage::Static` expression. Inside a `plate`, the observed expression must consume the enclosing plate index (`N16`).
-- `emit name = expr`: Defines a generated quantity evaluated at `Stage::Draw` against the Level 1 `Model`. Pass 2 sufficient-statistic collapse and Pass 4 elimination do not invalidate `emit`.
-- `potential(v1, v2) += expr`: Adds an unnormalized log-density term with an explicit list of parameters it depends on. The compiler makes no structural rewrite claims over those parameters.
+- `emit name = expr`: Defines a generated quantity evaluated at `Stage::Draw` against the Level 1 `Model`. Pass 2 sufficient-statistic collapse and Pass 4 elimination do not invalidate `emit`. Random draws use `<dist>_rng(...)`, described below.
+- `potential(v1, v2) += expr`: Adds an unnormalized log-density term with an explicit list of parameters it depends on. The compiler recognizes Gaussian terms written as `normal_lpdf(...)`, such as a random walk, and can treat them like a `~` statement. It leaves the parameters of any other term in the sampler.
+
+### Random draws in `emit`
+
+Add `_rng` to a distribution name to draw from it. All 62 built-in distributions have an `_rng` form, and most take the same arguments as the distribution. Four need one more argument:
+
+- `multinomial_rng`, `multinomial_logit_rng`, and `dirichlet_multinomial_rng` also take the number of trials.
+- `lkj_corr_chol_rng(Dim, eta)` also takes the dimension.
+
+```num
+model counts[Obs](y: int[Obs]) {
+    rate: positive ~ gamma(2, 0.5)
+    plate i in Obs {
+        observe y[i] ~ poisson(rate)
+    }
+    emit y_new = poisson_rng(rate)
+    emit wait = exponential_rng(rate)
+}
+```
+
+`_rng` calls are allowed only inside `emit`. Anywhere else, they are an error.
 
 ## Distribution modifiers
 

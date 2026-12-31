@@ -35,17 +35,29 @@ This guide fits a hierarchical model to 16 observations (two from each of eight 
     ```
   </TabItem>
   <TabItem label="Julia">
-    The Julia package wraps a native shared library. Build it once and set `NUMENOMICS_FFI_LIB`:
+    ```julia
+    using Pkg
+    Pkg.add("Numenomics")
+    ```
+
+    Julia downloads a prebuilt library for Linux (`x86_64`, `aarch64`), macOS (Apple silicon), or Windows (`x86_64`).
+
+    If the General registry does not list the package yet, install it from GitHub. This uses the same prebuilt library:
+
+    ```julia
+    Pkg.add(url="https://github.com/Numenomics/numenomics", subdir="bindings/julia")
+    ```
+
+    On another platform, build the library from source and set `NUMENOMICS_FFI_LIB` before you start Julia:
 
     ```sh
     git clone https://github.com/Numenomics/numenomics
     cd numenomics
     cargo build --release --locked -p numenomics-ffi
     export NUMENOMICS_FFI_LIB="$PWD/target/release/libnumenomics_ffi.so"
-    julia -e 'using Pkg; Pkg.develop(path="bindings/julia")'
     ```
 
-    Use `.dylib` on macOS and `numenomics_ffi.dll` on Windows.
+    The file ends in `.dylib` on macOS. On Windows, it is `numenomics_ffi.dll`.
   </TabItem>
 </Tabs>
 
@@ -178,6 +190,47 @@ Pass dimension sizes under `dims` and one array per data input. All index variab
   </TabItem>
 </Tabs>
 
+### Use a table instead
+
+A table with one row per observation also works. Column names match the data inputs, and the dimension sizes come from the table. Text labels in an `index[School][Obs]` column become zero-based integers:
+
+<Tabs>
+  <TabItem label="CLI">
+    `--data` reads CSV, TSV, and Parquet files:
+
+    ```sh
+    numenomics sample schools.num --data schools.csv
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    Pass a pandas, Polars, or Arrow table:
+
+    ```python
+    import pandas as pd
+
+    data = pd.read_csv("schools.csv")
+    ```
+  </TabItem>
+  <TabItem label="R">
+    Pass a `data.frame` or tibble:
+
+    ```r
+    data <- read.csv("schools.csv")
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    Pass any `Tables.jl` table, such as a `DataFrame`:
+
+    ```julia
+    using CSV, DataFrames
+
+    data = CSV.read("schools.csv", DataFrame)
+    ```
+  </TabItem>
+</Tabs>
+
+Only `index` inputs accept text. [Data files](/docs/tooling/cli/#data-files) lists the rules for each column type.
+
 ## 4. Check, explain, and sample
 
 `check` catches syntax, shape, and bounds errors without data; `explain` reports which compiler passes fire and how many sampling dimensions remain; `sample` draws from the posterior.
@@ -224,6 +277,51 @@ Pass dimension sizes under `dims` and one array per data input. All index variab
 `explain` reports a reduction from 11 sampling dimensions to 3. The compiler integrates out the eight school effects analytically, samples `(mu, tau, sigma)`, and conditionally reconstructs `alpha` afterward so every school appears in the posterior summary.
 
 In the summary table, verify that `rhat` is below 1.01 and `ess_bulk` is at least 400.
+
+### Get a fast approximation
+
+While you develop a model, three methods give a quick answer without full sampling:
+
+| Method | Result |
+| :--- | :--- |
+| `optimize` | Mode of the reduced posterior, for the variables that stay in the sampler |
+| `laplace` | Draws from a Gaussian fitted at the mode |
+| `pathfinder` | Draws from Gaussians fitted along several optimization paths |
+
+<Tabs>
+  <TabItem label="CLI">
+    ```sh
+    numenomics optimize schools.num --data schools.json
+    numenomics laplace schools.num --data schools.json
+    numenomics pathfinder schools.num --data schools.json
+    ```
+  </TabItem>
+  <TabItem label="Python">
+    ```python
+    mode = m.optimize(data)
+    approx = m.laplace(data)
+    approx = m.pathfinder(data)
+    ```
+  </TabItem>
+  <TabItem label="R">
+    ```r
+    mode <- optimize_num(schools, data)
+    approx <- laplace_num(schools, data)
+    approx <- pathfinder_num(schools, data)
+    ```
+  </TabItem>
+  <TabItem label="Julia">
+    ```julia
+    mode = optimize_num(schools, data)
+    approx = laplace_num(schools, data)
+    approx = pathfinder_num(schools, data)
+    ```
+  </TabItem>
+</Tabs>
+
+In this model, `optimize` returns the mode of `mu`, `tau`, and `sigma`. The compiler has integrated out the school effects, so each `alpha` in the output is one random draw given that mode, not an optimized value.
+
+Use `sample` for the results you report.
 
 ## 5. Audit the compiled model
 

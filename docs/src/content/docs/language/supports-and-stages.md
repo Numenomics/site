@@ -42,12 +42,38 @@ Supports determine the Pass 6 bijector mapping `Density<Constrained> → Density
 | `upper(hi)` | `(-∞, hi)` | Reflected `Exp` |
 | `interval(lo, hi)` | `(lo, hi)` | Scaled `Sigmoid` |
 | `ordered[Dim]` | `c_1 < … < c_K` | Cumulative `Exp` |
+| `positive_ordered[Dim]` | `0 < c_1 < … < c_K` | Cumulative `Exp` from zero |
 | `simplex[Dim]` | `Σ p_k = 1`, `p_k > 0` | Simplex transform |
 | `zero_sum[Dim]` | `Σ x_k = 0` | Sum-to-zero isometric map |
+| `unit_vector[Dim]` | `‖x‖ = 1` | Normalized Gaussian vector |
 | `chol_corr[Dim]` | Cholesky factor of a correlation matrix | Correlation factor transform |
-| `spd[Dim]` | Symmetric positive-definite matrix | SPD Cholesky factor |
+| `chol_cov[M, N]` | `M × N` lower-triangular Cholesky factor of a covariance matrix, `N ≤ M` | `Exp` on the diagonal |
+| `spd[Dim]` | Symmetric positive-definite matrix | `L Lᵀ` with `Exp` on the diagonal of `L` |
 | `finite[Dim]` | `{0, …, \|Dim\| - 1}` | Eliminated in Pass 3 (no bijector) |
 | `index[Dim]` | Validated data index into `Dim` | Checked once at data load |
+
+`chol_cov[Dim]` is short for the square factor `chol_cov[Dim, Dim]`.
+
+### Structured supports in plates
+
+Put a structured support inside a plate, or add the plate dimension in a second bracket. Both forms declare one constrained value per group:
+
+```num
+model group_supports[Group, K, Item, Factor]() {
+    // One vector per group, written with a second bracket.
+    cut: positive_ordered[K][Group] ~ normal(1, 2)
+    // A rectangular Cholesky factor for a factor model.
+    loadings: chol_cov[Item, Factor] ~ normal(0, 1)
+    plate g in Group {
+        mix[g]: simplex[K] ~ dirichlet(ones(K))
+        effect[g]: zero_sum[K] ~ normal(0, 1)
+        // flat() gives a uniform distribution on the sphere.
+        direction[g]: unit_vector[K] ~ flat()
+    }
+}
+```
+
+This works for `ordered`, `positive_ordered`, `simplex`, `zero_sum`, `unit_vector`, `chol_corr`, `chol_cov`, and `spd`.
 
 Cyclic dependencies among support bounds (such as `a: lower(b)` and `b: upper(a)`) fail Pass 0 with `N15` (`CyclicSupport`).
 

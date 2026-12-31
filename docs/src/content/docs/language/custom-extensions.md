@@ -7,7 +7,7 @@ description: "Three extensibility tiers in .num: submodels and potential, pure u
 
 | Tier | Constructs | Provenance | Uses |
 | :--- | :--- | :--- | :--- |
-| Tier 1 | Submodels (`model ... { return ... }`) and `potential(params...) += expr` | Full certification on submodels; no rewrite claims on `potential` | Reusable hierarchical priors, pairwise factors, soft constraints |
+| Tier 1 | Submodels (`model ... { return ... }`) and `potential(params...) += expr` | Full certification on submodels; on `potential`, only recognized `normal_lpdf(...)` terms are rewritten | Reusable hierarchical priors, pairwise factors, soft constraints |
 | Tier 2 | Pure `fn`, custom `dist ... \|y\| { ... }`, symbolic `ode_rk45` / `ode_bdf` with `with \|t, y\| { ... }` | Pure, total, differentiable `.num` IR compiled through Passes 0–6 | Link functions, custom distribution families, ODE systems |
 | Tier 3 | Host kernels via `ExprKind::Call` | Tagged `Evidence::Assumed` | External C, Rust, or GPU simulators and black-box likelihoods |
 
@@ -47,7 +47,7 @@ model soft_sum[K](y: real[K]) {
         theta[k] ~ normal(0, 5)
         observe y[k] ~ normal(theta[k], 1)
     }
-    // No structural rewrite claims over theta.
+    // The compiler keeps theta in the sampler.
     potential(theta) += -0.5 * square(sum(theta))
 }
 ```

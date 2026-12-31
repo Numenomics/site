@@ -147,7 +147,7 @@ Every command accepts `--json`, except the `mcp` server itself. For offline refe
 `import-stan` translates a supported Stan program, including `brms` output, into `.num`. It does not need C++ or `stanc`.
 
 ```sh
-numenomics import-stan schools.stan > schools.num
+numenomics import-stan schools.stan -o schools.num
 numenomics check schools.num --json
 ```
 
@@ -160,13 +160,12 @@ Each package can sample the same two files directly:
 <Tabs>
   <TabItem label="Python">
     ```python
+    import json
     import numenomics as nm
 
-    model = open("schools.num").read()
-    data = open("schools.json").read()
-    fit = nm.NumFit.from_json(
-        nm.ppl_sample(model, data, chains=4, warmup=500, draws=500, seed=42)
-    )
+    source = open("schools.num").read()
+    data = json.load(open("schools.json"))
+    fit = nm.sample_num(source, data, chains=4, warmup=500, draws=500, seed=42)
     ```
   </TabItem>
   <TabItem label="R">
