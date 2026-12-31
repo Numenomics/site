@@ -37,6 +37,10 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: docs/package-lock.json
+      - name: Check that the reference pages match the source
+        env:
+          NUMENOMICS_DIR: _numenomics
+        run: node docs/scripts/generate-reference.mjs --check
       - name: Build browser WASM playground module
         run: |
           set -euo pipefail

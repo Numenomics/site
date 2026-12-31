@@ -37,7 +37,7 @@ model radon[County, Coef, Home](
 179 → 6 sampling dimensions  (96.65% reduced)
 [pass 2] sufficient_stats FIRED   (Home → County k×k sufficient stats at data load)
 [pass 4] logquad.block_diag_mv_eliminate FIRED   (beta[County, Coef]: County*Coef
-         varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@49033c)
+         varying-slope coords eliminated via k×k BlockDiag Cholesky, cert=Proved@d1ad06)
 ```
 
 Because both the county coefficients and the likelihood are normal, Pass 2 collapses the 848 observations into per-county sufficient statistics and Pass 4 integrates out all 170 county coefficients in 2 × 2 blocks. Sampling runs in 6 dimensions, and the 170 county coefficients are reconstructed conditionally afterward.

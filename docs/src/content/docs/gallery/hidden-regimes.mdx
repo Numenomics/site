@@ -37,8 +37,8 @@ numenomics explain regimes.num --data regimes.json
 
 ```text
 129 → 6 sampling dimensions  (95.35% reduced)
-[pass 3] hmm.forward_marginal FIRED   (z[Time]: finite[State] eliminated via Pass 3
-         exact forward algorithm; reconstructed via FFBS, cert=Proved@dc1a4d)
+[pass 3] hmm.forward_marginal FIRED   (z[Time]: finite[State] (normal) eliminated via Pass 3
+         exact forward algorithm; reconstructed via FFBS, cert=Proved@837883)
 ```
 
 Gradient-based samplers cannot sample discrete parameters directly. Instead of hand-coding the forward algorithm as in Stan, you declare `z[t]: finite[State]` and Pass 3 marginalizes it analytically. After sampling, forward-filtering backward-sampling (FFBS) reconstructs the discrete state sequence for all 120 hours.

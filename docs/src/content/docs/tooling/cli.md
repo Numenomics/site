@@ -1,6 +1,6 @@
 ---
 title: CLI Reference
-description: Commands, flags, and data.json format for the numenomics CLI (check, fmt, explain, sample, predict, loo, loo-compare, priorsense, sbc, audit, bisect, import-stan, doc, bench, mcp).
+description: Commands, flags, and data formats (JSON, CSV, TSV, Parquet) for the numenomics CLI, from check and explain to sample, optimize, laplace, pathfinder, plan, and import-stan.
 ---
 
 `numenomics` (`crates/numenomics-cli`) validates, formats, explains, samples, calibrates, audits, imports, benchmarks, and serves `.num` models without a C++ toolchain. Pass `--version` to print the installed version.
@@ -14,23 +14,40 @@ COMMANDS:
     doc         [topic] [--json]
     check       <file.num> [--model <name>] [--json]
     fmt         <file.num|dir|->... [--stdin] [--check] [--write] [--json]
-    explain     <file.num> [--model <name>] [--data <data.json>] [--optimize <0..7>] [--mermaid] [--json]
-    bench       <file.num> --data <data.json> [--model <name>] [--iters N] [--card] [--svg <path>] [--json]
-    sample      <file.num> --data <data.json> [--model <name>] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--json]
-    predict     <fit.numfit> --newdata <data.json> [--kind linpred|epred|predict] [--allow-new-levels|--no-allow-new-levels] [--seed S] [--json]
+    explain     <file.num> [--model <name>] [--data <data>] [--optimize <0..7>] [--ablate-pass <name>] [--mermaid] [--plan-json] [--json]
+    plan        <file.num> [--model <name>] [--data <data>] [--optimize <0..7>] [--ablate-pass <name>] [--chains N] [--engine cascade|nuts] [--output-contract independent-batch|integral-estimate] [--kernel hmc|adaptive-walnuts|mams] [--format plan|contract|rewrite-pair] [--json]
+    bench       <file.num> --data <data> [--model <name>] [--ablate-pass <name>] [--iters N] [--card] [--svg <path>] [--json]
+    sample      <file.num> --data <data> [--model <name>] [--engine cascade|nuts|pathfinder|laplace|optimize] [--ablate-pass <name>] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--plan-json] [--json]
+    optimize    <file.num> --data <data> [--model <name>] [--jacobian|--no-jacobian] [--max-iters N] [--grad-tol T] [--seed S] [--json]
+    laplace     <file.num> --data <data> [--model <name>] [--draws N] [--max-iters N] [--grad-tol T] [--seed S] [--save-fit <path.numfit>] [--json]
+    pathfinder  <file.num> --data <data> [--model <name>] [--paths N] [--draws N] [--draws-per-path N] [--max-evals-per-path N] [--seed S] [--save-fit <path.numfit>] [--json]
+    predict     <fit.numfit> --newdata <data> [--kind linpred|epred|predict] [--allow-new-levels|--no-allow-new-levels] [--seed S] [--json]
     loo         <fit.numfit> --data <data.json> [--json]
     loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json>] [--names <a,b,...>] [--loos <loos.json>] [--json]
     priorsense  <fit.numfit> --data <data.json> [--alpha 1.05] [--json]
     sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
     audit       <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
     bisect      <file.num> --data <data.json> [--model <name>] [--json]
-    import-stan <file.stan> [--model <name>] [--module <name>] [--json]
+    import-stan <file.stan> [-o|--out <file.num>] [--model <name>] [--module <name>] [--json]
     mcp         Serve JSON-RPC 2.0 MCP tools over stdio (NDJSON)
 ```
 
-## `data.json` format
+`<data>` is a JSON, CSV, TSV, or Parquet file.
 
-Commands that accept `--data` or `--newdata` read a JSON object matching the model's declared dimensions and inputs:
+## Data files
+
+`--data` and `--newdata` choose the format from the file extension:
+
+| Extension | Format |
+| :--- | :--- |
+| `.csv` | Comma-separated table with a header row |
+| `.tsv`, `.tab` | Tab-separated table with a header row |
+| `.parquet`, `.pq` | Parquet table |
+| Any other | JSON object |
+
+### JSON
+
+A JSON file holds one object matching the model's declared dimensions and inputs:
 
 - `"dims"`: Object mapping dynamic dimension names to non-negative integers (for example, `"dims": { "Group": 6, "K": 2, "Obs": 18 }`). Top-level integer keys matching dynamic dimension names are also accepted when no data variable shares that name.
 - Data arrays: 1D arrays use standard JSON arrays. Two-dimensional and higher-rank tensors (such as `X: real[Obs, K]`) accept nested ND JSON arrays directly (for example, `[[1.0, -1.2], [1.0, 0.1], ...]`), and flattened 1D **row-major** arrays are also supported.
@@ -44,6 +61,29 @@ Commands that accept `--data` or `--newdata` read a JSON object matching the mod
   "y": [2.95, 1.65, 1.61, 1.16]
 }
 ```
+
+### CSV, TSV, and Parquet
+
+A table has one row per observation and one column per data input. Column names match the names in the model, and the dimension sizes come from the table:
+
+```csv
+school,y
+Ash,9.1
+Ash,7.4
+Birch,4.8
+Birch,6.2
+```
+
+```sh
+numenomics sample schools.num --data schools.csv --save-fit schools.numfit
+numenomics predict schools.numfit --newdata new_schools.csv
+```
+
+- Text and categorical columns are encoded only for inputs declared `index[Group][Obs]`. Each distinct label gets a zero-based integer, and the same table always gives the same integers.
+- Text in a `real`, `positive`, `int`, `bool`, or design-matrix column is an error. Numenomics does not build contrasts, so add indicator columns yourself.
+- A design matrix `X: real[Obs, K]` reads one column per predictor, named `X[0]`, `X_0`, or `X.0`.
+- Empty tables, duplicate or empty headers, and missing, `NaN`, or infinite values are errors. For missing data, pass a filled value and a `bool` column for `| mi(...)`.
+- The fit file stores the labels. `predict` uses the same integers and adds unseen labels at the end. The outcome column can be left out of `--newdata`.
 
 ## `check`
 
@@ -81,9 +121,42 @@ numenomics fmt a.num b.num --write --json
 ```sh
 numenomics explain schools.num --data schools.json
 numenomics explain schools.num --data schools.json --optimize 4 --mermaid --json
+numenomics explain schools.num --data schools.json --ablate-pass logquad
 ```
 
-Prints sampling dimension reduction, each pass decision (`sufficient_stats`, `logquad.eliminate`, `non_center_chart`, `bijectors`), certificate digests, and execution tier.
+Prints the reduction in sampling dimensions, the decision of each [compiler pass](/docs/compiler/passes/), certificate digests, and the execution tier.
+
+### Turn off a pass
+
+`--ablate-pass <name>` disables one pass so that you can measure its effect. Repeat the flag to disable several. `explain`, `plan`, `bench`, and `sample` accept it.
+
+| Stage | Names |
+| :--- | :--- |
+| Affine preprocessing | `affine_peel` |
+| Pass 1 | `fp_stabilize` |
+| Pass 3 | `hmm` |
+| Pass 4 | `logquad`, `dense_gp`, `kronecker_gp`, `dynamic_block`, `markov`, `conjugate` |
+| Pass 5 | `thin_qr`, `helmert_collapse`, `partial_center`, `non_center` |
+| Evaluation | `hoist_inv_div`, `sparse_rows`, `batched_mv_normal`, `check_elision` |
+
+## `plan`
+
+```sh
+numenomics plan schools.num --data schools.json
+numenomics plan schools.num --data schools.json --format rewrite-pair
+```
+
+Prints the inference plan as JSON without sampling. A Lean 4 program, [`plan_validator`](/docs/compiler/certificates/#inference-plans-inference-planv3), can check the result.
+
+| `--format` | Output | `plan_validator` command |
+| :--- | :--- | :--- |
+| `plan` (default) | `inference-plan/v3` graph of elimination and sampling steps | `check-plan` |
+| `contract` | `contract-program/v3` program with explicit buffers | `check-contract` |
+| `rewrite-pair` | Plans before and after the rewrites | `check-rewrite` |
+
+- `--output-contract integral-estimate` (or `--evidence`) adds a step that estimates the model evidence.
+- `--contract` and `--rewrite-pair` are short forms of `--format`.
+- `explain --plan-json` and `sample --plan-json` print the same `inference-plan/v3` document. `sample --plan-json` does not sample.
 
 ## `sample`
 
@@ -91,14 +164,39 @@ Prints sampling dimension reduction, each pass decision (`sufficient_stats`, `lo
 numenomics sample schools.num --data schools.json --chains 4 --warmup 500 --draws 500 --seed 42 --save-fit schools.numfit --json
 ```
 
-Compiles the model, binds JSON data, runs Cascade sampling, reconstructs eliminated variables under their original names, and prints posterior summaries and timings.
+Compiles the model, binds the data, runs Cascade, reconstructs eliminated variables under their original names, and prints posterior summaries and timings.
+
+`--engine` (or its alias `--mode`) selects the inference engine:
+
+| Engine | Method |
+| :--- | :--- |
+| `cascade` (default) | Cascade, which chooses its sampling kernel for the model |
+| `nuts` | No-U-Turn Sampler |
+| `pathfinder` | Multi-path Pathfinder approximation |
+| `laplace` | Gaussian approximation at the posterior mode |
+| `optimize` | Point estimate at the posterior mode |
+
+## `optimize`, `laplace`, and `pathfinder`
+
+```sh
+numenomics optimize schools.num --data schools.json
+numenomics laplace schools.num --data schools.json --draws 1000 --save-fit laplace.numfit
+numenomics pathfinder schools.num --data schools.json --paths 4 --draws 1000 --save-fit pathfinder.numfit
+```
+
+These commands give a fast approximation. They run on the reduced model, so eliminated variables stay exact given the sampled ones. Use `sample` for final results.
+
+- `optimize` finds the posterior mode with L-BFGS. By default it maximizes the density on the unconstrained scale. `--no-jacobian` maximizes it on the constrained scale, which gives a penalized maximum-likelihood estimate.
+- `laplace` fits a Gaussian at the mode and draws from it.
+- `pathfinder` runs several optimization paths, fits a Gaussian along each, and resamples the draws by importance. It reports `pareto_k`. A value above 0.7 means that the approximation is poor.
+- `laplace` and `pathfinder` write `.numfit` files that `predict`, `loo`, and `priorsense` can read.
 
 ## `predict`
 
 ```sh
 numenomics predict fit.numfit --newdata new.json --kind linpred
 numenomics predict fit.numfit --newdata new.json --kind epred --json
-numenomics predict fit.numfit --newdata new.json --kind predict --json
+numenomics predict fit.numfit --newdata new.csv --kind predict --json
 ```
 
 Computes out-of-sample draws from a saved `.numfit` file. The same three quantities are exposed in R (`posterior_linpred`, `posterior_epred`, `posterior_predict`) and Python (`fit.posterior_linpred`, `fit.posterior_epred`, `fit.posterior_predict`):
@@ -156,11 +254,11 @@ numenomics bisect schools.num --data schools.json --json
 ## `import-stan`
 
 ```sh
-numenomics import-stan schools.stan --module demo.schools --model schools
+numenomics import-stan schools.stan -o schools.num --module demo.schools --model schools
 numenomics import-stan schools.stan --json
 ```
 
-Translates supported Stan and `brms` `.stan` models into canonical `.num` source on stdout (or a JSON document with `--json`) without C++ or `stanc`. Redirect stdout (`> schools.num`) to save the generated file.
+Translates supported Stan and `brms` `.stan` models into canonical `.num` source without C++ or `stanc`. `-o` (or `--out`) names the output file. Without it, the source goes to stdout. `--json` prints a JSON document.
 
 ## `doc`
 

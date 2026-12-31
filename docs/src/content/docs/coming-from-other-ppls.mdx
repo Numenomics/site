@@ -9,7 +9,31 @@ Twelve standard Bayesian models written side by side in `.num`, R, Python, Stan,
 
 Coming from Stan or PyMC, three differences stand out: dimensions are named types (`School`, `Time`) checked at compile time; discrete latent parameters (`finite[State]`) are declared directly and marginalized by the compiler instead of writing `log_sum_exp` loops by hand; and hierarchical models can be written in centered form while the compiler handles exact marginalization or non-centering.
 
-To translate an existing Stan or `brms` program automatically, run [`numenomics import-stan`](/docs/tooling/cli/#import-stan).
+You can also translate an existing model automatically:
+
+| From | Use |
+| :--- | :--- |
+| Stan, `brms` | [`numenomics import-stan model.stan -o model.num`](/docs/tooling/cli/#import-stan) |
+| PyMC | `from_pymc(model)` in Python |
+| NumPyro | `from_numpyro(model, *args, **kwargs)` in Python, after `pip install "numenomics[numpyro]"` |
+| Turing | `from_turing(model)` in Julia, after `using Turing` |
+
+The NumPyro and Turing importers keep the log density of the original model. If they cannot translate a construct exactly, they raise an error that names it. Both also take the data from the model:
+
+```python
+import numenomics as nm
+
+m = nm.from_numpyro(model, x, y=y)
+fit = m.sample(m.extracted_data)
+```
+
+```julia
+using Numenomics, Turing
+
+fit = sample_num(from_turing(model(x, y)))
+```
+
+Turing indices start at 1 and `.num` indices start at 0. `from_turing` converts them.
 
 ## 1. Hierarchical varying intercepts (eight schools)
 
@@ -768,11 +792,10 @@ Unindexed array declarations such as `w1: real[In, H] ~ normal(0, 1)` lift non-e
   </TabItem>
   <TabItem label="Python">
     ```python
-    # Pass .num source directly to ppl_sample() for scan_all recurrences:
-    import json
-    from numenomics import ppl_sample
+    # Pass .num source directly to sample_num() for scan_all recurrences:
+    import numenomics as nm
 
-    fit_json = ppl_sample(ar1_num_source, json.dumps({"dims": {"Time": T}, "y": y_obs}), "ar1")
+    fit = nm.sample_num(ar1_num_source, {"dims": {"Time": T}, "y": y_obs})
     ```
   </TabItem>
   <TabItem label="Stan">

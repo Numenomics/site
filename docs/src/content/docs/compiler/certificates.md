@@ -1,6 +1,6 @@
 ---
 title: Certificates & Lean 4
-description: Untrusted optimizer, Lean 4 SoundRewrite theorems, 25-word Tono certificates, verification receipts, assumption ledgers, and zero-unsafe PPL crates.
+description: The 19 certified rewrite rules and their Lean 4 theorems, inference plans, plan_validator, verification receipts, and assumption ledgers.
 ---
 
 The optimizer is untrusted. Every exact rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`.
@@ -23,7 +23,9 @@ structure SoundRewrite (μ : Measure X) where
 
 ## Verified rewrite theorems
 
-Every pass that rewrites `Density<Constrained>` emits a `RewriteCertificate` checked by `numenomics-cert::verify_certificate` and grounded in a Lean 4 theorem under `pudding/lean/src/NumenomicsPPL/`:
+`numenomics-cert` defines 19 certified rewrite rules, and each names a Lean 4 theorem in `Numenomics/pudding`. The compiler applies 17 of them and emits a `RewriteCertificate` that `verify_certificate` checks. Cascade applies the other two while it samples.
+
+### Compiler rules
 
 | Pass | Rewrite | Rule ID | Lean 4 module and theorem |
 | :--- | :--- | :--- | :--- |
@@ -34,7 +36,35 @@ Every pass that rewrites `Density<Constrained>` emits a `RewriteCertificate` che
 | Pass 4 | 1D non-centered (`z ~ normal(0, 1)`) block-diagonal Gaussian elimination | `logquad.non_centered_block_diag_eliminate` | `LogQuadNonCentered.lean`<br>`NumenomicsPPL.logQuad_nonCentered_blockDiag_sound` |
 | Pass 4 | Multivariate `BlockDiag(k)` non-centered Gaussian elimination | `logquad.non_centered_block_diag_mv_eliminate` | `LogQuadNonCentered.lean`<br>`NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound` |
 | Pass 4 | 1D multi-observation affine-Gaussian elimination with `Stage::Data` `\| mi(mask)` missingness | `logquad.multi_obs_block_diag_eliminate` | `LogQuadMultiObsMasked.lean`<br>`NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound` |
+| Pass 4 | Gaussian process with an RBF kernel and normal noise | `pass4.dense_gp_marginal` | `DenseGp.lean`<br>`NumenomicsPPL.denseGp_sound` |
+| Pass 4 | Gaussian process on a two-dimensional grid | `pass4.kronecker_gp_marginal` | `KroneckerGpV010.lean`<br>`NumenomicsPPL.kron_add_noise_quadForm` |
+| Pass 4 | Sparse Gaussian blocks and Gaussian Markov chains | `pass4.dynamic_block_marginal` | `DynamicBlock.lean`<br>`Cascade.Transforms.DynamicBlock.dynamicBlock_logMarginal_deriv` |
+| Pass 4 | Beta-binomial conjugacy | `pass4.conjugate_beta_binomial` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.betaBinom_plate_fiberwise_sound` |
+| Pass 4 | Gamma-Poisson conjugacy | `pass4.conjugate_gamma_poisson` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.gammaPoisson_prod_fiberwise_sound` |
+| Pass 4 | Dirichlet-multinomial conjugacy | `pass4.conjugate_dirichlet_multinomial` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.dirichletMultinom_logDensity_factorization` |
+| Pass 5 | Orthogonal basis for regression coefficients | `pass5.thin_qr` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.thinQR_soundRewrite` |
+| Pass 5 | Collapse of an intercept and a group mean | `pass5.helmert_intercept_collapse` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.helmert_interceptMean_collapse_fiberwise` |
+| Pass 5 | Partial centering with one exponent per group | `pass5.partial_center` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.partialCenter_hierarchical_sound` |
 | Pass 5 | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) | `non_center_chart` | `NonCenter.lean`<br>`NumenomicsPPL.nonCenter_sound` |
+
+`pass5.thin_qr` and `pass5.partial_center` run only [when a Rust program supplies data at compile time](/docs/compiler/passes/#pass-5-reparameterization).
+
+### Cascade rules
+
+| Change of variables | Rule ID | Lean 4 module and theorem |
+| :--- | :--- | :--- |
+| Sparse Gaussian whitening | `transport.sparse_gaussian` | `SparseGaussian.lean`<br>`Cascade.Transforms.SparseGaussian.map_backSolve_joint` |
+| Guarded transport for BYM2 spatial models | `transport.guarded_bym2` | `GuardedTransport.lean`<br>`Cascade.Transforms.GuardedTransport.map_guardedSemi_joint` |
+
+### Trusted steps
+
+Some conjugate rewrites include a step that Lean does not prove. The certificate adds a `+trusted:` suffix to the theorem name and names that step:
+
+| Rule | Proved in Lean | Trusted step |
+| :--- | :--- | :--- |
+| `pass4.conjugate_beta_binomial` | One binomial observation per probability | `binomial_product_aggregation`, for several observations per probability |
+| `pass4.conjugate_gamma_poisson` | A single rate | `plate_fiberwise_composition`, for rates in a plate |
+| `pass4.conjugate_dirichlet_multinomial` | Factorization of the log density | `simplex_fiberwise_composition`, always |
 
 ## Evidence tiers
 
@@ -45,6 +75,41 @@ enum Evidence {
     Assumed { by },              // e.g. stan-import before independent discharge
 }
 ```
+
+## Inference plans (`inference-plan/v3`)
+
+`numenomics plan` writes the full inference plan as JSON: the target, each elimination, the sampler, and the outputs. `explain --plan-json` and `sample --plan-json` write the same document. None of them sample.
+
+```bash
+numenomics plan schools.num --data schools.json > plan.json
+```
+
+```json
+{
+  "schema": "inference-plan/v3",
+  "nodes": [
+    { "op": "Target", "name": "schools", "dim": 11, "norm": "ExactNorm" },
+    { "op": "Eliminate", "measure": 0, "kept_dim": 3, "pass": "LogQuad", "...": "..." },
+    { "op": "Sample", "measure": 1, "n_chains": 4, "kernel": "AdaptiveWalnuts" }
+  ],
+  "outputs": [2],
+  "schedule": { "status": "UNVALIDATED", "certificates_verified": 1, "...": "..." }
+}
+```
+
+`status` stays `UNVALIDATED` because the CLI does not run Lean. To validate a plan, use `plan_validator`, a Lean 4 program in `Numenomics/pudding`. It returns a receipt with the status `ACCEPTED` or `REJECTED`.
+
+| Command | Input |
+| :--- | :--- |
+| `check-plan` | `inference-plan/v3`, from `--format plan` |
+| `check-contract` | `contract-program/v3`, from `--format contract` |
+| `check-rewrite` | Plans before and after the rewrites, from `--format rewrite-pair` |
+
+### Comparing Rust with Lean
+
+`DiffRef.lean` contains reference checkers for structural rewrites, normalization rules, sampler choices, and the WALNUTS kernel. Lean proves that each checker accepts exactly the cases its specification allows. CI runs the Rust checks on many cases and compares every answer with the Lean checker.
+
+This tests that Rust and Lean agree. It is not a proof that the Rust code is correct.
 
 ## 25-word Tono binary proof certificate
 
@@ -67,17 +132,26 @@ tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
 
 ## Two-tier Lean 4 CI (`slean` and `lean4`)
 
+The library contains 5,024 audited Lean 4 declarations at [`Numenomics/pudding@8c71b251`](https://github.com/Numenomics/pudding/tree/8c71b251326b3822e9315233c6a683b9f505a550). They depend only on Lean's three standard axioms: `propext`, `Classical.choice`, and `Quot.sound`.
+
 `pudding/.github/workflows/verify-ppl.yml` splits proof checking across pull requests and `main`:
 
 | Event | Job | Toolchain | Checks |
 | :--- | :--- | :--- | :--- |
-| `pull_request` | `slean-pr` | `vjeux/slean` matching `lean/lean-toolchain` (falls back to `leanprover/lean4` if unavailable or rate-limited) | Restores `slean-build-ppl-*` cache, runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`. |
-| `push` (`main`) / `workflow_dispatch` | `lean-main` | `leanprover/lean4` (`lean/lean-toolchain`) | Runs `lake build NumenomicsPPL`, checks zero `sorry`/`admit`, and runs `#print axioms` via `NumenomicsPPL.Audit` asserting all 8 certified rewrite rules depend only on `propext`, `Classical.choice`, and `Quot.sound`. |
+| `pull_request` | `slean-pr` | `vjeux/slean` matching `lean/lean-toolchain` (falls back to `leanprover/lean4` if unavailable or rate-limited) | Restores the `slean-build-ppl-*` cache, then runs the checks below. |
+| `push` (`main`) / `workflow_dispatch` | `lean-main` | `leanprover/lean4` (`lean/lean-toolchain`) | Runs the checks below. |
+
+Both jobs:
+
+- Build `NumenomicsPPL`, `NumenomicsPlan`, and `plan_validator`.
+- Run `plan_validator` on its test plans.
+- Reject any `sorry` or `admit`.
+- Print the axioms of the audited theorems and reject any other than the three standard ones.
 
 ## Verification layers
 
-1. Per-compile replay (`numenomics-cert`): Checks SHA-256 certificate digests and preconditions for all 8 certified rewrite rules on every compile.
-2. Lean 4 replay (`pudding`): Proves the rewrite rules (`SoundRewrite`) and finite-precision leaf bounds (`FloatLib` / `bv_decide` / `grind`).
+1. Per-compile replay (`numenomics-cert`): Checks the SHA-256 digest and preconditions of every certificate on every compile.
+2. Lean 4 replay (`pudding`): Proves the rewrite rules (`SoundRewrite`) and finite-precision leaf bounds (`FloatLib`).
 3. Differential oracle (`numenomics-ref`): Independent reference interpreter sharing no kernels with the optimizer, checked by `numenomics audit` and `numenomics bisect` (`AUDIT_TOL = 1e-10`).
 4. `--certified` scope: Certifies that the compiled program evaluates the denoted measure within the listed leaf floating-point contracts on x86-64 Linux (other platforms are labeled `Tested`). It does not certify MCMC convergence or model fit.
 
@@ -114,7 +188,7 @@ numenomics audit schools.num --data data.json --receipt --json
 }
 ```
 
-- `proven` lists every replayed Pass 1 (`fp_stabilize`), Pass 3, Pass 4 (1D, multivariate `BlockDiag(k)`, non-centered, and multi-observation masked), and Pass 5 certificate.
+- `proven` lists every replayed Pass 1 (`fp_stabilize`), Pass 3, Pass 4, and Pass 5 certificate.
 - `assumed` lists any rewrite carrying `Evidence::Assumed { by }`.
 - `receipt_digest` hashes the canonical encoding of `schema_version`, `model_name`, `model_hash`, `proven`, `assumed`, `all_certificates_verified`, and `max_diff`.
 
