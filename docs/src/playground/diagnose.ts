@@ -32,11 +32,23 @@ export const needsCare = (s: ParamSummary): boolean =>
 /**
  * Transitions that stopped at the limit on tree depth, in a run or in one chain of it. Null if
  * the count is missing or, for MAMS, has no meaning: it builds no trees, and reports zero.
+ * `noTreeDepth` says which.
  */
 export const treeDepthHits = (
   sampler: SampleResult['sampler'],
   { max_treedepth_hits: hits }: Pick<SampleResult, 'max_treedepth_hits'>,
 ): number | null => (sampler === 'mams' ? null : (hits ?? null));
+
+/** Why `treeDepthHits` is null. */
+export function noTreeDepth(
+  sampler: SampleResult['sampler'],
+  { max_treedepth_hits: hits }: Pick<SampleResult, 'max_treedepth_hits'>,
+): string {
+  if (sampler === 'mams') return 'Not applicable: MAMS does not build trees.';
+  return hits === null
+    ? 'Not available: this build of the compiler does not count them. Reload the page to get the current one.'
+    : 'Not available: runs without Web Workers do not count them.';
+}
 
 type Values = PredictiveObservable['observed'];
 

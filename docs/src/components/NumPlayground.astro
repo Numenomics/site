@@ -83,6 +83,8 @@ const views = [
   <div class="num-pg-run" data-pg="run"></div>
   {/* Says what the strip above shows, but at a pace that a screen reader can follow. */}
   <div class="sr-only" data-pg="run-live" role="status" aria-live="polite" aria-atomic="true"></div>
+  {/* Says how the predictive checks stand. They run after the strip has gone quiet. */}
+  <div class="sr-only" data-pg="checks-live" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <div class="num-pg-grid">
     <div class="num-pg-pane" data-pg="editors">

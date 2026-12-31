@@ -33,8 +33,9 @@ test('sizes and times are short', () => {
     '0 B', '1023 B', '1.5 KB', '750 KB', '1 MB', '1 GB',
   ]);
   assert.deepEqual([12, 1500, 59_000, 90_000, 5_400_000].map(duration), ['12 ms', '1.5 s', '59 s', '2 min', '1.5 h']);
-  assert.equal(describe(estimate, null), '4 × 2,000 · 12 params · 750 KB draws');
-  assert.equal(describe(estimate, 300), '4 × 2,000 · 12 params · 750 KB draws · under 1 s');
+  const draws = (2000).toLocaleString();
+  assert.equal(describe(estimate, null), `4 × ${draws} · 12 params · 750 KB draws`);
+  assert.equal(describe(estimate, 300), `4 × ${draws} · 12 params · 750 KB draws · under 1 s`);
 });
 
 test('time scales with steps and with chains that wait for a worker', () => {

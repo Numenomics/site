@@ -1,3 +1,4 @@
+import { checksNews, checksPending, type Checks } from './checks';
 import { dataImport } from './dataimport';
 import { choice, el, message } from './dom';
 import { downloadBar } from './download';
@@ -70,7 +71,7 @@ type Fit = Made<inspect.Run> & {
   draws: Sampled['draws'];
   encodings?: Encodings;
   /** How the predictive check and PSIS-LOO stand. Without workers they arrive with the run. */
-  checks: 'done' | 'running' | 'stopped' | { failed: string };
+  checks: Checks;
 };
 
 /** `.num` models are named (`model schools[...]`); Stan blocks are not. */
@@ -112,6 +113,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   const workers = part<HTMLInputElement>('workers');
   const sample = part<HTMLButtonElement>('sample');
   const download = part('download');
+  const checksLive = part('checks-live');
   const actions = [...root.querySelectorAll<HTMLButtonElement>('[data-pg-action]')];
   const examples = [...root.querySelectorAll<HTMLButtonElement>('[data-preset]')];
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
@@ -198,41 +200,19 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
       fill('loo', ...(waiting(run) ?? inspect.loo(run.value)));
     }
     flag('loo', !!run && inspect.looNeedsCare(run.value));
+    // Setting the same text again could make a screen reader repeat it.
+    const news = run ? checksNews(run.checks) : '';
+    if (checksLive.textContent !== news) checksLive.textContent = news;
     showPredictive();
   };
 
   /** What to show until the predictive check and PSIS-LOO are ready. Null once they are. */
-  const waiting = (fit: Fit): Node[] | null => {
-    if (fit.checks === 'done') return null;
-    const act = (text: string, run: () => void) => {
-      const button = el('button', '', text);
-      button.type = 'button';
-      button.addEventListener('click', run);
-      return button;
-    };
-    if (fit.checks === 'running') {
-      return [
-        el(
-          'div',
-          'num-pg-empty',
-          el('strong', '', 'Computing predictive checks'),
-          el('p', '', 'You can read the other tabs while this runs.'),
-          act('Stop checks', () => checking?.abort()),
-        ),
-      ];
-    }
-    const failed = typeof fit.checks === 'object' ? fit.checks.failed : null;
-    return [
-      ...(failed ? [views.failure(failed)] : []),
-      el(
-        'div',
-        'num-pg-empty',
-        el('strong', '', 'Predictive checks are not computed yet'),
-        el('p', '', 'They use the draws of this run. Nothing is sampled again.'),
-        act('Compute checks', () => void runChecks(fit)),
-      ),
-    ];
-  };
+  const waiting = (fit: Fit): Node[] | null =>
+    checksPending(fit.checks, {
+      stop: () => checking?.abort(),
+      compute: () => void runChecks(fit),
+      reload: () => window.location.reload(),
+    });
 
   const runChecks = async (fit: Fit) => {
     if (!engine) return;
@@ -606,9 +586,9 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
           request,
           draws: made.draws,
           encodings: labels,
-          checks: 'done',
+          checks: made.draws && !e.checksDraws ? 'unsupported' : 'done',
         };
-        if (run.draws) void runChecks(run);
+        if (made.draws && e.checksDraws) void runChecks(run);
         predictiveKind = 'posterior';
         showRun();
         // Sampling again keeps the tab the reader is comparing.

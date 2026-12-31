@@ -5,6 +5,7 @@ import {
   coverage,
   describeCoverage,
   needsCare,
+  noTreeDepth,
   RHAT_LIMIT,
   treeDepthHits,
   within,
@@ -84,12 +85,27 @@ function list(items: (string | number)[], limit = 6): string {
 
 /* ---------- summary ---------- */
 
+/** A dash in place of a number. The reason shows on hover and is what screen readers say. */
+function missing(reason: string): HTMLElement {
+  const dash = el('span', '', '—');
+  dash.setAttribute('role', 'img');
+  dash.setAttribute('aria-label', reason);
+  dash.title = reason;
+  return dash;
+}
+
+const treeDepthCell = (
+  sampler: Run['sampler'],
+  counts: Pick<Run, 'max_treedepth_hits'>,
+): Node | string =>
+  treeDepthHits(sampler, counts)?.toLocaleString() ?? missing(noTreeDepth(sampler, counts));
+
 const SAMPLERS: Record<string, string> = { nuts: 'NUTS', cascade: 'Cascade', mams: 'MAMS' };
 
 export function summary(run: Run): Node[] {
   const { orig_dim: before, reduced_dim: after, sampler = 'nuts', divergences } = run;
   const deep = treeDepthHits(run.sampler, run);
-  const fact = (term: string, value: string, className = '') =>
+  const fact = (term: string, value: Node | string, className = '') =>
     el('div', className, el('dt', '', term), el('dd', '', value));
   const facts = el(
     'dl',
@@ -98,9 +114,7 @@ export function summary(run: Run): Node[] {
     fact('Chains × draws', `${run.chains} × ${run.draws.toLocaleString()}`),
     fact('Wall time', duration(run.wall_ms)),
     fact('Divergences', divergences.toLocaleString(), divergences > 0 ? 'is-warn' : ''),
-    ...(deep === null
-      ? []
-      : [fact('Max tree depth hits', deep.toLocaleString(), deep > 0 ? 'is-warn' : '')]),
+    fact('Max tree depth hits', treeDepthCell(run.sampler, run), deep ? 'is-warn' : ''),
     fact(
       'Dimensions',
       after < before ? `${before.toLocaleString()} → ${after.toLocaleString()}` : `${before.toLocaleString()}`,
@@ -142,13 +156,11 @@ export function summary(run: Run): Node[] {
 
 /** How each chain went. One slow chain, or one with its own step size, can explain a high R̂. */
 function perChain(chains: ChainDiagnostics[], sampler: Run['sampler']): HTMLElement {
-  // MAMS builds no trees, so it has no such column.
-  const trees = chains.some((c) => treeDepthHits(sampler, c) !== null);
   const head = [
     'Chain',
     'Time',
     'Divergences',
-    ...(trees ? ['Max tree depth hits'] : []),
+    'Max tree depth hits',
     'Step size',
     'Gradients',
     'E-BFMI',
@@ -160,14 +172,13 @@ function perChain(chains: ChainDiagnostics[], sampler: Run['sampler']): HTMLElem
   const rows = chains.slice(0, MAX_ROWS).map((c) => {
     const name = el('th', '', `Chain ${c.chain_index + 1}`);
     name.scope = 'row';
-    const deep = treeDepthHits(sampler, c);
     return el(
       'tr',
       '',
       name,
       el('td', '', c.wall_ms === null ? '—' : duration(c.wall_ms)),
       el('td', c.divergences > 0 ? 'is-warn' : '', c.divergences.toLocaleString()),
-      ...(trees ? [el('td', deep ? 'is-warn' : '', deep?.toLocaleString() ?? '—')] : []),
+      el('td', treeDepthHits(sampler, c) ? 'is-warn' : '', treeDepthCell(sampler, c)),
       el('td', '', num(c.step_size, 3)),
       el('td', '', c.n_evals.toLocaleString()),
       el('td', '', num(c.e_bfmi, 2)),

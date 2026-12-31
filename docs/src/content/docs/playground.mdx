@@ -34,7 +34,7 @@ A browser without Web Workers samples on the page, which blocks it until the run
 
 After a run, four tabs inspect the posterior:
 
-- **Summary** has the estimates with R̂, bulk and tail effective sample size, and Monte Carlo standard error. It also counts divergences and, for NUTS and Cascade, transitions that stopped at the maximum tree depth.
+- **Summary** has the estimates with R̂, bulk and tail effective sample size, and Monte Carlo standard error. It also counts divergences and, for NUTS and Cascade, transitions that stopped at the maximum tree depth. MAMS builds no trees, so it shows a dash there.
 - **Traces & Rank-ECDF** shows whether the chains agree on a parameter.
 - **Prior-PC & PPC** compares the data with data simulated from the prior or the posterior. `Prior predictive` runs the prior check without sampling.
 - **PSIS-LOO** estimates out-of-sample fit and counts the observations for which that estimate is not reliable.
