@@ -1,5 +1,5 @@
 /** What the numbers of a run mean. The panels in `inspect.ts` show these verdicts. */
-import type { ParamSummary, PredictiveObservable } from './engine';
+import type { ParamSummary, PredictiveObservable, SampleResult } from './engine';
 
 export const RHAT_LIMIT = 1.01;
 
@@ -28,6 +28,15 @@ function isConstant({ mean, sd, q05, q95 }: ParamSummary): boolean {
 
 export const needsCare = (s: ParamSummary): boolean =>
   ['high', 'undefined'].includes(convergence(s));
+
+/**
+ * Transitions that stopped at the limit on tree depth, in a run or in one chain of it. Null if
+ * the count is missing or, for MAMS, has no meaning: it builds no trees, and reports zero.
+ */
+export const treeDepthHits = (
+  sampler: SampleResult['sampler'],
+  { max_treedepth_hits: hits }: Pick<SampleResult, 'max_treedepth_hits'>,
+): number | null => (sampler === 'mams' ? null : (hits ?? null));
 
 type Values = PredictiveObservable['observed'];
 

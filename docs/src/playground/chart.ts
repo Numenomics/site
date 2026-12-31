@@ -1,5 +1,5 @@
 /** One set of axes, drawn at the size it is shown so text and hairlines stay sharp. */
-import { el, svg } from './dom';
+import { el, svg } from './dom.ts';
 
 export type Axis = {
   domain: readonly [number, number];

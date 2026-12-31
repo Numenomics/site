@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   chainTally,
+  checkDraws,
   connect,
   isAbort,
   sampleChains,
@@ -133,6 +134,34 @@ test('chains of different lengths are refused', async () => {
     sampleChains(spawn, request, { workers: 1, signal: new AbortController().signal }),
     /Chain 4 returned a different number/,
   );
+});
+
+test('predictive checks read the combined draws and sample nothing', async () => {
+  const { spawn: sampling } = pool();
+  const signal = new AbortController().signal;
+  const run = await sampleChains(sampling, request, { workers: 2, signal });
+  const calls: unknown[][] = [];
+  let closed = 0;
+  const spawn: Spawn = async () =>
+    ({
+      async call(name: string, args: { name: string; args: unknown[] }) {
+        calls.push([name, args.name, ...args.args]);
+        return JSON.stringify({ posterior_predictive: { n_draws_used: 10 }, loo: { n_obs: 8 } });
+      },
+      terminate: () => (closed += 1),
+    }) as unknown as Port;
+  assert.deepEqual(await checkDraws(spawn, request, run, signal), {
+    ppc: { n_draws_used: 10 },
+    loo: { n_obs: 8 },
+  });
+  assert.equal(calls.length, 1);
+  const [call, name, source, data, fit, draws, seed] = calls[0];
+  assert.deepEqual([call, name, source, data, seed], ['text', 'compute_predictive_checks', 'm', '{}', 1n]);
+  assert.deepEqual(JSON.parse(fit as string), run.fit);
+  // The very array that the fit bundle exports, which is still on the page.
+  assert.equal(draws, run.draws);
+  assert.equal(run.draws.length, 10);
+  assert.equal(closed, 1);
 });
 
 test('counts of many chains never look at the other chains', async () => {

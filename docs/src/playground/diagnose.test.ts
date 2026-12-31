@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { convergence, coverage, describeCoverage, needsCare, within } from './diagnose.ts';
+import { convergence, coverage, describeCoverage, needsCare, treeDepthHits, within } from './diagnose.ts';
 import type { ParamSummary } from './engine.ts';
 
 const param = (fields: Partial<ParamSummary>): ParamSummary => ({
@@ -43,6 +43,16 @@ test('an SD that underflows to zero does not make differing draws constant', () 
 
 test('draws that are not finite need care', () => {
   assert.equal(convergence(param({ rhat: null, mean: null, sd: null })), 'undefined');
+});
+
+test('only samplers that build trees have a tree depth count', () => {
+  for (const sampler of ['nuts', 'cascade']) {
+    assert.equal(treeDepthHits(sampler, { max_treedepth_hits: 4 }), 4);
+    assert.equal(treeDepthHits(sampler, { max_treedepth_hits: 0 }), 0);
+  }
+  assert.equal(treeDepthHits('mams', { max_treedepth_hits: 0 }), null);
+  // Runs without workers do not report it.
+  assert.equal(treeDepthHits('nuts', {}), null);
 });
 
 test('an observation without a full interval is neither inside nor outside', () => {

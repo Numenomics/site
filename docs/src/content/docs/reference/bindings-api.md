@@ -84,21 +84,81 @@ numenomics bench <file.num> --data <data.json> [--model <name>] [--iters N] [--c
 
 ### `sample`
 
-Draw from the posterior.
+Draw from the posterior (Cascade by default).
 
 ```sh
-numenomics sample <file.num> --data <data.json> [--model <name>] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--json]
+numenomics sample <file.num> --data <data.json> [--model <name>] [--engine cascade|nuts|pathfinder|laplace|optimize] [--mode cascade|nuts|pathfinder|laplace|optimize] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--json]
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `--data <data.json>` | Dimension sizes and data values. |
 | `--model <name>` | Entry model when the file has several. |
+| `--engine <mode>` | Inference engine: cascade (default), nuts, pathfinder, laplace, or optimize. |
+| `--mode <mode>` | Alias for --engine (cascade, nuts, pathfinder, laplace, optimize). |
 | `--chains <N>` | Number of Markov chains. |
 | `--warmup <N>` | Warmup iterations per chain. |
 | `--draws <N>` | Draws per chain after warmup. |
 | `--seed <S>` | Random seed. |
 | `--save-fit <path.numfit>` | Save all draws for loo, priorsense and predict. |
+| `--json` | Print one JSON document. |
+
+### `optimize`
+
+Compute MAP / penalized-MLE point estimate via L-BFGS.
+
+```sh
+numenomics optimize <file.num> --data <data.json> [--model <name>] [--jacobian|--no-jacobian] [--max-iters N] [--grad-tol TOL] [--seed S] [--json]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--data <data.json>` | Dimension sizes and data values. |
+| `--model <name>` | Entry model when the file has several. |
+| `--jacobian` | Include Pass 6 support Jacobian for unconstrained MAP mode (default). |
+| `--no-jacobian` | Omit Pass 6 support Jacobian for constrained penalized MLE. |
+| `--max-iters <N>` | Maximum L-BFGS iterations (default 500). |
+| `--grad-tol <TOL>` | Gradient norm convergence tolerance (default 1e-8). |
+| `--seed <S>` | Random seed. |
+| `--json` | Print one JSON document. |
+
+### `laplace`
+
+Compute Laplace Gaussian approximation at the MAP mode.
+
+```sh
+numenomics laplace <file.num> --data <data.json> [--model <name>] [--draws N] [--max-iters N] [--grad-tol TOL] [--seed S] [--save-fit <path.numfit>] [--json]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--data <data.json>` | Dimension sizes and data values. |
+| `--model <name>` | Entry model when the file has several. |
+| `--draws <N>` | Number of Gaussian draws (default 1000). |
+| `--max-iters <N>` | Maximum L-BFGS iterations (default 500). |
+| `--grad-tol <TOL>` | Gradient norm convergence tolerance (default 1e-8). |
+| `--seed <S>` | Random seed. |
+| `--save-fit <path.numfit>` | Save Laplace draws as a .numfit artifact. |
+| `--json` | Print one JSON document. |
+
+### `pathfinder`
+
+Run multi-path Pathfinder with PSIS importance resampling.
+
+```sh
+numenomics pathfinder <file.num> --data <data.json> [--model <name>] [--paths N] [--draws N] [--draws-per-path N] [--max-evals-per-path N] [--seed S] [--save-fit <path.numfit>] [--json]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--data <data.json>` | Dimension sizes and data values. |
+| `--model <name>` | Entry model when the file has several. |
+| `--paths <N>` | Number of independent Pathfinder paths (default 4). |
+| `--draws <N>` | Number of PSIS-resampled draws (default 1000). |
+| `--draws-per-path <N>` | Candidate draws per path before PSIS (default auto). |
+| `--max-evals-per-path <N>` | Evaluation budget per path (default auto). |
+| `--seed <S>` | Random seed. |
+| `--save-fit <path.numfit>` | Save Pathfinder draws as a .numfit artifact. |
 | `--json` | Print one JSON document. |
 
 ### `predict`
@@ -220,11 +280,12 @@ numenomics bisect <file.num> --data <data.json> [--model <name>] [--json]
 Translate Stan or brms source to `.num`.
 
 ```sh
-numenomics import-stan <file.stan> [--model <name>] [--module <name>] [--json]
+numenomics import-stan <file.stan> [-o|--out <file.num>] [--model <name>] [--module <name>] [--json]
 ```
 
 | Option | Meaning |
 | --- | --- |
+| `-o, --out <file.num>` | Write translated `.num` source to a file (default stdout). |
 | `--model <name>` | Name of the new model (default imported_model). |
 | `--module <name>` | Module header of the new file. |
 | `--json` | Print one JSON document. |
@@ -245,10 +306,14 @@ numenomics mcp
 - `from_numpyro(model: Callable[..., Any], *args: Any, **kwargs: Any)`: Translate a NumPyro model callable `model(*args, **kwargs)` into a `ModelBuilder`.
 - `from_pymc(pm_model: Any, *, name: str | None = None, module: str | None = None,)`: Translate a PyMC or duck-typed PyMC-style model into a `ModelBuilder`.
 - `import_stan(stan_source: str, *, module_name: str | None = None, model_name: str | None = None,)`: Translate a supported Stan / `brms` `.stan` program into canonical `.num` source.
+- `laplace_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: dict[str, Any] | None = None, *, model: str | None = None, draws: int = 1000, max_iters: int = 500, grad_tol: float = 1e-8, seed: int = 42,)`: Draws from a normal approximation at the posterior mode.
 - `loo_compare(named_loos: dict[str, dict[str, Any]])`: Compare PSIS-LOO results and compute Yao et al. (2018) Bayesian stacking weights.
 - `lower_numpyro(model: Callable[..., Any], args: tuple[Any, ...] = (), kwargs: dict[str, Any] | None = None, *, name: str | None = None, module: str | None = None,)`: Lower a NumPyro model callable with explicit `args`, `kwargs`, `.num` `name`, and `module`.
 - `model(name: str = "m", module: str | None = None)`: Starts a model. Use it as a context manager.
+- `optimize_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: dict[str, Any] | None = None, *, model: str | None = None, jacobian: bool = True, max_iters: int = 500, grad_tol: float = 1e-8, seed: int = 42,)`: Finds the posterior mode (MAP), or the penalized maximum likelihood estimate with `jacobian=False`.
+- `pathfinder_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: dict[str, Any] | None = None, *, model: str | None = None, paths: int = 4, draws: int = 1000, draws_per_path: int = 0, max_evals_per_path: int = 0, seed: int = 42,)`: Draws from a multi-path Pathfinder approximation, resampled by importance.
 - `sample_jax(log_prob_fn: Callable[[Any], Any], init_dim_or_params: int | Mapping[str, Any] | np.ndarray | Sequence[float], *, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42, param_names: Sequence[str] | None = None, target_accept: float = 0.8, max_tree_depth: int = 10, model_name: str = "jax_model", jit: bool = True,)`: Sample an arbitrary JAX `log_prob_fn` via Numenomics NUTS and return a `NumFit`.
+- `sample_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: dict[str, Any] | None = None, *, model: str | None = None, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42, mode: str = "cascade",)`: Fits a model. `mode` selects Cascade, NUTS, or an approximation, and the result is a `NumFit`.
 - `to_arviz(fit: NumFit, *, data: Mapping[str, Any] | None = None, coords: Mapping[str, Any] | None = None, dims: Mapping[str, Any] | None = None, log_likelihood: Mapping[str, Any] | None = None, observed_data: Mapping[str, Any] | None = None, sample_stats: Mapping[str, Any] | None = None,)`: Convert a `NumFit` artifact into an ArviZ `InferenceData` (0.x) or `xarray.DataTree` (1.x).
 
 ### Building a model
@@ -262,19 +327,23 @@ Methods of the object returned by `model()`:
 - `rv(name: str, dist: Dist, *, support: TypeSpec | None = None, index: Expr | tuple[Expr, ...] | None = None,)`: Declares a latent parameter with a prior.
 - `bind(name: str, expr: Any)`: Names an expression.
 - `observe(value: Any, dist: Dist)`: Conditions on data.
+- `potential(scope: tuple[str, ...] | list[str], expr: Any)`: Adds a log density term.
 - `emit(name: str, expr: Any)`: Adds a generated quantity.
 - `plate(var: str, dim: DimRef | str)`: Repeats a block over a dimension.
 - `export_num()`: Returns the `.num` source.
 - `check()`: Parse, lower, and Pass-0 check this model, returning structured JSON metadata.
 - `format()`: Return canonically formatted `.num` source text for this model.
 - `explain(data: dict[str, Any] | None = None, *, optimize: int = 6,)`: Compile this model and return its RFC `explain()` report and decisions.
-- `sample(data: dict[str, Any], *, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42,)`: Compile, certify, sample via Cascade NUTS, and return a persisted `NumFit`.
+- `sample(data: dict[str, Any], *, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42, mode: str = "cascade",)`: Compile, certify, and sample/approximate this model (`mode='cascade'` [default], `'nuts'`, `'pathfinder'`, `'laplace'`, or `'optimize'`), returning a `NumFit`.
+- `optimize(data: dict[str, Any], *, jacobian: bool = True, max_iters: int = 500, grad_tol: float = 1e-8, seed: int = 42,)`: Compute an L-BFGS MAP (`jacobian=True`) or constrained penalized-MLE (`jacobian=False`) point estimate over this model.
+- `laplace(data: dict[str, Any], *, draws: int = 1000, max_iters: int = 500, grad_tol: float = 1e-8, seed: int = 42,)`: Compute a Laplace Gaussian approximation at the MAP mode and return a `NumFit`.
+- `pathfinder(data: dict[str, Any], *, paths: int = 4, draws: int = 1000, draws_per_path: int = 0, max_evals_per_path: int = 0, seed: int = 42,)`: Run multi-path Pathfinder with PSIS resampling and return a `NumFit`.
 - `sbc(data: dict[str, Any], sims: int = 24, chains: int = 2, warmup: int = 80, draws: int = 80, seed: int = 42, primed_bounds: dict[str, tuple[float, float] | list[float]] | None = None, mode: str = "prior",)`: Run Simulation-Based Calibration (Talts / Säilynoja / Modrák + Primed-Prior & Posterior SBC).
 - `posterior_sbc(data: dict[str, Any], sims: int = 24, chains: int = 2, warmup: int = 80, draws: int = 80, seed: int = 42,)`: Run data-conditioned Posterior SBC (Säilynoja et al. 2025).
 - `audit(data: dict[str, Any])`: Replay rewrite certificates and run differential Bayes-factorization audit.
 
 - Types: `Bool`, `CholCorr`, `Finite`, `Index`, `Int`, `Interval`, `Lower`, `Ordered`, `Positive`, `Real`, `Simplex`, `Unit`, `Upper`
-- Distributions: `BernoulliLogit`, `Beta`, `Categorical`, `Dirichlet`, `Exponential`, `Gamma`, `HalfCauchy`, `HalfNormal`, `LkjCorrChol`, `MvNormal`, `MvNormalChol`, `NegBinomial2Log`, `Normal`, `PoissonLog`, `StudentT`, `Uniform`
+- Distributions: `BernoulliLogit`, `Beta`, `Categorical`, `Dirichlet`, `Exponential`, `Gamma`, `HalfCauchy`, `HalfNormal`, `LkjCorrChol`, `MvNormal`, `MvNormalChol`, `NegBinomial2Log`, `Normal`, `Pareto`, `PoissonLog`, `StudentT`, `Uniform`
 - Expression functions: `diag`, `dot`, `exp`, `log`, `ones`, `rbf`, `select`, `sigmoid`, `tanh`, `zeros`
 
 ### `NumFit`
@@ -295,7 +364,7 @@ Methods of the object returned by `model()`:
 - `priorsense(data: dict[str, Any], alpha: float = 1.05)`: Compute power-scaling prior sensitivity diagnostics (native extension with CLI fallback).
 - `to_arviz(*, data: dict[str, Any] | None = None, coords: dict[str, Any] | None = None, dims: dict[str, Any] | None = None, log_likelihood: dict[str, Any] | None = None, observed_data: dict[str, Any] | None = None, sample_stats: dict[str, Any] | None = None,)`: Convert this `NumFit` artifact into an `arviz.InferenceData` object.
 
-Properties: `schema_version`, `model_name`, `model_hash`, `num_source`, `dim_sizes`, `orig_dim`, `reduced_dim`, `explain_text`, `certificates_verified`, `param_names`, `draws`, `summaries`, `divergences`, `chains`, `warmup`, `draws_per_chain`.
+Properties: `schema_version`, `model_name`, `model_hash`, `num_source`, `dim_sizes`, `orig_dim`, `reduced_dim`, `explain_text`, `certificates_verified`, `param_names`, `draws`, `summaries`, `divergences`, `chains`, `warmup`, `draws_per_chain`, `engine`, `route`, `n_evals`, `warmup_evals`, `pareto_k`, `elbo`, `log_det_cov`, `laplace_log_z`, `log_density_mode`, `grad_norm`, `converged`, `hessian_method`, `hessian_regularized`.
 
 ## R
 
@@ -308,17 +377,20 @@ Properties: `schema_version`, `model_name`, `model_hash`, `num_source`, `dim_siz
 - `export_num(m)`: Eject a `numenomics_model` to canonical `.num` source text.
 - `format_num(x)`: Canonically format a Numenomics model.
 - `import_stan(stan_source, module_name = NULL, model_name = NULL)`: Translate a Stan or `brms` `.stan` program into canonical `.num` source.
+- `laplace_num(x, data, model = NULL, draws = 1000L, max_iters = 500L, grad_tol = 1e-8, seed = 42)`: Compute a Laplace Gaussian approximation at the MAP mode for a `.num` model.
 - `load_numfit(path)`: Load a persisted `.numfit` artifact from disk.
 - `loo_compare_num(named_loos)`: Compare multiple PSIS-LOO results and compute Bayesian stacking weights.
 - `loo_num(fit, data)`: Compute PSIS-LOO-CV diagnostics for a `numfit` artifact.
 - `model(expr, name = "m", module = NULL)`: Define a declarative Numenomics probabilistic model in R.
+- `optimize_num(x, data, model = NULL, jacobian = TRUE, max_iters = 500L, grad_tol = 1e-8, seed = 42)`: Compute an L-BFGS MAP or constrained penalized-MLE point estimate for a `.num` model.
+- `pathfinder_num(x, data, model = NULL, paths = 4L, draws = 1000L, draws_per_path = 0L, max_evals_per_path = 0L, seed = 42)`: Run multi-path Pathfinder with PSIS importance resampling for a `.num` model.
 - `posterior_epred(fit, newdata, allow_new_levels = TRUE, seed = 42L)`: Posterior draws of the expected response (`kind = "epred"`).
 - `posterior_linpred(fit, newdata, allow_new_levels = TRUE, seed = 42L)`: Posterior draws of the linear predictor (`kind = "linpred"`).
 - `posterior_predict(fit, newdata, allow_new_levels = TRUE, seed = 42L)`: Posterior predictive draws including observation noise (`kind = "predict"`).
 - `posterior_sbc(model, data, sims = 24L, chains = 2L, warmup = 80L, draws = 80L, seed = 42)`: Run data-conditioned Posterior SBC (Säilynoja et al. 2025).
 - `predict_numfit(fit, newdata, seed = 42, allow_new_levels = NULL, kind = c("predict", "epred", "linpred"))`: Out-of-sample posterior prediction from a `numfit` artifact.
 - `priorsense_num(fit, data, alpha = 1.05)`: Compute power-scaling prior sensitivity diagnostics for a `numfit` artifact.
-- `sample_num(x, data, model = NULL, chains = 4L, warmup = 200L, draws = 200L, seed = 42)`: Sample a `.num` model via Cascade NUTS and return a persisted `numfit` object.
+- `sample_num(x, data, model = NULL, chains = 4L, warmup = 200L, draws = 200L, seed = 42, mode = "cascade")`: Sample or approximate a `.num` model and return a persisted `numfit` object.
 - `save_numfit(fit, path)`: Save a `numfit` object to a `.numfit` JSON file.
 - `sbc_num(model, data, sims = 24L, chains = 2L, warmup = 80L, draws = 80L, seed = 42, primed_bounds = NULL, mode = c("prior", "posterior"))`: Run Simulation-Based Calibration (Talts / Säilynoja / Modrák + Primed-Prior & Posterior SBC).
 
@@ -342,6 +414,7 @@ Fits also work with `posterior::as_draws()`, `posterior::as_draws_array()`, `pos
 
 - `register_logdensity_oracle(model; normalization = NUMENOMICS_NORM_UNKNOWN) -> NumenomicsOracleHandle`: Register a `LogDensityProblems.jl`-compatible `model` as a `CallerThreadOnly` Numenomics Oracle with `try/catch` `@cfunction` trampolines and GC rooting.
 - `run_nuts(oracle::NumenomicsOracleHandle; n_chains=4, n_warmup=200, n_draws=500, seed=0) -> NumenomicsResultHandle`: Samples a registered log density with NUTS.
+- `run_cascade(oracle::NumenomicsOracleHandle; n_chains=4, n_warmup=200, n_draws=500, max_evals=0, seed=0, mode_flags=UInt32(0), request_evidence=false) -> NamedTuple{(:result, :summary)}`: Run production Cascade on a registered `NumenomicsOracleHandle`, returning `(result = NumenomicsResultHandle, summary = Dict{String, Any})`.
 - `run_importance(oracle::NumenomicsOracleHandle; n_particles=1000, seed=0) -> NumenomicsResultHandle`: Runs importance sampling on a registered log density.
 - `draws_view(res::NumenomicsResultHandle) -> NumenomicsReadOnlyArray`: Export an immutable zero-copy `[n_draws, n_chains, n_params]` view backed by an independent Rust `Arc<[f64]>` clone.
 - `copy_draws(view::NumenomicsReadOnlyArray) -> Array{Float64, 3}`: Allocate a fresh mutable Julia `Array{Float64, 3}` containing a copy of `view`.
@@ -350,7 +423,21 @@ Fits also work with `posterior::as_draws()`, `posterior::as_draws_array()`, `pos
 - `check_num(source::AbstractString; model=nothing) -> Dict{String, Any}`: Parse, lower, and Pass-0 statically validate a `.num` source string.
 - `explain_num(source::AbstractString, data=nothing; model=nothing, optimize=6) -> Dict{String, Any}`: Compile a `.num` model, replay all emitted rewrite certificates, and return the structured compilation explanation report.
 - `audit_num(source::AbstractString, data=nothing; model=nothing) -> Dict{String, Any}`: Replay all compiler rewrite certificates and run the differential Bayes-factorization audit against the zero-shared-kernel Reference Interpreter.
-- `sample_num(source::AbstractString, data=nothing; model=nothing, chains=4, warmup=200, draws=200, seed=42) -> NumFit`: Format, compile, verify rewrite certificates, and sample a `.num` model via Cascade/NUTS, returning a structured `NumFit`.
+- `sample_num(source::AbstractString, data=nothing; model=nothing, chains=4, warmup=200, draws=200, seed=42, mode="cascade") -> NumFit`: Format, compile, verify rewrite certificates, and run inference on a `.num` model (`mode="cascade"` [default], `"nuts"`, `"pathfinder"`, `"laplace"`, or `"optimize"`), returning a structured `NumFit`.
+- `optimize_num(source::AbstractString, data=nothing; model=nothing, jacobian=true, max_iters=500, grad_tol=1e-8, seed=42) -> Dict{String, Any}`: Compute an L-BFGS MAP (`jacobian=true`) or constrained penalized-MLE (`jacobian=false`) point estimate over a `.num` model, preserving Pass 3/4/5 reconstruction and `emit`s.
+- `laplace_num(source::AbstractString, data=nothing; model=nothing, draws=1000, max_iters=500, grad_tol=1e-8, seed=42) -> NumFit`: Compute a Laplace Gaussian approximation at the MAP mode (unconditionally including the Pass 6 support bijector log-Jacobian) using exact AD HVP / central-FD Hessian and return a `NumFit` with `log_det_cov`, `hessian_method`, `hessian_regularized`, `laplace_log_z` (when sound), reconstructed Pass 3/4/5 latents, and `emit`s.
+- `pathfinder_num(source::AbstractString, data=nothing; model=nothing, paths=4, draws=1000, draws_per_path=0, max_evals_per_path=0, seed=42) -> NumFit`: Run multi-path Pathfinder with PSIS resampling and return a `NumFit` with `pareto_k`, `elbo`, reconstructed Pass 3/4/5 latents, and `emit`s.
+- `save_numfit(fit::NumFit, path::AbstractString) -> String`: Persist a `NumFit` (`numfit/v1` JSON artifact) to `path` and return `String(path)`.
+- `load_numfit(path::AbstractString) -> NumFit`: Load and validate a persisted `numfit/v1` JSON artifact from `path`.
+- `loo_num(fit::NumFit, data=nothing) -> Dict{String, Any}`: Compute Hurwitz-Zeta debiased PSIS-LOO-CV and WAIC diagnostics for a `NumFit` artifact against `data`.
+- `loo_compare_num(named_loos) -> Dict{String, Any}`: Compare multiple `loo_num` results and compute Yao et al. (2018) Bayesian stacking weights.
+- `priorsense_num(fit::NumFit, data=nothing; alpha=1.05) -> Dict{String, Any}`: Compute Kallioinen et al. (2024) power-scaling prior and likelihood sensitivity diagnostics for `fit` against `data` with exponent `alpha > 1.0`.
+- `predict_num(fit::NumFit, newdata=nothing; allow_new_levels=true, seed=42, kind="predict") -> Dict{String, Any}`: Evaluate out-of-sample posterior predictions for `fit` on `newdata` at the requested scale `kind` (`"linpred"`, `"epred"`, or `"predict"`).
+- `posterior_linpred(fit::NumFit, newdata=nothing; allow_new_levels=true, seed=42) -> Dict{String, Any}`: Evaluate posterior linear-predictor draws on the link scale (`kind="linpred"`).
+- `posterior_epred(fit::NumFit, newdata=nothing; allow_new_levels=true, seed=42) -> Dict{String, Any}`: Evaluate expected posterior predictive draws on the response scale (`kind="epred"`).
+- `posterior_predict(fit::NumFit, newdata=nothing; allow_new_levels=true, seed=42) -> Dict{String, Any}`: Evaluate posterior predictive draws including observation noise (`kind="predict"`).
+- `sbc_num(source::AbstractString, data=nothing; model=nothing, sims=24, chains=2, warmup=80, draws=80, seed=42, primed_bounds=nothing, mode="prior") -> Dict{String, Any}`: Run Simulation-Based Calibration (Talts / Säilynoja / Modrák + Primed-Prior & Posterior SBC) over a `.num` model.
+- `posterior_sbc(source::AbstractString, data=nothing; model=nothing, sims=24, chains=2, warmup=80, draws=80, seed=42) -> Dict{String, Any}`: Run data-conditioned Posterior SBC (Säilynoja, Bürkner, Vehtari 2025) over a `.num` model.
 - `import_stan(stan_source::AbstractString; module_name=nothing, model_name=nothing) -> Dict{String, Any}`: Translate a supported Stan / `brms` `.stan` program into canonical `.num` source and metadata.
 - `log_density_num(source::AbstractString, data, params; model=nothing) -> Float64`: Evaluate the exact joint constrained log-density `log p(params, data)` of a `.num` model via the zero-shared-kernel Reference Interpreter (`numenomics_ppl_log_density`).
 - `from_turing(model; model_name=nothing, validate=true) -> TuringLoweringResult`: Lower a `Turing.@model` (`DynamicPPL.Model`) into canonical `.num` source and a bound data dictionary under the strict sound-or-raise contract (`LOWERING_TURING.md`).
@@ -360,6 +447,8 @@ Fits also work with `posterior::as_draws()`, `posterior::as_draws_array()`, `pos
 - `summary(fit::NumFit) -> Vector{NumFitParamSummary}`: Return per-parameter posterior summaries (`mean`, `sd`, `q05`, `q50`, `q95`, `rhat`, `ess_bulk`).
 
 Exported types: `NumenomicsOracleHandle`, `NumenomicsResultHandle`, `NumenomicsReadOnlyArray`, `UnsupportedTuringModelError`, `TuringLoweringResult`, `NumFitParamSummary`, `NumFit`.
+
+Exported constants: `NUMENOMICS_NORM_EXACT`, `NUMENOMICS_NORM_UNNORMALIZED`, `NUMENOMICS_NORM_UNKNOWN`, `NUMENOMICS_CASCADE_FORCE_NUTS`, `NUMENOMICS_CASCADE_DISABLE_FUNNEL`, `NUMENOMICS_CASCADE_REQUEST_EVIDENCE`, `NUMENOMICS_CASCADE_FLAG_PROGRESS`, `NUMENOMICS_CASCADE_FLAG_DELAYED_ACCEPT`, `NUMENOMICS_CASCADE_FLAG_NO_WALNUTS`, `NUMENOMICS_CASCADE_FLAG_EXACT_CONSTANTS`, `NUMENOMICS_CASCADE_FLAG_MAMS`, `NUMENOMICS_CASCADE_FLAG_MN2`, `NUMENOMICS_CASCADE_FLAG_NO_BDLR`, `NUMENOMICS_CASCADE_FLAG_WARMUP_FUNNEL`.
 
 ## Browser (WebAssembly)
 
@@ -375,6 +464,7 @@ WebAssembly exports used by the [Playground](/docs/playground/). Functions that 
 - `sample_num(source: string, data_json: string, model: string | null | undefined, chains: number, warmup: number, draws: number, seed: bigint, sampler?: string): string`: Compiles `ReducedPosterior`, verifies all certificates, runs `sampler` (omitted = NUTS; see `list_samplers`) in-browser, reconstructs full-space draws, and returns compact JSON posterior summaries (`R-hat`, bulk/tail ESS, MCSE), per-chain trace draws, posterior predictive checks (`ppc`), and PSIS-LOO/WAIC (`loo`).
 - `sample_num_chain(source: string, data_json: string, model: string | null | undefined, chain_index: number, warmup: number, draws: number, seed: bigint, sampler?: string): ChainFitTypedResult`: Per-chain Web Worker entry point: compiles `ReducedPosterior`, verifies all certificates, runs a single deterministic chain (`chain_index`), and returns a `ChainFitTypedResult` with flat row-major `[n_draws, n_params]` constrained draws (`Float64Array`, transferable across Web Workers) and compact per-chain diagnostics/metadata JSON.
 - `combine_chain_fits(flat_draws: Float64Array, chain_metadata_json: string): string`: Combines flat `[n_chains, n_draws, n_params]` constrained draws (`Float64Array`) and per-chain metadata JSON from `C` independent Web Workers into full multi-chain Vehtari split-Rhat, bulk/tail ESS, MCSE, quantiles, summaries, bounded traces, and combined diagnostics matching multi-chain `sample_num`.
+- `compute_predictive_checks(source: string, data_json: string, fit_json: string, flat_draws: Float64Array, seed: bigint): string`: Computes exact posterior predictive checks (`posterior_predictive`) and PSIS-LOO/WAIC (`loo`) directly from already-combined multi-chain flat draws (`Float64Array`, `[n_chains, n_draws, n_params]`) and combined fit metadata JSON (`fit_json`, matching `combine_chain_fits` output), without rerunning MCMC sampling.
 - `export_draws_arrow(param_names_json: string, flat_draws: Float64Array, n_chains: number, n_draws: number): Uint8Array`: Encodes flat `[n_chains, n_draws, n_params]` constrained posterior draws into a standalone Apache Arrow IPC File (`draws.arrow`, returned as a JS `Uint8Array`).
 - `export_fit_bundle_zip(model_src: string, data_json: string, diagnostics_json: string, param_names_json: string, flat_draws: Float64Array, n_chains: number, n_draws: number, include_csv: boolean): Uint8Array`: Exports a complete browser workspace fit bundle as a standard `.zip` archive (`Uint8Array`) containing `model.num`, `data.json`, `draws.arrow` (Apache Arrow IPC File), `diagnostics.json`, and optionally `draws.csv` when `include_csv` is `true`.
 - `parse_tabular_for_model(tabular_text: string, model_src: string, model?: string, column_map_json?: string): string`: Parses CSV or TSV tabular text directly against a `.num` model's declared data signature.

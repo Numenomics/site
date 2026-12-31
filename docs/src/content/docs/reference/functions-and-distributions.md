@@ -40,6 +40,7 @@ Use a distribution after `~`, as in `mu ~ normal(0, 5)`. Arguments are positiona
 | `scaled_inv_chi_square(nu, s)` | Scaled inverse chi-square with scale `s`. | > 0 |
 | `beta_prime(alpha, beta)` | Beta prime. | > 0 |
 | `frechet(alpha, sigma)` | Fréchet with shape `alpha` and scale `sigma`. | > 0 |
+| `pareto(m, alpha)` | Pareto (type I) with minimum `m` and shape `alpha`. | > `m` |
 | `gompertz(eta, b)` | Gompertz survival time. | > 0 |
 | `inv_gaussian(mu, lambda)` | Inverse Gaussian with mean `mu` and shape `lambda`. | > 0 |
 | `shifted_lognormal(mu, sigma, ndt)` | Log-normal shifted by the non-decision time `ndt`. | > `ndt` |
@@ -200,6 +201,7 @@ Passing `x` alone reduces over every dimension. Pass dimension names to reduce o
 | `ones(Dim, ...)` | Array of ones. |
 | `expand(x, Dim)` | Repeats `x` along a new dimension. |
 | `dot(a, b)` | Dot product; the same as `a @ b`. |
+| `transpose(m)` | Swaps the two dimensions of a matrix. |
 | `diag(v)` | Diagonal matrix of a vector. For a scalar, name the dimension: `diag(s, Dim)`. |
 | `dense(m)` | Uses a square matrix as a covariance or precision. |
 | `vec_like(template, e0, e1, ...)` | Vector with the dimension of `template`, built from scalars. |
@@ -240,6 +242,7 @@ For use in `potential` statements and custom distributions.
 | `mv_student_t_lpdf(x, nu, mu, Sigma)` | Multivariate Student-t. |
 | `mv_normal_mix_lpdf(x, log_w, mu, Sigma)` | Mixture of multivariate normals. |
 | `mv_student_t_mix_lpdf(x, log_w, nu, mu, Sigma)` | Mixture of multivariate Student-t distributions. |
+| `wiener_lccdf(y, alpha, tau, beta, delta)` | Log probability that a Wiener process has reached neither boundary by time `y`, for right-censored response times. |
 
 ### Random draws
 

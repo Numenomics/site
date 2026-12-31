@@ -2,7 +2,7 @@
  * Runs the compiler in Web Workers. `connect` starts one worker, and `sampleChains` runs one
  * worker for each chain, at most `workers` at a time, and combines what they return.
  */
-import type { SampleResult } from './engine';
+import type { Loo, Ppc, SampleResult } from './engine';
 
 export type ChainRequest = {
   source: string;
@@ -258,4 +258,24 @@ export async function sampleChains(
     port.call('combine', { draws: flat, metas }, [flat.buffer]),
   );
   return { fit: JSON.parse(combined.fit), draws: combined.draws };
+}
+
+/**
+ * The posterior predictive check and PSIS-LOO of the draws that `sampleChains` returned. Nothing
+ * is sampled again. The page keeps its draws, and the worker gets a copy.
+ */
+export async function checkDraws(
+  spawn: Spawn,
+  { source, data, seed }: Pick<ChainRequest, 'source' | 'data' | 'seed'>,
+  { fit, draws }: PoolFit,
+  signal: AbortSignal,
+): Promise<{ ppc: Ppc; loo: Loo }> {
+  const text = await withPort(spawn, signal, (port) =>
+    port.call('text', {
+      name: 'compute_predictive_checks',
+      args: [source, data, JSON.stringify(fit), draws, seed],
+    }),
+  );
+  const { posterior_predictive: ppc, loo } = JSON.parse(text);
+  return { ppc, loo };
 }

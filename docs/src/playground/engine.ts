@@ -6,6 +6,7 @@
  * has them. Without workers, sampling blocks the page and there are no draws to export.
  */
 import {
+  checkDraws,
   connect,
   sampleChains,
   TrapError,
@@ -128,6 +129,8 @@ export type SampleResult = {
   chains: number;
   draws: number;
   divergences: number;
+  /** Absent if the run did not use workers. Read it with `treeDepthHits`. */
+  max_treedepth_hits?: number;
   total_draws: number;
   summaries: ParamSummary[];
   chain_draws?: ParamTrace[];
@@ -146,6 +149,7 @@ export type SampleResult = {
 export type ChainDiagnostics = {
   chain_index: number;
   divergences: number;
+  max_treedepth_hits?: number;
   n_evals: number;
   wall_ms: number | null;
   step_size: number | null;
@@ -179,6 +183,8 @@ type Wasm = {
     seed: bigint,
     sampler: string,
   ) => string;
+  /** Runs in workers. It is here only to tell whether the build has it. */
+  compute_predictive_checks?: unknown;
   prior_predictive_num?: (
     source: string,
     data: string,
@@ -203,6 +209,8 @@ export class Engine {
   readonly samplers: SamplerInfo[];
   /** False for bundles from before `prior_predictive_num`. */
   readonly simulatesPriors: boolean;
+  /** False for bundles from before `compute_predictive_checks`. */
+  private readonly checksDraws: boolean;
   /** How many chains the device can run at once. Zero if the browser has no Web Workers. */
   readonly cores: number;
   private loads = 0;
@@ -217,6 +225,7 @@ export class Engine {
   ) {
     this.samplers = wasm?.list_samplers ? JSON.parse(wasm.list_samplers()) : NUTS_ONLY;
     this.simulatesPriors = !!wasm?.prior_predictive_num;
+    this.checksDraws = !!wasm?.compute_predictive_checks;
     this.cores = helper ? Math.max(1, navigator.hardwareConcurrency || 1) : 0;
   }
 
@@ -297,20 +306,17 @@ export class Engine {
     return { fit: JSON.parse(fit), draws: null };
   }
 
-  /**
-   * The posterior predictive check and PSIS-LOO of a run. The compiler computes them only while
-   * it samples, so this samples the same chains again, one after the other, in one worker.
-   */
-  async checks(request: ChainRequest, signal: AbortSignal): Promise<Required<Pick<SampleResult, 'ppc' | 'loo'>>> {
-    const { source, data, chains, warmup, draws, seed, sampler } = request;
-    const text = await withPort(this.spawn, signal, (port) =>
-      port.call('text', {
-        name: 'sample_num',
-        args: [source, data, undefined, chains, warmup, draws, seed, sampler],
-      }),
-    );
-    const { ppc, loo } = JSON.parse(text);
-    return { ppc, loo };
+  /** The posterior predictive check and PSIS-LOO of the draws of a run. */
+  async checks(
+    request: ChainRequest,
+    { fit, draws }: Sampled,
+    signal: AbortSignal,
+  ): Promise<Required<Pick<SampleResult, 'ppc' | 'loo'>>> {
+    if (!draws) throw new Error('This run has no draws to check.');
+    if (!this.checksDraws) {
+      throw new Error('This build of the compiler cannot check the draws of a run. Reload the page to get the current one.');
+    }
+    return checkDraws(this.spawn, request, { fit, draws }, signal);
   }
 
   /** A zip with the model, the data, every draw, and the diagnostics. */
