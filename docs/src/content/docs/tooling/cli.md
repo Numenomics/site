@@ -22,12 +22,12 @@ COMMANDS:
     laplace     <file.num> --data <data> [--model <name>] [--draws N] [--max-iters N] [--grad-tol T] [--seed S] [--save-fit <path.numfit>] [--json]
     pathfinder  <file.num> --data <data> [--model <name>] [--paths N] [--draws N] [--draws-per-path N] [--max-evals-per-path N] [--seed S] [--save-fit <path.numfit>] [--json]
     predict     <fit.numfit> --newdata <data> [--kind linpred|epred|predict] [--allow-new-levels|--no-allow-new-levels] [--seed S] [--json]
-    loo         <fit.numfit> --data <data.json> [--json]
-    loo-compare <fit1.numfit> <fit2.numfit>... [--data <data.json>] [--names <a,b,...>] [--loos <loos.json>] [--json]
-    priorsense  <fit.numfit> --data <data.json> [--alpha 1.05] [--json]
-    sbc         <file.num> --data <data.json> [--model <name>] [--mode prior|posterior] [--posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
-    audit       <file.num> --data <data.json> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
-    bisect      <file.num> --data <data.json> [--model <name>] [--json]
+    loo         <fit.numfit> --data <data> [--json]
+    loo-compare <fit1.numfit> <fit2.numfit>... [--data <data>] [--names <a,b,...>] [--loos <loos.json>] [--json]
+    priorsense  <fit.numfit> --data <data> [--alpha 1.05] [--json]
+    sbc         <file.num> --data <data> [--model <name>] [--mode prior|posterior] [--posterior] [--primed <bounds.json>] [--sims N] [--chains N] [--warmup N] [--draws N] [--seed S] [--cache-dir <dir>] [--no-cache] [--json]
+    audit       <file.num> --data <data> [--model <name>] [--receipt] [--ndjson] [--ledger <path.json>] [--json]
+    bisect      <file.num> --data <data> [--model <name>] [--json]
     import-stan <file.stan> [-o|--out <file.num>] [--model <name>] [--module <name>] [--json]
     mcp         Serve JSON-RPC 2.0 MCP tools over stdio (NDJSON)
 ```

@@ -37,15 +37,15 @@ This guide fits a hierarchical model to 16 observations (two from each of eight 
   <TabItem label="Julia">
     ```julia
     using Pkg
-    Pkg.add("Numenomics")
+    Pkg.add(url="https://github.com/Numenomics/numenomics", subdir="bindings/julia")
     ```
 
     Julia downloads a prebuilt library for Linux (`x86_64`, `aarch64`), macOS (Apple silicon), or Windows (`x86_64`).
 
-    If the General registry does not list the package yet, install it from GitHub. This uses the same prebuilt library:
+    Registration in the Julia General registry is in progress. Once the registry lists the package, you can install it by name:
 
     ```julia
-    Pkg.add(url="https://github.com/Numenomics/numenomics", subdir="bindings/julia")
+    Pkg.add("Numenomics")
     ```
 
     On another platform, build the library from source and set `NUMENOMICS_FFI_LIB` before you start Julia:

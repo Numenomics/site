@@ -15,7 +15,7 @@ Numenomics compiles models through a fixed pass stack over a three-level typed I
 | Pass 4 | `LogQuad` / `BlockDiag` Gaussian marginalization (1D, multivariate `BlockDiag(k)`, non-centered, and multi-observation affine-Gaussian with `\| mi(mask)`) with GDSEM/DFLVM latent-to-scale coupling guard | Certified (Tono Farkas cert + Lean 4 `LogQuad.lean`, `LogQuadMv.lean`, `LogQuadNonCentered.lean`, `LogQuadMultiObsMasked.lean`) |
 | Pass 4 | Gaussian-process marginalization (`dense_gp`, `kronecker_gp`), sparse Gaussian blocks and Markov chains (`dynamic_block`) | Certified (Lean 4 `DenseGp.lean`, `KroneckerGpV010.lean`, `DynamicBlock.lean`), with [partial proofs](/docs/compiler/certificates/#what-each-theorem-proves) for `kronecker_gp` and `dynamic_block`; cost-gated |
 | Pass 4 | Conjugate elimination for beta-binomial, gamma-Poisson, and Dirichlet-multinomial pairs | Certified (Lean 4 `V010StructuralPasses.lean`), with [stated trusted steps](/docs/compiler/certificates/#trusted-steps) |
-| Pass 5 | Non-centering (`non_center_chart`) and intercept collapse (`helmert_collapse`) for surviving hierarchical effects; `thin_qr` and `partial_center` when the Rust API supplies data at compile time | Certified (Lean 4 `NonCenter.lean`, `V010StructuralPasses.lean`) |
+| Pass 5 | Non-centering (`non_center_chart`) and intercept collapse (`helmert_collapse`) for surviving hierarchical effects; `thin_qr` and `partial_center` when you supply data | Certified (Lean 4 `NonCenter.lean`, `V010StructuralPasses.lean`) |
 | Pass 6 | Typed support bijectors (`LowerExp`, `UpperNegExp`, `IntervalLogit`, `OrderedExp`, `PositiveOrdered`, `Simplex`, `ZeroSum` isometric Helmert, `UnitVector`, `CholCorr`, `SpdChol`, `Spd`) with analytic reverse-mode VJPs | By construction, applied once |
 | Pass 7 | Reverse-mode AD, plate batching, fused kernels (MLP/GEMM), and SIMD dispatch into `Program` | Lowering |
 
@@ -127,7 +127,7 @@ Pass 5 improves the geometry of effects that Pass 4 could not integrate out, suc
 - `non_center_chart` rewrites `u[g] ~ normal(mu, tau)` as `mu + tau * z[g]`.
 - `helmert_collapse` handles `mu + u[g]` when `mu` and `u` both have normal priors. The intercept and the group mean are hard to tell apart, so the compiler samples their sum and zero-sum group contrasts. It draws `mu` again after sampling, which removes one sampling dimension.
 
-Two more rules read the data to decide what to do. They run only when a Rust program compiles the model with `compile_plan_with_data`. The CLI, Python, R, Julia, and MCP interfaces compile the model without data, so these rules do not fire there.
+Two more rules read the data to decide what to do. They can run whenever you supply data, from the CLI, Python, R, Julia, MCP, WebAssembly, or Rust. If you compile a model without data, for example with `numenomics explain` and no `--data`, the compiler skips them. In Rust, pass the data to `compile_plan_for_data`.
 
 - `thin_qr` replaces the coefficients of a regression with a full-rank design matrix by coefficients on an orthogonal basis. It applies to correlated predictors, in an `observe` statement or in `potential(...) += normal_lpdf(...)`. It skips hierarchical priors and well-conditioned matrices.
 - `partial_center` chooses an exponent between 0 (centered) and 1 (non-centered) for each group from the information in its data.
