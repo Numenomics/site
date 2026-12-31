@@ -6,14 +6,12 @@ import {
   advice,
   assess,
   bytes,
-  checksProvenance,
   describe,
   duration,
   expectedMs,
   fitReport,
   pace,
   progress,
-  provenanceNote,
   type Estimate,
 } from './resources.ts';
 
@@ -35,8 +33,9 @@ test('sizes and times are short', () => {
     '0 B', '1023 B', '1.5 KB', '750 KB', '1 MB', '1 GB',
   ]);
   assert.deepEqual([12, 1500, 59_000, 90_000, 5_400_000].map(duration), ['12 ms', '1.5 s', '59 s', '2 min', '1.5 h']);
-  assert.equal(describe(estimate, null), '4 × 2,000 · 12 params · 750 KB draws');
-  assert.equal(describe(estimate, 300), '4 × 2,000 · 12 params · 750 KB draws · under 1 s');
+  const draws = (2000).toLocaleString();
+  assert.equal(describe(estimate, null), `4 × ${draws} · 12 params · 750 KB draws`);
+  assert.equal(describe(estimate, 300), `4 × ${draws} · 12 params · 750 KB draws · under 1 s`);
 });
 
 test('time scales with steps and with chains that wait for a worker', () => {
@@ -82,37 +81,40 @@ test('progress counts chains', () => {
 });
 
 const fit = {
+  sampler: 'nuts',
   chains: 1,
   chain_draws: [],
-  max_treedepth_hits: 0,
-  per_chain: [{ chain_index: 0, max_treedepth_hits: 0, e_bfmi: 1 }],
+  max_treedepth_hits: 3,
+  per_chain: [{ chain_index: 0, max_treedepth_hits: 3, e_bfmi: 1 }],
 } as unknown as SampleResult;
 
-test('the report leaves out plot draws and the tree depth count', () => {
+test('the report leaves out plot draws and has the tree depth counts', () => {
   const encodings = { dims: { G: ['a'] }, variables: { g: ['a'] } };
-  const provenance = checksProvenance('nuts', true);
-  assert.deepEqual(JSON.parse(fitReport(fit, { seed: 7, encodings, provenance })), {
+  assert.deepEqual(JSON.parse(fitReport(fit, { seed: 7, encodings })), {
+    sampler: 'nuts',
     chains: 1,
-    per_chain: [{ chain_index: 0, e_bfmi: 1 }],
+    max_treedepth_hits: 3,
+    per_chain: [{ chain_index: 0, max_treedepth_hits: 3, e_bfmi: 1 }],
     seed: 7,
     dim_encodings: { G: ['a'] },
     group_encodings: { g: ['a'] },
   });
 });
 
-test('the report says which draws the predictive checks describe', () => {
-  const checked = { ...fit, ppc: { available: true }, loo: { available: true } } as SampleResult;
-  const from = (sampler: string, reran: boolean) =>
-    JSON.parse(fitReport(checked, { seed: 7, provenance: checksProvenance(sampler, reran) }))
-      .predictive_checks_provenance;
-  assert.deepEqual(from('cascade', true), {
-    source: 'separate_cascade_run',
-    matches_exported_draws: false,
-  });
-  for (const sampler of ['nuts', 'mams']) {
-    assert.deepEqual(from(sampler, true), { source: 'exact_rerun', matches_exported_draws: true });
+test('the report does not give MAMS a tree depth count, because it builds no trees', () => {
+  const none = { max_treedepth_hits: 0 };
+  const mams = { ...fit, ...none, sampler: 'mams', per_chain: [none] } as unknown as SampleResult;
+  const report = JSON.parse(fitReport(mams, { seed: 7 }));
+  assert.equal(report.max_treedepth_hits, null);
+  assert.equal(report.per_chain[0].max_treedepth_hits, null);
+});
+
+test('the report says that the predictive checks describe the exported draws', () => {
+  for (const sampler of ['nuts', 'cascade', 'mams']) {
+    const checked = { ...fit, sampler, ppc: { available: true } } as SampleResult;
+    assert.deepEqual(JSON.parse(fitReport(checked, { seed: 7 })).predictive_checks_provenance, {
+      source: 'combined_fit_draws',
+      same_draws: true,
+    });
   }
-  assert.deepEqual(from('cascade', false), { source: 'same_fit', matches_exported_draws: true });
-  assert.match(provenanceNote(checksProvenance('cascade', true))!, /separate Cascade run/);
-  assert.equal(provenanceNote(checksProvenance('nuts', true)), null);
 });

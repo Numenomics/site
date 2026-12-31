@@ -1,4 +1,5 @@
 /** What a sampling run costs and what it leaves behind, in words. */
+import { treeDepthHits } from './diagnose.ts';
 import type { SampleResult } from './engine';
 import type { Tally } from './pool';
 import type { Encodings } from './tabular';
@@ -133,54 +134,30 @@ export const READERS: Reader[] = [
   { id: 'julia', label: 'Julia', code: 'using Arrow, DataFrames; draws = DataFrame(Arrow.Table("draws.arrow"))' },
 ];
 
-/**
- * Left out of `diagnostics.json`: `draws.arrow` has every draw, not only the sample that the plots
- * use, and the compiler does not count tree depth hits yet, so its zeros would look like a pass.
- */
-const NOT_REPORTED = new Set([
-  'chain_draws',
-  'chain_draws_total_params',
-  'chain_draws_truncated',
-  'max_treedepth_hits',
-]);
+/** Left out of `diagnostics.json`: a sample of the draws for the plots. `draws.arrow` has them all. */
+const NOT_REPORTED = new Set(['chain_draws', 'chain_draws_total_params', 'chain_draws_truncated']);
 
-/** Where the posterior predictive check and PSIS-LOO of a run come from. */
-export type ChecksProvenance = {
-  /** `same_fit` came with the draws. The other two sampled again with the same settings. */
-  source: 'same_fit' | 'exact_rerun' | 'separate_cascade_run';
-  /** Whether they were computed from the draws in `draws.arrow`. */
-  matches_exported_draws: boolean;
-};
-
-export function checksProvenance(sampler: string, reran: boolean): ChecksProvenance {
-  if (!reran) return { source: 'same_fit', matches_exported_draws: true };
-  // Cascade seeds its chains differently when they share a worker. NUTS and MAMS do not.
-  return sampler === 'cascade'
-    ? { source: 'separate_cascade_run', matches_exported_draws: false }
-    : { source: 'exact_rerun', matches_exported_draws: true };
-}
-
-/** What readers of the checks must know, or null if they describe the draws of the run. */
-export const provenanceNote = ({ source }: ChecksProvenance): string | null =>
-  source === 'separate_cascade_run'
-    ? 'From a separate Cascade run with the same settings, not from the draws in Summary, Traces, or the fit bundle. Small differences are expected.'
-    : null;
+/** The predictive checks always describe the draws in `draws.arrow`. */
+const CHECKS_PROVENANCE = { source: 'combined_fit_draws', same_draws: true };
 
 /** The text of `diagnostics.json`. The provenance is there only if the checks are. */
 export const fitReport = (
   fit: SampleResult,
-  extra: { seed: number; encodings?: Encodings; provenance: ChecksProvenance },
+  extra: { seed: number; encodings?: Encodings },
 ): string =>
   JSON.stringify(
     {
       ...fit,
       seed: extra.seed,
-      ...((fit.ppc || fit.loo) && { predictive_checks_provenance: extra.provenance }),
+      ...((fit.ppc || fit.loo) && { predictive_checks_provenance: CHECKS_PROVENANCE }),
       ...(extra.encodings && {
         dim_encodings: extra.encodings.dims,
         group_encodings: extra.encodings.variables,
       }),
     },
-    (key, value) => (NOT_REPORTED.has(key) ? undefined : value),
+    (key, value) => {
+      if (NOT_REPORTED.has(key)) return undefined;
+      return key === 'max_treedepth_hits' ? treeDepthHits(fit.sampler, { [key]: value }) : value;
+    },
     2,
   );

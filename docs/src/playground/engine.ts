@@ -6,6 +6,7 @@
  * has them. Without workers, sampling blocks the page and there are no draws to export.
  */
 import {
+  checkDraws,
   connect,
   sampleChains,
   TrapError,
@@ -13,7 +14,7 @@ import {
   type ChainRequest,
   type ChainEvent,
   type Port,
-} from './pool';
+} from './pool.ts';
 import type { Estimate } from './resources';
 import type { TableImport } from './tabular';
 
@@ -128,6 +129,11 @@ export type SampleResult = {
   chains: number;
   draws: number;
   divergences: number;
+  /**
+   * Null if the build of the compiler cannot count them, and absent if the run did not use workers.
+   * Read it with `treeDepthHits`.
+   */
+  max_treedepth_hits?: number | null;
   total_draws: number;
   summaries: ParamSummary[];
   chain_draws?: ParamTrace[];
@@ -146,6 +152,7 @@ export type SampleResult = {
 export type ChainDiagnostics = {
   chain_index: number;
   divergences: number;
+  max_treedepth_hits?: number | null;
   n_evals: number;
   wall_ms: number | null;
   step_size: number | null;
@@ -179,6 +186,8 @@ type Wasm = {
     seed: bigint,
     sampler: string,
   ) => string;
+  /** Runs in workers. It is here only to tell whether the build has it. */
+  compute_predictive_checks?: unknown;
   prior_predictive_num?: (
     source: string,
     data: string,
@@ -203,20 +212,26 @@ export class Engine {
   readonly samplers: SamplerInfo[];
   /** False for bundles from before `prior_predictive_num`. */
   readonly simulatesPriors: boolean;
+  /** False for bundles from before `compute_predictive_checks`. Only a newer build can run `checks`. */
+  readonly checksDraws: boolean;
   /** How many chains the device can run at once. Zero if the browser has no Web Workers. */
   readonly cores: number;
   private loads = 0;
+  private readonly entry: string;
+  private readonly module: WebAssembly.Module;
+  /** Set to null after a Wasm trap so the next call loads a fresh instance. */
+  private wasm: Wasm | null;
+  /** Answers short calls that would still make typing stutter. Null after a trap, or without workers. */
+  private helper: Port | null;
 
-  private constructor(
-    private readonly entry: string,
-    private readonly module: WebAssembly.Module,
-    /** Set to null after a Wasm trap so the next call loads a fresh instance. */
-    private wasm: Wasm | null,
-    /** Answers short calls that would still make typing stutter. Null after a trap, or without workers. */
-    private helper: Port | null,
-  ) {
-    this.samplers = wasm?.list_samplers ? JSON.parse(wasm.list_samplers()) : NUTS_ONLY;
-    this.simulatesPriors = !!wasm?.prior_predictive_num;
+  private constructor(entry: string, module: WebAssembly.Module, wasm: Wasm, helper: Port | null) {
+    this.entry = entry;
+    this.module = module;
+    this.wasm = wasm;
+    this.helper = helper;
+    this.samplers = wasm.list_samplers ? JSON.parse(wasm.list_samplers()) : NUTS_ONLY;
+    this.simulatesPriors = !!wasm.prior_predictive_num;
+    this.checksDraws = !!wasm.compute_predictive_checks;
     this.cores = helper ? Math.max(1, navigator.hardwareConcurrency || 1) : 0;
   }
 
@@ -286,6 +301,15 @@ export class Engine {
       onProgress?: (event: ChainEvent) => void;
     },
   ): Promise<Sampled> {
+    const made = await this.run(request, options);
+    // Builds from before `compute_predictive_checks` report zero hits for every run.
+    return this.checksDraws ? made : { ...made, fit: withoutTreeDepth(made.fit) };
+  }
+
+  private async run(
+    request: ChainRequest,
+    options: Parameters<Engine['sample']>[1],
+  ): Promise<Sampled> {
     if (this.cores > 0) {
       const workers = Math.min(options.workers, this.cores);
       return sampleChains(this.spawn, request, { ...options, workers });
@@ -297,20 +321,17 @@ export class Engine {
     return { fit: JSON.parse(fit), draws: null };
   }
 
-  /**
-   * The posterior predictive check and PSIS-LOO of a run. The compiler computes them only while
-   * it samples, so this samples the same chains again, one after the other, in one worker.
-   */
-  async checks(request: ChainRequest, signal: AbortSignal): Promise<Required<Pick<SampleResult, 'ppc' | 'loo'>>> {
-    const { source, data, chains, warmup, draws, seed, sampler } = request;
-    const text = await withPort(this.spawn, signal, (port) =>
-      port.call('text', {
-        name: 'sample_num',
-        args: [source, data, undefined, chains, warmup, draws, seed, sampler],
-      }),
-    );
-    const { ppc, loo } = JSON.parse(text);
-    return { ppc, loo };
+  /** The posterior predictive check and PSIS-LOO of the draws of a run. */
+  async checks(
+    request: ChainRequest,
+    { fit, draws }: Sampled,
+    signal: AbortSignal,
+  ): Promise<Required<Pick<SampleResult, 'ppc' | 'loo'>>> {
+    if (!draws) throw new Error('This run has no draws to check.');
+    if (!this.checksDraws) {
+      throw new Error('This build of the compiler cannot check the draws of a run.');
+    }
+    return checkDraws(this.spawn, request, { fit, draws }, signal);
   }
 
   /** A zip with the model, the data, every draw, and the diagnostics. */
@@ -370,6 +391,15 @@ export class Engine {
     }
   }
 }
+
+/** Marks the tree depth counts of a run and of its chains as unknown. */
+const withoutTreeDepth = (fit: SampleResult): SampleResult => ({
+  ...fit,
+  max_treedepth_hits: null,
+  ...(fit.per_chain && {
+    per_chain: fit.per_chain.map((chain) => ({ ...chain, max_treedepth_hits: null })),
+  }),
+});
 
 const workerUrl = (entry: string) => entry.replace(/[^/]*$/, 'num-worker.js');
 

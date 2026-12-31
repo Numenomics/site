@@ -34,12 +34,12 @@ A browser without Web Workers samples on the page, which blocks it until the run
 
 After a run, four tabs inspect the posterior:
 
-- **Summary** has the estimates with R̂, bulk and tail effective sample size, and Monte Carlo standard error.
+- **Summary** has the estimates with R̂, bulk and tail effective sample size, and Monte Carlo standard error. It also counts divergences and, for NUTS and Cascade, transitions that stopped at the maximum tree depth. MAMS builds no trees, so it shows a dash there.
 - **Traces & Rank-ECDF** shows whether the chains agree on a parameter.
 - **Prior-PC & PPC** compares the data with data simulated from the prior or the posterior. `Prior predictive` runs the prior check without sampling.
 - **PSIS-LOO** estimates out-of-sample fit and counts the observations for which that estimate is not reliable.
 
-Workers return only draws, so the page samples again in the background to compute the posterior predictive check and PSIS-LOO. NUTS and MAMS repeat the same draws. Cascade gives a separate run with the same settings, and the tabs say so. `predictive_checks_provenance` in `diagnostics.json` records which of the two it was. If this takes more than about 15 seconds, the tabs ask first.
+The posterior predictive check and PSIS-LOO use the same draws as the other tabs and `draws.arrow`, for every sampler. The page computes them in the background after the run.
 
 ### Data from a file
 

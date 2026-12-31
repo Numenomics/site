@@ -94,6 +94,7 @@ const DISTRIBUTIONS = {
     scaled_inv_chi_square: ['Scaled inverse chi-square with scale `s`.', '> 0'],
     beta_prime: ['Beta prime.', '> 0'],
     frechet: ['Fréchet with shape `alpha` and scale `sigma`.', '> 0'],
+    pareto: ['Pareto (type I) with minimum `m` and shape `alpha`.', '> `m`'],
     gompertz: ['Gompertz survival time.', '> 0'],
     inv_gaussian: ['Inverse Gaussian with mean `mu` and shape `lambda`.', '> 0'],
     shifted_lognormal: ['Log-normal shifted by the non-decision time `ndt`.', '> `ndt`'],
@@ -195,6 +196,7 @@ const SPECIAL = {
   ones: ['Arrays and linear algebra', 'ones(Dim, ...)', 'Array of ones.'],
   expand: ['Arrays and linear algebra', 'expand(x, Dim)', 'Repeats `x` along a new dimension.'],
   dot: ['Arrays and linear algebra', 'dot(a, b)', 'Dot product; the same as `a @ b`.'],
+  transpose: ['Arrays and linear algebra', 'transpose(m)', 'Swaps the two dimensions of a matrix.'],
   diag: [
     'Arrays and linear algebra',
     'diag(v)',
@@ -271,6 +273,8 @@ const LPDFS = {
   mv_student_t_lpdf: 'Multivariate Student-t.',
   mv_normal_mix_lpdf: 'Mixture of multivariate normals.',
   mv_student_t_mix_lpdf: 'Mixture of multivariate Student-t distributions.',
+  wiener_lccdf:
+    'Log probability that a Wiener process has reached neither boundary by time `y`, for right-censored response times.',
 };
 
 const ODES = {
@@ -535,6 +539,10 @@ function python() {
       from_numpyro: '',
       lower_numpyro: '',
       sample_jax: '',
+      sample_num: 'Fits a model. `mode` selects Cascade, NUTS, or an approximation, and the result is a `NumFit`.',
+      optimize_num: 'Finds the posterior mode (MAP), or the penalized maximum likelihood estimate with `jacobian=False`.',
+      laplace_num: 'Draws from a normal approximation at the posterior mode.',
+      pathfinder_num: 'Draws from a multi-path Pathfinder approximation, resampled by importance.',
       loo_compare: '',
       to_arviz: '',
     },
@@ -570,6 +578,7 @@ function python() {
     rv: 'Declares a latent parameter with a prior.',
     bind: 'Names an expression.',
     observe: 'Conditions on data.',
+    potential: 'Adds a log density term.',
     emit: 'Adds a generated quantity.',
     plate: 'Repeats a block over a dimension.',
     export_num: 'Returns the `.num` source.',
@@ -672,9 +681,12 @@ function julia() {
   );
   const functionsOut = [];
   const types = [];
+  const constants = [];
   for (const name of exported) {
     const d = docs.get(name);
-    if (/^[A-Z]/.test(name)) {
+    if (/^[A-Z][A-Z0-9_]+$/.test(name)) {
+      constants.push(code(name));
+    } else if (/^[A-Z]/.test(name)) {
       types.push(code(name));
     } else {
       if (!d) fail(`Julia \`${name}\` is exported but has no docstring`);
@@ -685,7 +697,7 @@ function julia() {
   undocumented.done();
   const fit = docs.get('summary') ?? fail('Julia summary has no docstring');
   functionsOut.push(item(fit.signature, summary(fit.doc)));
-  return `${functionsOut.join('\n')}\n\nExported types: ${types.join(', ')}.`;
+  return `${functionsOut.join('\n')}\n\nExported types: ${types.join(', ')}.\n\nExported constants: ${constants.join(', ')}.`;
 }
 
 const WASM_TYPES = {

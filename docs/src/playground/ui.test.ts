@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { Window } from 'happy-dom';
+import { checksNews, checksPending, type Checks } from './checks.ts';
 import { dataImport } from './dataimport.ts';
+import { summary, summaryNeedsCare, type Run } from './inspect.ts';
+import { el } from './dom.ts';
 import { chainTally } from './pool.ts';
 import type { Estimate } from './resources.ts';
 import { runStrip } from './runstrip.ts';
@@ -211,4 +214,70 @@ test('the strip announces warnings at once and progress at a slow pace', (t) => 
   strip.estimate(estimate, 2, null);
   t.mock.timers.tick(2000);
   assert.equal(live.textContent, '');
+});
+
+test('the summary counts transitions that stopped at the maximum tree depth', () => {
+  const run = (sampler: string, hits: number | null) =>
+    ({
+      sampler, orig_dim: 1, reduced_dim: 1, total_params: 0, certificates_verified: 1, chains: 2,
+      draws: 100, divergences: 0, max_treedepth_hits: hits, summaries: [], wall_ms: 5,
+      per_chain: [hits && 0, hits].map((max_treedepth_hits, chain_index) => ({
+        chain_index, max_treedepth_hits, divergences: 0, n_evals: 9, wall_ms: 5, step_size: 1, e_bfmi: 1,
+      })),
+    }) as unknown as Run;
+  const text = (r: Run) => el('div', '', ...summary(r)).textContent!;
+
+  for (const sampler of ['nuts', 'cascade']) {
+    assert.ok(summaryNeedsCare(run(sampler, 1200)));
+    // The page groups digits as the reader's locale does.
+    const many = (1200).toLocaleString();
+    assert.ok(text(run(sampler, 1200)).includes(`Max tree depth hits${many}`));
+    assert.ok(text(run(sampler, 1200)).includes(`${many} transitions stopped at the maximum tree depth`));
+    assert.match(text(run(sampler, 1)), /1 transition stopped/);
+    assert.ok(!summaryNeedsCare(run(sampler, 0)));
+    assert.match(text(run(sampler, 0)), /Max tree depth hits0/);
+    assert.doesNotMatch(text(run(sampler, 0)), /Check this run/);
+  }
+  // MAMS builds no trees, so its zero says nothing. Old builds of the compiler report null.
+  const unknown: [Run, RegExp][] = [
+    [run('mams', 0), /MAMS does not build trees/],
+    [run('nuts', null), /this build of the compiler does not count them/],
+  ];
+  for (const [r, reason] of unknown) {
+    assert.ok(!summaryNeedsCare(r));
+    assert.match(text(r), /Max tree depth hits—/);
+    const dashes = [...el('div', '', ...summary(r)).querySelectorAll('[role="img"]')];
+    // The count of the run, and one for each of the two chains.
+    const inTable = dashes.map((d) => d.parentElement!.tagName);
+    assert.deepEqual(inTable, ['DD', 'TD', 'TD']);
+    for (const dash of dashes) {
+      assert.equal(dash.textContent, '—');
+      assert.match(dash.getAttribute('aria-label')!, reason);
+      assert.equal(dash.getAttribute('title'), dash.getAttribute('aria-label'));
+    }
+  }
+});
+
+test('predictive checks offer only an action that can help', () => {
+  const press = (checks: Checks) => {
+    const pressed: string[] = [];
+    const nodes = checksPending(checks, {
+      stop: () => pressed.push('stop'),
+      compute: () => pressed.push('compute'),
+      reload: () => pressed.push('reload'),
+    });
+    const buttons = [...el('div', '', ...nodes!).querySelectorAll('button')];
+    for (const button of buttons) button.click();
+    return [buttons.map((b) => b.textContent), pressed];
+  };
+  assert.equal(checksPending('done', { stop() {}, compute() {}, reload() {} }), null);
+  assert.deepEqual(press('running'), [['Stop checks'], ['stop']]);
+  assert.deepEqual(press('stopped'), [['Compute checks'], ['compute']]);
+  assert.deepEqual(press({ failed: 'out of memory' }), [['Compute checks'], ['compute']]);
+  // Trying again with the same build can never work.
+  assert.deepEqual(press('unsupported'), [['Reload page'], ['reload']]);
+
+  const states: Checks[] = ['done', 'running', 'stopped', 'unsupported', { failed: 'out of memory' }];
+  assert.equal(new Set(states.map(checksNews)).size, states.length);
+  assert.match(checksNews({ failed: 'out of memory' }), /out of memory/);
 });

@@ -1,11 +1,20 @@
 /** The inspection panels for one sampling run. Every function returns detached elements. */
-import { extent, path, plot, steps, type Frame, type Reading } from './chart';
-import { convergence, coverage, describeCoverage, needsCare, RHAT_LIMIT, within } from './diagnose';
-import { choice, dropdown, el, message, num, plural, svg } from './dom';
+import { extent, path, plot, steps, type Frame, type Reading } from './chart.ts';
+import {
+  convergence,
+  coverage,
+  describeCoverage,
+  needsCare,
+  noTreeDepth,
+  RHAT_LIMIT,
+  treeDepthHits,
+  within,
+} from './diagnose.ts';
+import { choice, dropdown, el, message, num, plural, svg } from './dom.ts';
 import type { ChainDiagnostics, Loo, ParamSummary, ParamTrace, PredictiveObservable, SampleResult } from './engine';
-import { duration } from './resources';
-import { ascending, ecdf, quantile, rankEcdf } from './stats';
-import { intervals } from './views';
+import { duration } from './resources.ts';
+import { ascending, ecdf, quantile, rankEcdf } from './stats.ts';
+import { intervals } from './views.ts';
 
 export type Run = SampleResult & { wall_ms: number };
 
@@ -28,7 +37,7 @@ export const freshChoices = (): Choices => ({
 const K_LIMIT = 0.7;
 
 export const summaryNeedsCare = (run: Run): boolean =>
-  run.divergences > 0 || run.summaries.some(needsCare);
+  run.divergences > 0 || !!treeDepthHits(run.sampler, run) || run.summaries.some(needsCare);
 
 export const looNeedsCare = ({ loo }: Run): boolean =>
   !!loo?.available && loo.k_counts.bad + loo.k_counts.very_bad > 0;
@@ -76,11 +85,27 @@ function list(items: (string | number)[], limit = 6): string {
 
 /* ---------- summary ---------- */
 
+/** A dash in place of a number. The reason shows on hover and is what screen readers say. */
+function missing(reason: string): HTMLElement {
+  const dash = el('span', '', '—');
+  dash.setAttribute('role', 'img');
+  dash.setAttribute('aria-label', reason);
+  dash.title = reason;
+  return dash;
+}
+
+const treeDepthCell = (
+  sampler: Run['sampler'],
+  counts: Pick<Run, 'max_treedepth_hits'>,
+): Node | string =>
+  treeDepthHits(sampler, counts)?.toLocaleString() ?? missing(noTreeDepth(sampler, counts));
+
 const SAMPLERS: Record<string, string> = { nuts: 'NUTS', cascade: 'Cascade', mams: 'MAMS' };
 
 export function summary(run: Run): Node[] {
   const { orig_dim: before, reduced_dim: after, sampler = 'nuts', divergences } = run;
-  const fact = (term: string, value: string, className = '') =>
+  const deep = treeDepthHits(run.sampler, run);
+  const fact = (term: string, value: Node | string, className = '') =>
     el('div', className, el('dt', '', term), el('dd', '', value));
   const facts = el(
     'dl',
@@ -89,6 +114,7 @@ export function summary(run: Run): Node[] {
     fact('Chains × draws', `${run.chains} × ${run.draws.toLocaleString()}`),
     fact('Wall time', duration(run.wall_ms)),
     fact('Divergences', divergences.toLocaleString(), divergences > 0 ? 'is-warn' : ''),
+    fact('Max tree depth hits', treeDepthCell(run.sampler, run), deep ? 'is-warn' : ''),
     fact(
       'Dimensions',
       after < before ? `${before.toLocaleString()} → ${after.toLocaleString()}` : `${before.toLocaleString()}`,
@@ -99,6 +125,11 @@ export function summary(run: Run): Node[] {
   if (divergences > 0) {
     notes.push(
       `${plural(divergences, 'divergent transition')} can bias these estimates. Raise Warmup or reparameterize the model.`,
+    );
+  }
+  if (deep) {
+    notes.push(
+      `${plural(deep, 'transition')} stopped at the maximum tree depth, so the chains move slowly. Check the ESS, then raise Draws or reparameterize the model.`,
     );
   }
   const slow = run.summaries.filter((s) => convergence(s) === 'high');
@@ -119,13 +150,21 @@ export function summary(run: Run): Node[] {
     ...(notes.length ? [warning('Check this run before you use it', ...notes)] : []),
     table(run),
     ...(chart ? [chart] : []),
-    ...(run.per_chain ? [perChain(run.per_chain)] : []),
+    ...(run.per_chain ? [perChain(run.per_chain, run.sampler)] : []),
   ];
 }
 
 /** How each chain went. One slow chain, or one with its own step size, can explain a high R̂. */
-function perChain(chains: ChainDiagnostics[]): HTMLElement {
-  const head = ['Chain', 'Time', 'Divergences', 'Step size', 'Gradients', 'E-BFMI'].map((text) => {
+function perChain(chains: ChainDiagnostics[], sampler: Run['sampler']): HTMLElement {
+  const head = [
+    'Chain',
+    'Time',
+    'Divergences',
+    'Max tree depth hits',
+    'Step size',
+    'Gradients',
+    'E-BFMI',
+  ].map((text) => {
     const cell = el('th', '', text);
     cell.scope = 'col';
     return cell;
@@ -139,6 +178,7 @@ function perChain(chains: ChainDiagnostics[]): HTMLElement {
       name,
       el('td', '', c.wall_ms === null ? '—' : duration(c.wall_ms)),
       el('td', c.divergences > 0 ? 'is-warn' : '', c.divergences.toLocaleString()),
+      el('td', treeDepthHits(sampler, c) ? 'is-warn' : '', treeDepthCell(sampler, c)),
       el('td', '', num(c.step_size, 3)),
       el('td', '', c.n_evals.toLocaleString()),
       el('td', '', num(c.e_bfmi, 2)),

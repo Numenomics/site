@@ -1,6 +1,6 @@
 /** Builds the compiler's result panels. Every function returns a detached element. */
-import { onWidth } from './chart';
-import { el, svg } from './dom';
+import { onWidth } from './chart.ts';
+import { el, svg } from './dom.ts';
 import type {
   Diagnostic,
   ExplainResult,

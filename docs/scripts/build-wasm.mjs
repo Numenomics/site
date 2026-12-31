@@ -20,6 +20,7 @@ const TARGET = 'wasm32-unknown-unknown';
 const EXPORTS = [
   'check_num',
   'combine_chain_fits',
+  'compute_predictive_checks',
   'estimate_fit_resources',
   'explain_num',
   'export_fit_bundle_zip',

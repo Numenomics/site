@@ -1,3 +1,4 @@
+import { checksNews, checksPending, type Checks } from './checks';
 import { dataImport } from './dataimport';
 import { choice, el, message } from './dom';
 import { downloadBar } from './download';
@@ -10,13 +11,10 @@ import { openProjects, type Project, type Settings } from './projects';
 import {
   advice,
   assess,
-  checksProvenance,
   duration,
   expectedMs,
   fitReport,
   pace,
-  provenanceNote,
-  type ChecksProvenance,
   type Estimate,
   type Pace,
 } from './resources';
@@ -62,9 +60,6 @@ const STARTER: Original = {
 /** Counts cross into Wasm as 32-bit numbers. A larger one would wrap around to a small one. */
 const MAX_COUNT = 2 ** 32 - 1;
 
-/** Checks that take longer than this wait until the reader asks for them. */
-const QUICK_CHECKS_MS = 15_000;
-
 type Tab = 'compiler' | 'summary' | 'traces' | 'predictive' | 'loo';
 
 /** A result and the editor contents it came from. */
@@ -76,8 +71,7 @@ type Fit = Made<inspect.Run> & {
   draws: Sampled['draws'];
   encodings?: Encodings;
   /** How the predictive check and PSIS-LOO stand. Without workers they arrive with the run. */
-  checks: 'done' | 'offered' | 'running' | { failed: string };
-  provenance: ChecksProvenance;
+  checks: Checks;
 };
 
 /** `.num` models are named (`model schools[...]`); Stan blocks are not. */
@@ -119,6 +113,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
   const workers = part<HTMLInputElement>('workers');
   const sample = part<HTMLButtonElement>('sample');
   const download = part('download');
+  const checksLive = part('checks-live');
   const actions = [...root.querySelectorAll<HTMLButtonElement>('[data-pg-action]')];
   const examples = [...root.querySelectorAll<HTMLButtonElement>('[data-preset]')];
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
@@ -202,55 +197,22 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     if (!run) {
       fill('loo', el('div', 'num-pg-empty', message('Select Sample to estimate how well the model predicts new observations.')));
     } else {
-      fill('loo', ...(waiting(run) ?? [...provenance(run), ...inspect.loo(run.value)]));
+      fill('loo', ...(waiting(run) ?? inspect.loo(run.value)));
     }
     flag('loo', !!run && inspect.looNeedsCare(run.value));
+    // Setting the same text again could make a screen reader repeat it.
+    const news = run ? checksNews(run.checks) : '';
+    if (checksLive.textContent !== news) checksLive.textContent = news;
     showPredictive();
   };
 
   /** What to show until the predictive check and PSIS-LOO are ready. Null once they are. */
-  const waiting = (fit: Fit): Node[] | null => {
-    if (fit.checks === 'done') return null;
-    const act = (text: string, run: () => void) => {
-      const button = el('button', '', text);
-      button.type = 'button';
-      button.addEventListener('click', run);
-      return button;
-    };
-    const separate =
-      fit.request.sampler === 'cascade'
-        ? 'Cascade uses other random numbers when its chains share a worker, so these checks come from a separate run with the same settings.'
-        : 'This samples the same chains again in one worker, because the draws alone do not hold the simulated data.';
-    if (fit.checks === 'running') {
-      return [
-        el(
-          'div',
-          'num-pg-empty',
-          el('strong', '', 'Computing predictive checks'),
-          el('p', '', 'You can read the other tabs while this runs.'),
-          act('Stop checks', () => checking?.abort()),
-        ),
-      ];
-    }
-    const failed = typeof fit.checks === 'object' ? fit.checks.failed : null;
-    const ms = fit.value.total_cpu_ms;
-    return [
-      ...(failed ? [views.failure(failed)] : []),
-      el(
-        'div',
-        'num-pg-empty',
-        el('strong', '', 'Predictive checks are not computed yet'),
-        el('p', '', `${separate}${ms ? ` It takes about ${duration(ms)}.` : ''}`),
-        act('Compute checks', () => void runChecks(fit)),
-      ),
-    ];
-  };
-
-  /** Stays with the finished checks if they do not describe the draws of the run. */
-  const provenance = ({ provenance: from }: Fit): Node[] => {
-    const text = provenanceNote(from);
-    return text ? [el('p', 'num-pg-provenance', text)] : [];
-  };
+  const waiting = (fit: Fit): Node[] | null =>
+    checksPending(fit.checks, {
+      stop: () => checking?.abort(),
+      compute: () => void runChecks(fit),
+      reload: () => window.location.reload(),
+    });
 
   const runChecks = async (fit: Fit) => {
     if (!engine) return;
@@ -259,10 +221,10 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     fit.checks = 'running';
     showChecks();
     try {
-      Object.assign(fit.value, await engine.checks(fit.request, mine.signal));
+      Object.assign(fit.value, await engine.checks(fit.request, { fit: fit.value, draws: fit.draws }, mine.signal));
       fit.checks = 'done';
     } catch (err) {
-      fit.checks = isAbort(err) ? 'offered' : { failed: (err as Error).message };
+      fit.checks = isAbort(err) ? 'stopped' : { failed: (err as Error).message };
     }
     // Another run may have replaced this one.
     if (run === fit) showChecks();
@@ -291,7 +253,6 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
             fitReport(fit.value, {
               seed: Number(fit.request.seed),
               encodings: fit.encodings,
-              provenance: fit.provenance,
             }),
             csv,
           ),
@@ -350,10 +311,7 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
     if (pending) return pending;
     const { ppc } = run.value;
     if (!ppc?.available) return [inspect.noPosteriorPredictive(ppc?.reason, !ppc)];
-    return [
-      ...provenance(run),
-      ...inspect.predictive('posterior', ppc.n_draws_used, ppc.observables, choices),
-    ];
+    return inspect.predictive('posterior', ppc.n_draws_used, ppc.observables, choices);
   };
 
   /* ---------- editors ---------- */
@@ -622,17 +580,15 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
           value.per_chain?.map((c) => c.wall_ms) ?? [value.wall_ms / counts.chains],
           counts.warmup + counts.draws,
         );
-        const cpu = value.total_cpu_ms ?? Infinity;
         run = {
           value,
           from,
           request,
           draws: made.draws,
           encodings: labels,
-          checks: value.ppc ? 'done' : 'offered',
-          provenance: checksProvenance(counts.sampler, !value.ppc),
+          checks: made.draws && !e.checksDraws ? 'unsupported' : 'done',
         };
-        if (run.checks === 'offered' && cpu <= QUICK_CHECKS_MS) void runChecks(run);
+        if (made.draws && e.checksDraws) void runChecks(run);
         predictiveKind = 'posterior';
         showRun();
         // Sampling again keeps the tab the reader is comparing.
