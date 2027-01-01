@@ -138,7 +138,7 @@ Prints the reduction in sampling dimensions, the decision of each [compiler pass
 | Pass 1 | `fp_stabilize` |
 | Pass 3 | `hmm` |
 | Pass 4 | `logquad`, `dense_gp`, `kronecker_gp`, `dynamic_block`, `markov`, `conjugate` |
-| Pass 5 | `thin_qr`, `helmert_collapse`, `partial_center`, `non_center` |
+| Pass 5 | `thin_qr`, `helmert_collapse`, `helmert_zero_mean`, `partial_center`, `non_center` |
 | Evaluation | `hoist_inv_div`, `sparse_rows`, `batched_mv_normal`, `check_elision` |
 
 ## `plan`

@@ -62,7 +62,7 @@ numenomics explain <file.num> [--model <name>] [--data <data.json|csv|tsv|parque
 | `--model <name>` | Entry model when the file has several. |
 | `--data <data.json\|csv\|tsv\|parquet>` | Dimension sizes and data values (JSON, CSV, TSV, or Parquet). |
 | `--optimize <0..7>` | Last pass to run (default 6). |
-| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
+| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, helmert_zero_mean, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
 | `--mermaid` | Print a Mermaid flowchart of the rewrites. |
 | `--plan-json` | Emit a Lean plan_validator inference-plan/v3 JSON document without running MCMC. |
 | `--json` | Print one JSON document. |
@@ -80,7 +80,7 @@ numenomics plan <file.num> [--model <name>] [--data <data.json|csv|tsv|parquet>]
 | `--model <name>` | Entry model when the file has several. |
 | `--data <data.json\|csv\|tsv\|parquet>` | Dimension sizes and data values (JSON, CSV, TSV, or Parquet). |
 | `--optimize <0..7>` | Last pass to run (default 6). |
-| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
+| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, helmert_zero_mean, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
 | `--chains <N>` | Number of Markov chains. |
 | `--engine <mode>` | Target engine: cascade (default) or nuts. |
 | `--mode <mode>` | Alias for --engine. |
@@ -104,7 +104,7 @@ numenomics bench <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] 
 | --- | --- |
 | `--data <data.json\|csv\|tsv\|parquet>` | Dimension sizes and data values (JSON, CSV, TSV, or Parquet). |
 | `--model <name>` | Entry model when the file has several. |
-| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
+| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, helmert_zero_mean, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
 | `--iters <N>` | Timed gradient evaluations (default 200). |
 | `--card` | Print the receipt card (default). |
 | `--svg <path>` | Also write the card as SVG. |
@@ -122,7 +122,7 @@ numenomics sample <file.num> --data <data.json|csv|tsv|parquet> [--model <name>]
 | --- | --- |
 | `--data <data.json\|csv\|tsv\|parquet>` | Dimension sizes and data values (JSON, CSV, TSV, or Parquet). |
 | `--model <name>` | Entry model when the file has several. |
-| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
+| `--ablate-pass <name>` | Disable a named compiler pass (repeatable; valid: fp_stabilize, hmm, logquad, dense_gp, kronecker_gp, dynamic_block, markov, conjugate, thin_qr, helmert_collapse, helmert_zero_mean, partial_center, non_center, affine_peel, hoist_inv_div, sparse_rows, batched_mv_normal, check_elision). |
 | `--engine <mode>` | Inference engine: cascade (default), nuts, pathfinder, laplace, or optimize. |
 | `--mode <mode>` | Alias for --engine (cascade, nuts, pathfinder, laplace, optimize). |
 | `--chains <N>` | Number of Markov chains. |

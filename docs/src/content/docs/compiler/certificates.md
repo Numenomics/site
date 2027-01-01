@@ -1,9 +1,9 @@
 ---
 title: Certificates & Lean 4
-description: The 19 certified rewrite rules and their Lean 4 theorems, inference plans, plan_validator, verification receipts, and assumption ledgers.
+description: The 20 certified rewrite rules and their Lean 4 theorems, inference plans, plan_validator, verification receipts, and assumption ledgers.
 ---
 
-The optimizer is untrusted. Every compiler rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`. Each certificate names a Lean 4 theorem. For most rules, that theorem covers the whole rewrite. For three, it covers [one part of the calculation](#what-each-theorem-proves).
+The optimizer is untrusted. Every compiler rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`. Each certificate names a Lean 4 theorem. For most rules, that theorem covers the whole rewrite. For four, it covers [one part of the calculation](#what-each-theorem-proves).
 
 ## `SoundRewrite` in Lean 4
 
@@ -21,7 +21,7 @@ structure SoundRewrite (μ : Measure X) (ν : Measure Y) (K : Kernel Y X) : Prop
 
 ## Verified rewrite theorems
 
-`numenomics-cert` defines 19 certified rewrite rules, and each names a Lean 4 theorem in `Numenomics/pudding`. The compiler applies 17 of them and emits a `RewriteCertificate` that `verify_certificate` checks. Cascade applies the other two while it samples.
+`numenomics-cert` defines 20 certified rewrite rules, and each names a Lean 4 theorem in `Numenomics/pudding`. The compiler applies 18 of them and emits a `RewriteCertificate` that `verify_certificate` checks. Cascade applies the other two while it samples.
 
 ### Compiler rules
 
@@ -42,6 +42,7 @@ structure SoundRewrite (μ : Measure X) (ν : Measure Y) (K : Kernel Y X) : Prop
 | Pass 4 | Dirichlet-multinomial conjugacy | `pass4.conjugate_dirichlet_multinomial` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.dirichletMultinom_logDensity_factorization` |
 | Pass 5 | Orthogonal basis for regression coefficients | `pass5.thin_qr` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.thinQR_soundRewrite` |
 | Pass 5 | Collapse of an intercept and a group mean | `pass5.helmert_intercept_collapse` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.helmert_interceptMean_collapse_fiberwise` |
+| Pass 5 | Zero-mean contrast collapse for `u - mean(u)` | `pass5.helmert_zero_mean` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.helmert_isoGaussian_factorization` |
 | Pass 5 | Partial centering with one exponent per group | `pass5.partial_center` | `V010StructuralPasses.lean`<br>`NumenomicsPPL.partialCenter_hierarchical_sound` |
 | Pass 5 | Hierarchical Gaussian non-centering (`alpha = mu + tau * alpha_z`) | `non_center_chart` | `NonCenter.lean`<br>`NumenomicsPPL.nonCenter_sound` |
 
@@ -60,13 +61,14 @@ structure SoundRewrite (μ : Measure X) (ν : Measure Y) (K : Kernel Y X) : Prop
 | :--- | :--- |
 | Full `SoundRewrite`, including reconstruction | The other 14 compiler rules, subject to the trusted steps below |
 | Change of variables that preserves the joint measure | `transport.sparse_gaussian`, `transport.guarded_bym2` |
-| One part of the calculation | `pass4.kronecker_gp_marginal`, `pass4.dynamic_block_marginal`, `pass4.conjugate_dirichlet_multinomial` |
+| One part of the calculation | `pass4.kronecker_gp_marginal`, `pass4.dynamic_block_marginal`, `pass4.conjugate_dirichlet_multinomial`, `pass5.helmert_zero_mean` |
 
-The three partial theorems prove these identities:
+The four partial theorems prove these identities:
 
 - `kron_add_noise_quadForm`: the quadratic form in the Gaussian density on the grid.
 - `dynamicBlock_logMarginal_deriv`: the derivative of the log marginal density.
 - `dirichletMultinom_logDensity_factorization`: the factorization of the log density.
+- `helmert_isoGaussian_factorization`: the orthogonal factorization of an isotropic normal prior into an independent group mean and zero-sum Helmert contrasts.
 
 For these rules, the step from the identity to the full rewrite, including reconstruction, is trusted. Only the Dirichlet-multinomial certificate marks this step with a tag. `numenomics audit` tests the compiled result of every rule numerically.
 
