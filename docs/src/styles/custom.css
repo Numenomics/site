@@ -309,10 +309,3 @@ h1,
   display: block;
   scroll-margin-top: var(--sl-nav-height);
 }
-/* An unbreakable inline expression can be wider than a phone. */
-.sl-markdown-content :not(.katex-display) > .katex {
-  display: inline-block;
-  max-width: 100%;
-  overflow-x: auto;
-  vertical-align: middle;
-}

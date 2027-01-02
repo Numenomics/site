@@ -52,7 +52,11 @@ function layout(graph: typeof graphs[number]) {
     const left = rail < 100;
     const port = left ? 56 : 366;
     const target = b.mid + (left ? 0 : (rail - 432) / 2);
-    return { ...edge, path: `M${port} ${a.mid}H${rail}V${target}H${port}`,
+    const dy = target - b.mid;
+    const rx = b.kind === 'terminal' ? b.h / 2 : 0;
+    const inset = rx > 0 ? rx - Math.sqrt(Math.max(0, rx * rx - dy * dy)) : 0;
+    const endPort = Number((left ? port + inset : port - inset).toFixed(2));
+    return { ...edge, path: `M${port} ${a.mid}H${rail}V${target}H${endPort}`,
       x: rail - 5, y: (a.mid + target) / 2, turn: true };
   });
   return { bands, edges, height: y - 25 };

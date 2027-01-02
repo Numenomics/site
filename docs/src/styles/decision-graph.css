@@ -1,6 +1,7 @@
 :root:has(.decisions) { --sl-content-width: 70rem; }
 .decisions {
   margin-top: 1rem;
+  scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
   font: 1.075rem/1.45 var(--num-sans);
   color: var(--num-body);
 }
@@ -26,7 +27,7 @@
 .decisions svg {
   display: block;
   width: 100%;
-  min-width: 24rem;
+  min-width: 0;
   max-width: 30rem;
   margin-inline: auto;
   font: 17px var(--num-sans);
@@ -62,7 +63,7 @@
 .decisions .theorem { border-top: 1px solid var(--num-line); padding-top: .5rem; }
 .decisions.interactive .drawing { max-height: 43svh; margin-bottom: 1rem; }
 @container (min-width: 50rem) {
-  .decisions.interactive section {
+  .decisions.interactive section:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.5rem;

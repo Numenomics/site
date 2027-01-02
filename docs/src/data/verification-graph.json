@@ -2313,7 +2313,7 @@
         "crates/numenomics-passes/src/fp_stabilize.rs",
         "crates/numenomics-cert/src/fp.rs"
       ],
-      "admission_summary": "Applies 10 algebraic identities (log1p_exp, log_sigmoid, log_add_exp, log_diff_exp, log_mix, logit, log1p, cloglog_inv, expm1) up to 8 fixed-point rounds. Skips sites reachable from bitwise Eq/Ne comparisons (signed-zero taint guard) and requires provable (0, 1) probabilities for log_mix.",
+      "admission_summary": "Applies 10 algebraic identities (log1p_exp, log_sigmoid, log1m_sigmoid, log_add_exp, log_diff_exp, log_mix, logit, log1p, cloglog_inv, expm1) up to 8 fixed-point rounds. Skips sites reachable from bitwise Eq/Ne comparisons (signed-zero taint guard) and requires provable (0, 1) probabilities for log_mix.",
       "fallback_summary": "Unmatched or tainted expressions remain unchanged.",
       "tcb_limits": "Real-arithmetic identity lifting is proved in Lean 4; floating-point error bounds in FloatLibLogAddExp apply to binary64 IEEE-754 operations under explicit finiteness and libm accuracy contracts."
     },
@@ -3474,7 +3474,7 @@
         {
           "from": "k_layer2_collapse",
           "to": "k_phase0_scout",
-          "label": "collapsed core -> run_cascade_core"
+          "label": "collapsed core to adaptive sampler"
         },
         {
           "from": "k_layer2_ess_asis",

@@ -64,5 +64,10 @@ export function setupGraph(root: HTMLElement) {
   }
   root.classList.add('interactive');
   restore();
+  if (location.hash.startsWith('#node=')) {
+    const align = () => root.scrollIntoView?.({ block: 'start' });
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(align);
+    else align();
+  }
   window.addEventListener('hashchange', restore);
 }
