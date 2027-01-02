@@ -68,6 +68,7 @@ export function setupGraph(root: HTMLElement) {
     const align = () => root.scrollIntoView?.({ block: 'start' });
     if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(align);
     else align();
+    window.addEventListener('load', () => window.setTimeout(align, 0), { once: true });
   }
   window.addEventListener('hashchange', restore);
 }
