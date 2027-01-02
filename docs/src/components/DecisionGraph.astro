@@ -1,0 +1,135 @@
+---
+import data from '../data/verification-graph.json';
+import '../styles/decision-graph.css';
+
+const entries = new Map(data.entries.map(e => [e.id, e]));
+const theorems = new Map(Object.entries(data.theorems));
+const citations = new Map(Object.entries(data.citations));
+const variants = Object.values(data.trusted_variants);
+const graphs = Object.values(data.graphs);
+const labels = ['Compiler pipeline', 'Cascade sampler'];
+const fallback = /declined|ineligible|fallback|no collapse|unmatched/;
+
+// Each shortcut has its own rail. The three production exits land at separate ports.
+const rails = new Map([
+  ['k_entry_0d:k_compiled_cert', 24],
+  ['k_layer2_collapse:k_phase0_scout', 24],
+  ['k_kernel_router:k_aw_basin_explore', 24],
+  ['k_compiled_cert:k_prod_audit_diag', 468],
+  ['k_layer2_ess_asis:k_prod_audit_diag', 432],
+  ['k_specialized_exec:k_prod_audit_diag', 396],
+]);
+function wrap(label: string) {
+  const lines = [''];
+  for (const word of label.split(' ')) {
+    if (lines.at(-1)!.length + word.length > 33) lines.push(word);
+    else lines[lines.length - 1] = (lines.at(-1) + ' ' + word).trim();
+  }
+  return lines;
+}
+function layout(graph: typeof graphs[number]) {
+  let y = 0;
+  const bands = graph.stages.map(stage => {
+    const top = y;
+    y += 42;
+    const steps = graph.nodes.filter(n => n.stage === stage.id).map(node => {
+      const lines = wrap(node.label);
+      const h = 26 + 20 * lines.length;
+      const step = { ...node, lines, y, h, mid: y + h / 2 };
+      y += h + 40;
+      return step;
+    });
+    return { ...stage, top, steps };
+  });
+  const steps = bands.flatMap(b => b.steps);
+  const edges = graph.edges.map(edge => {
+    const a = steps.find(s => s.id === edge.from)!;
+    const b = steps.find(s => s.id === edge.to)!;
+    const rail = rails.get(edge.from + ':' + edge.to);
+    const start = a.y + a.h;
+    const end = b.y;
+    if (!rail) return { ...edge, path: `M100 ${start}V${end}`, x: 112, y: start + 24 };
+    const left = rail < 100;
+    const port = left ? 56 : 366;
+    const target = b.mid + (left ? 0 : (rail - 432) / 2);
+    return { ...edge, path: `M${port} ${a.mid}H${rail}V${target}H${port}`,
+      x: rail - 5, y: (a.mid + target) / 2, turn: true };
+  });
+  return { bands, edges, height: y - 25 };
+}
+---
+<div class="not-content decisions">
+  <nav aria-label="Decision graphs">
+    {graphs.map((graph,i) => <a href={'#node=' + graph.nodes[0].id}>{labels[i]}</a>)}
+  </nav>
+  {graphs.map((graph,i) => {
+    const { bands, edges, height } = layout(graph);
+    return <section data-graph aria-label={labels[i]}>
+      <div class="drawing" tabindex="0" role="region" aria-label={graph.title}>
+        <svg viewBox={`0 0 ${i ? 490 : 395} ${height}`} aria-label={graph.title} role="group">
+          <title>{graph.title}</title>
+          <defs>
+            {['normal','active'].map(state => <marker id={graph.id + state} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M0 0 8 4 0 8Z" fill={state === 'active' ? 'var(--num-plum)' : 'var(--num-muted)'} />
+            </marker>)}
+          </defs>
+          {bands.map(b => <g class="lane">
+            <rect x="44" y={b.top} width="334" height="31" />
+            <text x="111" y={b.top + 21}>{b.label}</text>
+          </g>)}
+          {edges.map(e => <g data-from={e.from} data-to={e.to} class:list={['edge', { fallback: fallback.test(e.label) }]}>
+            <path d={e.path} marker-end={`url(#${graph.id}normal)`} />
+            <text transform={`translate(${e.x} ${e.y})${'turn' in e ? ' rotate(-90)' : ''}`} text-anchor={'turn' in e ? 'middle' : 'start'}>{e.label}</text>
+          </g>)}
+          {bands.flatMap(b => b.steps).map(n =>
+            <a data-node={n.id} href={'#node=' + n.id} aria-label={n.label} class={n.kind} transform={`translate(56 ${n.y})`}>
+              {n.kind === 'decision'
+                ? <path d={`M13 0H297L310 ${n.h/2} 297 ${n.h}H13L0 ${n.h/2}Z`} />
+                : <rect width="310" height={n.h} rx={n.kind === 'terminal' ? n.h/2 : n.kind === 'pass' ? 5 : 0} />}
+              {n.kind === 'gate' && <path d={`M7 0V${n.h}M303 0V${n.h}`} />}
+              {n.lines.map((line,j) => <text x="155" y={29 + j*20} text-anchor="middle">{line}</text>)}
+            </a>)}
+        </svg>
+      </div>
+      <div class="inspector" aria-live="polite">
+        {graph.nodes.map(n => {
+          const entry = entries.get(n.entry_id)!;
+          const stage = graph.stages.find(s => s.id === n.stage)!;
+          return <article id={'node=' + n.id} tabindex="-1">
+            <small>{stage.label}</small>
+            <h2>{n.label}</h2>
+            <a class="source" href={n.rust_ref}>{n.rust_ref.split('/').at(-1)}</a>
+            <h3>Admission</h3>
+            <p>{n.predicate}</p>
+            <h3>Related rule</h3>
+            <a href={'/docs/compiler/proof-reference/#' + entry.id}>{entry.title}</a>
+            <p>{entry.admission_summary}</p>
+            <h3>Fallback</h3>
+            <p>{entry.fallback_summary}</p>
+            <h3>Proof limits</h3>
+            <p>{entry.tcb_limits}</p>
+            {n.theorem_ids.length > 0 ? <h3>Lean 4 theorems</h3> : <p>No Lean theorem is listed for this step.</p>}
+            {n.theorem_ids.map(id => {
+              const t = theorems.get(id)!;
+              return <div class="theorem">
+                <a class="source" href={t.github_url}>{t.declaration}</a>
+                <small>{t.comparator_pinned ? 'Comparator-pinned' : '6-kernel audited'} · {t.proof_scope.replaceAll('_',' ')}</small>
+                {variants.filter(v => v.base_declaration === t.declaration).map(v => <code>+trusted:{v.trusted_suffix}</code>)}
+                <p>{t.summary}</p>
+              </div>;
+            })}
+            {n.citation_ids.length > 0 && <h3>References</h3>}
+            {n.citation_ids.map(id => {
+              const c = citations.get(id)!;
+              return <p>{c.authors} ({c.year}). <a href={c.url}>{c.title}</a>.</p>;
+            })}
+          </article>;
+        })}
+      </div>
+    </section>;
+  })}
+</div>
+<script>
+  import { setupGraph } from '../scripts/decision-graph';
+  setupGraph(document.querySelector<HTMLElement>('.decisions')!);
+</script>

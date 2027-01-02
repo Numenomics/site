@@ -63,8 +63,22 @@ function dedent(text) {
   return lines.map((l) => l.slice(minIndent)).join('\n');
 }
 
+function graphIndex() {
+  const { graphs } = JSON.parse(readFileSync(new URL('../src/data/verification-graph.json', import.meta.url)));
+  return Object.values(graphs).map(({ title, nodes, edges }) => {
+    const labels = new Map(nodes.map(n => [n.id, n.label]));
+    const index = nodes.map(n => {
+      const paths = edges.filter(e => e.from === n.id)
+        .map(e => `  - ${e.label} → ${labels.get(e.to)}`);
+      return [`- [${n.label}](#node=${n.id}) — ${n.predicate.replaceAll('<', '&lt;')}. [Rust](${n.rust_ref}) · [Proof](/docs/compiler/proof-reference/#${n.entry_id})`, ...paths].join('\n');
+    });
+    return `## ${title}\n\n${index.join('\n')}`;
+  }).join('\n\n');
+}
+
 function convertMdxToMarkdown(body, meta, htmlUrl) {
-  let out = body;
+  let out = body.replace(/<DecisionGraph\s*\/>/g, graphIndex)
+    .replace(/<a class="proof-anchor" id="[^"]+"><\/a>/g, '');
 
   // Strip the ESM imports at the top. Code samples further down have imports of their own.
   out = out.replace(/^(?:\s*import\s[^\n]*\sfrom\s+['"][^'"\n]+['"];?[ \t]*\n)+/, '');

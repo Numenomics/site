@@ -1,0 +1,3537 @@
+{
+  "schema_version": "numenomics-verification-graph/v1",
+  "pins": {
+    "numenomics_tag": "v0.10.0",
+    "numenomics_commit": "84a2f833a6b73b6f2cff53282ca3377a635b1a3c",
+    "pudding_tag": "v0.10.0",
+    "pudding_commit": "8c71b251326b3822e9315233c6a683b9f505a550",
+    "lean_toolchain": "leanprover/lean4:v4.37.0",
+    "paranoid_workflow_run": {
+      "run_id": "52960160242",
+      "url": "https://github.com/Numenomics/pudding/actions/runs/52960160242",
+      "jobs_passed": 20,
+      "jobs_total": 20,
+      "kernels": [
+        "Lean default",
+        "Lean paranoid (leanchecker-paranoid)",
+        "lean4lean",
+        "nanoda",
+        "con-leche",
+        "con-ron"
+      ]
+    },
+    "counts": {
+      "audited_total": 5024,
+      "audited_lean_src": 4900,
+      "audited_lean_plan": 124,
+      "audited_by_library": {
+        "NumenomicsPlan": 124,
+        "Cascade": 3058,
+        "Foundations": 690,
+        "NumenomicsPPL": 960,
+        "Sbi.Pfn": 61,
+        "Sbi.Prism": 131
+      },
+      "comparator_specs": 45,
+      "comparator_pinned_theorems": 1250,
+      "comparator_local_pins": 0,
+      "plan_validator_fixtures": 70,
+      "cert_theorem_constants": 30,
+      "cert_rule_constants": 20,
+      "cataloged_theorems": 98
+    }
+  },
+  "trusted_variants": {
+    "THEOREM_CONJUGATE_BETA_BINOMIAL_AGGREGATED": {
+      "base_declaration": "NumenomicsPPL.betaBinom_plate_fiberwise_sound",
+      "trusted_suffix": "binomial_product_aggregation",
+      "full_string": "NumenomicsPPL.betaBinom_plate_fiberwise_sound+trusted:binomial_product_aggregation"
+    },
+    "THEOREM_CONJUGATE_GAMMA_POISSON_PLATED": {
+      "base_declaration": "NumenomicsPPL.gammaPoisson_prod_fiberwise_sound",
+      "trusted_suffix": "plate_fiberwise_composition",
+      "full_string": "NumenomicsPPL.gammaPoisson_prod_fiberwise_sound+trusted:plate_fiberwise_composition"
+    },
+    "THEOREM_CONJUGATE_DIRICHLET_MULTINOMIAL": {
+      "base_declaration": "NumenomicsPPL.dirichletMultinom_logDensity_factorization",
+      "trusted_suffix": "simplex_fiberwise_composition",
+      "full_string": "NumenomicsPPL.dirichletMultinom_logDensity_factorization+trusted:simplex_fiberwise_composition"
+    }
+  },
+  "tcb": {
+    "source_doc": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/TRUSTED.md",
+    "standard_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "checked_independently": [
+      "All 5,024 audited Lean 4 declarations across Cascade (3,058), Foundations (690), Sbi (131 + 61), NumenomicsPPL (960), and NumenomicsPlan (124) are exported via leanexport and independently replayed across 6 proof kernels inside bwrap sandboxes.",
+      "All 1,250 comparator-pinned theorems across 45 specs are verified against immutable base-revision exports in comparator/baseline.json (0 local pins).",
+      "Static token scanning (scan_tokens.py) and build-log checks reject sorry, admit, custom axioms, native_decide, unsafe, opaque, implemented_by, extern, and Lean metaprogramming initializers.",
+      "Offline plan_validator replays inference-plan/v3, contract-program/v3, rewrite pairs, and 739 production-backed Rust<->Lean DiffRef differential cases in CI."
+    ],
+    "trusted_components": [
+      "Lean v4.37.0 toolchain, leanexport, Mathlib v4.37.0, FloatLib@fdbbf09, and Bubblewrap (bwrap) sandboxing.",
+      "Verification gate scripts (comparator/verify.py, comparator/scan_tokens.py, comparator/baseline.json) and GitHub Actions workflow definitions (with base-revision extraction on PRs and CODEOWNERS review).",
+      "slean is used only on the PR fast path and is not part of the authoritative TCB (main pushes and paranoid.yml run stock Lean v4.37.0 and the 5 independent checkers)."
+    ],
+    "outside_lean_proof_boundary": [
+      "Rust-to-Lean source refinement: Lean proves properties of mathematical models, not that Rust code in numenomics or apin is free of translation or indexing bugs.",
+      "IEEE-754 f64 floating-point execution outside explicitly formalized FloatLib/Dekker bounds, host Rust/C libm rounding accuracy, and finite-bit PRNG discretization.",
+      "WGSL shader non-reassociation and non-FMA assumptions under WGSL section 15.7.",
+      "Deterministic ReversibilityRejected micro-step paths in WALNUTS (kernel invariance covers walnuts_randomized = true) and post-warmup tuning adaptation.",
+      "Trusted composition extensions explicitly tagged +trusted:* on conjugate certificates and partial-proof identities (kronecker_gp, dynamic_block, dirichlet_multinomial, helmert_zero_mean).",
+      "Statistical convergence of finite-length MCMC runs and empirical model fit."
+    ],
+    "mitigations": [
+      "Per-compile SHA-256 certificate replay in numenomics-cert (forbid(unsafe_code)).",
+      "Deductive Rust MIR verification via cargo-anneal (24 units, 29 mutation tests) for core arithmetic/schedule kernels.",
+      "Differential numerical evaluation against the independent numenomics-ref interpreter (AUDIT_TOL = 1e-10) and Simulation-Based Calibration (numenomics sbc)."
+    ]
+  },
+  "citations": {
+    "betancourt2017hmc": {
+      "authors": "Michael Betancourt",
+      "year": 2017,
+      "title": "A Conceptual Introduction to Hamiltonian Monte Carlo",
+      "venue": "arXiv preprint",
+      "identifier": "arXiv:1701.02434",
+      "url": "https://arxiv.org/abs/1701.02434"
+    },
+    "hoffman2014nuts": {
+      "authors": "Matthew D. Hoffman and Andrew Gelman",
+      "year": 2014,
+      "title": "The No-U-Turn Sampler: Adaptively Setting Path Lengths in Hamiltonian Monte Carlo",
+      "venue": "Journal of Machine Learning Research 15(47):1593-1623",
+      "identifier": "arXiv:1111.4246",
+      "url": "https://jmlr.org/papers/v15/hoffman14a.html"
+    },
+    "bourabee2025walnuts": {
+      "authors": "Nawaf Bou-Rabee, Bob Carpenter, Sifan Liu, and Stefan Oberdörster",
+      "year": 2025,
+      "title": "The Within-Orbit Adaptive Leapfrog No-U-Turn Sampler (WALNUTS)",
+      "venue": "arXiv preprint",
+      "identifier": "arXiv:2506.18746",
+      "url": "https://arxiv.org/abs/2506.18746"
+    },
+    "omelyan2003symplectic": {
+      "authors": "I. P. Omelyan, I. M. Mryglod, and R. Folk",
+      "year": 2003,
+      "title": "Symplectic analytically integrable decomposition algorithms: classification, derivation, and application to molecular dynamics, quantum and celestial mechanics simulations",
+      "venue": "Computer Physics Communications 151(3):272-314",
+      "identifier": "doi:10.1016/S0010-4655(02)00754-3",
+      "url": "https://doi.org/10.1016/S0010-4655(02)00754-3"
+    },
+    "murray2010ess": {
+      "authors": "Iain Murray, Ryan Prescott Adams, and David J. C. MacKay",
+      "year": 2010,
+      "title": "Elliptical Slice Sampling",
+      "venue": "Proceedings of the 13th International Conference on Artificial Intelligence and Statistics (AISTATS), PMLR 9:541-548",
+      "identifier": "arXiv:1001.0175",
+      "url": "https://proceedings.mlr.press/v9/murray10a.html"
+    },
+    "yu2011asis": {
+      "authors": "Yaming Yu and Xiao-Li Meng",
+      "year": 2011,
+      "title": "To Center or Not to Center: That Is Not the Question—An Ancillarity-Sufficiency Interweaving Strategy (ASIS) for Boosting MCMC Efficiency",
+      "venue": "Journal of Computational and Graphical Statistics 20(3):531-570",
+      "identifier": "doi:10.1198/jcgs.2011.203main",
+      "url": "https://doi.org/10.1198/jcgs.2011.203main"
+    },
+    "robnik2023mclmc": {
+      "authors": "Jakob Robnik, G. Bruno De Luca, Eva Silverstein, and Uroš Seljak",
+      "year": 2023,
+      "title": "Microcanonical Hamiltonian Monte Carlo",
+      "venue": "Journal of Machine Learning Research 24(311):1-34",
+      "identifier": "arXiv:2212.08549",
+      "url": "https://jmlr.org/papers/v24/22-1452.html"
+    },
+    "robnik2025mams": {
+      "authors": "Jakob Robnik and Uroš Seljak",
+      "year": 2025,
+      "title": "Metropolis-Adjusted Microcanonical Hamiltonian Monte Carlo",
+      "venue": "arXiv preprint",
+      "identifier": "arXiv:2503.01707",
+      "url": "https://arxiv.org/abs/2503.01707"
+    },
+    "meng1996bridge": {
+      "authors": "Xiao-Li Meng and Wing Hung Wong",
+      "year": 1996,
+      "title": "Simulating Ratios of Normalizing Constants via a Simple Identity: A Theoretical Exploration",
+      "venue": "Statistica Sinica 6(4):831-860",
+      "identifier": "Statistica Sinica 6(4)",
+      "url": "https://www3.stat.sinica.edu.tw/statistica/j6n4/j6n43/j6n43.htm"
+    },
+    "papaspiliopoulos2007noncenter": {
+      "authors": "Omiros Papaspiliopoulos, Gareth O. Roberts, and Martin Sköld",
+      "year": 2007,
+      "title": "A General Framework for the Parametrization of Hierarchical Models",
+      "venue": "Statistical Science 22(1):59-73",
+      "identifier": "doi:10.1214/088342307000000014",
+      "url": "https://doi.org/10.1214/088342307000000014"
+    },
+    "gelman2013bda": {
+      "authors": "Andrew Gelman, John B. Carlin, Hal S. Stern, David B. Dunson, Aki Vehtari, and Donald B. Rubin",
+      "year": 2013,
+      "title": "Bayesian Data Analysis (3rd ed.)",
+      "venue": "Chapman and Hall/CRC",
+      "identifier": "ISBN 978-1439840955",
+      "url": "https://sites.stat.columbia.edu/gelman/book/"
+    },
+    "rasmussen2006gp": {
+      "authors": "Carl Edward Rasmussen and Christopher K. I. Williams",
+      "year": 2006,
+      "title": "Gaussian Processes for Machine Learning",
+      "venue": "MIT Press",
+      "identifier": "ISBN 978-0262182539",
+      "url": "https://gaussianprocess.org/gpml/"
+    },
+    "saatci2012kronecker": {
+      "authors": "Yunus Saatçi",
+      "year": 2012,
+      "title": "Scalable Inference for Structured Gaussian Process Models",
+      "venue": "PhD thesis, University of Cambridge",
+      "identifier": "Cambridge PhD Thesis",
+      "url": "https://www.repository.cam.ac.uk/handle/1810/242672"
+    },
+    "takahashi1973selected": {
+      "authors": "Kazuhiro Takahashi, John Fagan, and Mo-Shing Chen",
+      "year": 1973,
+      "title": "Formation of a Sparse Bus Impedance Matrix and Its Application to Short Circuit Study",
+      "venue": "8th PICA Conference Proceedings, pp. 63-69",
+      "identifier": "PICA 1973",
+      "url": "https://ieeexplore.ieee.org/document/4075296"
+    },
+    "rabiner1989hmm": {
+      "authors": "Lawrence R. Rabiner",
+      "year": 1989,
+      "title": "A Tutorial on Hidden Markov Models and Selected Applications in Speech Recognition",
+      "venue": "Proceedings of the IEEE 77(2):257-286",
+      "identifier": "doi:10.1109/5.18626",
+      "url": "https://doi.org/10.1109/5.18626"
+    },
+    "fruhwirth1994ffbs": {
+      "authors": "Sylvia Frühwirth-Schnatter",
+      "year": 1994,
+      "title": "Data Augmentation and Dynamic Linear Models",
+      "venue": "Journal of Time Series Analysis 15(2):183-202",
+      "identifier": "doi:10.1111/j.1467-9892.1994.tb00184.x",
+      "url": "https://doi.org/10.1111/j.1467-9892.1994.tb00184.x"
+    },
+    "bartlett1933": {
+      "authors": "M. S. Bartlett",
+      "year": 1933,
+      "title": "On the Theory of Statistical Regression",
+      "venue": "Proceedings of the Royal Society of Edinburgh 53:260-283",
+      "identifier": "doi:10.1017/S0370164600015637",
+      "url": "https://doi.org/10.1017/S0370164600015637"
+    },
+    "lkj2009": {
+      "authors": "Daniel Lewandowski, Dorota Kurowicka, and Harry Joe",
+      "year": 2009,
+      "title": "Generating Random Correlation Matrices Based on Vines and Extended Onion Method",
+      "venue": "Journal of Multivariate Analysis 100(9):1989-2001",
+      "identifier": "doi:10.1016/j.jmva.2009.04.008",
+      "url": "https://doi.org/10.1016/j.jmva.2009.04.008"
+    },
+    "stan_ref": {
+      "authors": "Stan Development Team",
+      "year": 2024,
+      "title": "Stan Reference Manual: Constraint Transforms and QR Reparameterization",
+      "venue": "Stan Documentation",
+      "identifier": "mc-stan.org",
+      "url": "https://mc-stan.org/docs/reference-manual/transforms.html"
+    },
+    "muller1959sphere": {
+      "authors": "Mervin E. Muller",
+      "year": 1959,
+      "title": "A Note on a Method for Generating Points Uniformly on N-Dimensional Spheres",
+      "venue": "Communications of the ACM 2(4):19-20",
+      "identifier": "doi:10.1145/377939.377946",
+      "url": "https://doi.org/10.1145/377939.377946"
+    },
+    "vehtari2021rhat": {
+      "authors": "Aki Vehtari, Andrew Gelman, Daniel Simpson, Bob Carpenter, and Paul-Christian Bürkner",
+      "year": 2021,
+      "title": "Rank-Normalization, Folding, and Localization: An Improved R-hat for Assessing Convergence of MCMC",
+      "venue": "Bayesian Analysis 16(2):667-718",
+      "identifier": "doi:10.1214/20-BA1221",
+      "url": "https://doi.org/10.1214/20-BA1221"
+    },
+    "vehtari2024psis": {
+      "authors": "Aki Vehtari, Daniel Simpson, Andrew Gelman, Yuling Yao, and Jonah Gabry",
+      "year": 2024,
+      "title": "Pareto Smoothed Importance Sampling",
+      "venue": "Journal of Machine Learning Research 25(72):1-58",
+      "identifier": "arXiv:1507.02646",
+      "url": "https://jmlr.org/papers/v25/19-556.html"
+    },
+    "owen2000defensive": {
+      "authors": "Art Owen and Yi Zhou",
+      "year": 2000,
+      "title": "Safe and Effective Importance Sampling",
+      "venue": "Journal of the American Statistical Association 95(449):135-143",
+      "identifier": "doi:10.1080/01621459.2000.10473909",
+      "url": "https://doi.org/10.1080/01621459.2000.10473909"
+    },
+    "syed2022nrpt": {
+      "authors": "Saifuddin Syed, Alexandre Bouchard-Côté, George Deligiannidis, and Arnaud Doucet",
+      "year": 2022,
+      "title": "Non-Reversible Parallel Tempering: A Scalable Highly Parallel MCMC Scheme",
+      "venue": "Journal of the Royal Statistical Society: Series B 84(2):321-350",
+      "identifier": "doi:10.1111/rssb.12464",
+      "url": "https://doi.org/10.1111/rssb.12464"
+    },
+    "neal1994window": {
+      "authors": "Radford M. Neal",
+      "year": 1994,
+      "title": "An Improved Acceptance Procedure for the Hybrid Monte Carlo Algorithm",
+      "venue": "Journal of Computational Physics 111(1):194-203",
+      "identifier": "doi:10.1006/jcph.1994.1054",
+      "url": "https://doi.org/10.1006/jcph.1994.1054"
+    },
+    "ribler2019bym2": {
+      "authors": "Andrea Riebler, Sigrunn H. Sørbye, Daniel Simpson, and Håvard Rue",
+      "year": 2016,
+      "title": "An Intuitive Bayesian Spatial Model for Disease Mapping That Accounts for Scaling",
+      "venue": "Statistical Methods in Medical Research 25(4):1145-1165",
+      "identifier": "doi:10.1177/0962280216660421",
+      "url": "https://doi.org/10.1177/0962280216660421"
+    },
+    "wilson2020matheron": {
+      "authors": "James T. Wilson, Viacheslav Borovitskiy, Alexander Terenin, Peter Mostowsky, and Marc Peter Deisenroth",
+      "year": 2020,
+      "title": "Efficiently Sampling Functions from Gaussian Process Posteriors",
+      "venue": "Proceedings of the 37th International Conference on Machine Learning (ICML), PMLR 119:10292-10302",
+      "identifier": "arXiv:2002.09309",
+      "url": "https://proceedings.mlr.press/v119/wilson20a.html"
+    },
+    "west1979weighted": {
+      "authors": "D. H. D. West",
+      "year": 1979,
+      "title": "Updating Mean and Variance Estimates: An Improved Method",
+      "venue": "Communications of the ACM 22(9):532-535",
+      "identifier": "doi:10.1145/359146.359153",
+      "url": "https://doi.org/10.1145/359146.359153"
+    },
+    "burkner2017brms": {
+      "authors": "Paul-Christian Bürkner",
+      "year": 2017,
+      "title": "brms: An R Package for Bayesian Multilevel Models Using Stan",
+      "venue": "Journal of Statistical Software 80(1):1-28",
+      "identifier": "doi:10.18637/jss.v080.i01",
+      "url": "https://doi.org/10.18637/jss.v080.i01"
+    },
+    "suwa2010": {
+      "authors": "Hidemaro Suwa and Synge Todo",
+      "year": 2010,
+      "title": "Markov Chain Monte Carlo Method without Detailed Balance",
+      "venue": "Physical Review Letters 105(12):120603",
+      "identifier": "doi:10.1103/PhysRevLett.105.120603",
+      "url": "https://doi.org/10.1103/PhysRevLett.105.120603"
+    }
+  },
+  "theorems": {
+    "fp_stabilize": {
+      "id": "fp_stabilize",
+      "declaration": "NumenomicsPPL.soundRewrite_expr_congr",
+      "cert_const": "THEOREM_FP_STABILIZE",
+      "rule_id": "fp_stabilize",
+      "file": "lean/src/NumenomicsPPL/FpRewrite.lean",
+      "line": 35,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/FpRewrite.lean#L35",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Lifts pointwise a.e.-equal factor rewrites to a full SoundRewrite on the model density."
+    },
+    "hmm_marginal": {
+      "id": "hmm_marginal",
+      "declaration": "NumenomicsPPL.hmm_marginal_sound",
+      "cert_const": "THEOREM_HMM_MARGINAL",
+      "rule_id": "hmm.forward_marginal",
+      "file": "lean/src/NumenomicsPPL/HmmMarginal.lean",
+      "line": 357,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/HmmMarginal.lean#L357",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplHmmMarginal.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplHmmMarginal",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Forward-algorithm discrete HMM marginalization with FFBS reconstruction preserves the joint measure."
+    },
+    "hmm_ffbs": {
+      "id": "hmm_ffbs",
+      "declaration": "NumenomicsPPL.hmm_ffbs_factorization",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/HmmMarginal.lean",
+      "line": 521,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/HmmMarginal.lean#L521",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplHmmMarginal.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplHmmMarginal",
+      "proof_scope": "supporting_identity",
+      "summary": "Backward FFBS conditional probabilities factor the exact discrete HMM posterior."
+    },
+    "logquad_1d": {
+      "id": "logquad_1d",
+      "declaration": "NumenomicsPPL.logQuad_blockDiag_sound",
+      "cert_const": "THEOREM_LOGQUAD_BLOCK_DIAG",
+      "rule_id": "logquad.block_diag_eliminate",
+      "file": "lean/src/NumenomicsPPL/LogQuad.lean",
+      "line": 669,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuad.lean#L669",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplLogQuad.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplLogQuad",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "1D centered block-diagonal Gaussian elimination with conditional Gaussian reconstruction preserves the joint measure."
+    },
+    "logquad_west": {
+      "id": "logquad_west",
+      "declaration": "NumenomicsPPL.west_weighted_stats_exact",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/LogQuad.lean",
+      "line": 206,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuad.lean#L206",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplLogQuad.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplLogQuad",
+      "proof_scope": "supporting_identity",
+      "summary": "West weighted online recurrence equals the exact sufficient-statistic mean and centered scatter."
+    },
+    "logquad_mv": {
+      "id": "logquad_mv",
+      "declaration": "NumenomicsPPL.logQuad_blockDiag_mv_sound",
+      "cert_const": "THEOREM_LOGQUAD_BLOCK_DIAG_MV",
+      "rule_id": "logquad.block_diag_mv_eliminate",
+      "file": "lean/src/NumenomicsPPL/LogQuadMv.lean",
+      "line": 771,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadMv.lean#L771",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Multivariate BlockDiag(k) centered Gaussian elimination preserves the joint measure."
+    },
+    "logquad_nc_1d": {
+      "id": "logquad_nc_1d",
+      "declaration": "NumenomicsPPL.logQuad_nonCentered_blockDiag_sound",
+      "cert_const": "THEOREM_LOGQUAD_NC_BLOCK_DIAG",
+      "rule_id": "logquad.non_centered_block_diag_eliminate",
+      "file": "lean/src/NumenomicsPPL/LogQuadNonCentered.lean",
+      "line": 297,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadNonCentered.lean#L297",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "full_sound_rewrite",
+      "summary": "1D non-centered block-diagonal Gaussian elimination preserves the joint measure for all real scale parameters."
+    },
+    "logquad_nc_mv": {
+      "id": "logquad_nc_mv",
+      "declaration": "NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound",
+      "cert_const": "THEOREM_LOGQUAD_NC_BLOCK_DIAG_MV",
+      "rule_id": "logquad.non_centered_block_diag_mv_eliminate",
+      "file": "lean/src/NumenomicsPPL/LogQuadNonCentered.lean",
+      "line": 752,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadNonCentered.lean#L752",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Multivariate BlockDiag(k) non-centered Gaussian elimination preserves the joint measure."
+    },
+    "logquad_multi_obs": {
+      "id": "logquad_multi_obs",
+      "declaration": "NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound",
+      "cert_const": "THEOREM_LOGQUAD_MULTI_OBS_BLOCK_DIAG",
+      "rule_id": "logquad.multi_obs_block_diag_eliminate",
+      "file": "lean/src/NumenomicsPPL/LogQuadMultiObsMasked.lean",
+      "line": 474,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadMultiObsMasked.lean#L474",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "full_sound_rewrite",
+      "summary": "1D multi-observation affine-Gaussian elimination with data-stage missingness masks preserves the joint measure."
+    },
+    "dense_gp": {
+      "id": "dense_gp",
+      "declaration": "NumenomicsPPL.denseGp_sound",
+      "cert_const": "THEOREM_DENSE_GP_MARGINAL",
+      "rule_id": "pass4.dense_gp_marginal",
+      "file": "lean/src/NumenomicsPPL/DenseGp.lean",
+      "line": 157,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DenseGp.lean#L157",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDenseGp.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDenseGp",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Exact RBF Gaussian process marginalization with non-deduplicating Matheron conditional reconstruction."
+    },
+    "kronecker_gp_quad": {
+      "id": "kronecker_gp_quad",
+      "declaration": "NumenomicsPPL.kron_add_noise_quadForm",
+      "cert_const": "THEOREM_KRONECKER_GP_MARGINAL",
+      "rule_id": "pass4.kronecker_gp_marginal",
+      "file": "lean/src/NumenomicsPPL/KroneckerGpV010.lean",
+      "line": 255,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L255",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplKroneckerGpV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplKroneckerGpV010",
+      "proof_scope": "partial_identity",
+      "summary": "Exact spectral quadratic form for (K1 kron K2 + sigma^2 I)^{-1}."
+    },
+    "kronecker_gp_posdef": {
+      "id": "kronecker_gp_posdef",
+      "declaration": "NumenomicsPPL.kron_add_noise_posDef",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/KroneckerGpV010.lean",
+      "line": 132,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L132",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplKroneckerGpV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplKroneckerGpV010",
+      "proof_scope": "supporting_identity",
+      "summary": "Strict positive definiteness of K1 kron K2 + sigma^2 I under PSD axis kernels and positive noise."
+    },
+    "kronecker_gp_logdet": {
+      "id": "kronecker_gp_logdet",
+      "declaration": "NumenomicsPPL.kron_add_noise_logDet",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/KroneckerGpV010.lean",
+      "line": 236,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L236",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplKroneckerGpV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplKroneckerGpV010",
+      "proof_scope": "supporting_identity",
+      "summary": "Exact O(n1^3 + n2^3) spectral log-determinant of K1 kron K2 + sigma^2 I."
+    },
+    "kronecker_gp_matern52": {
+      "id": "kronecker_gp_matern52",
+      "declaration": "NumenomicsPPL.matern52Prior_posDef",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/KroneckerGpV010.lean",
+      "line": 1011,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L1011",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplKroneckerGpV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplKroneckerGpV010",
+      "proof_scope": "supporting_identity",
+      "summary": "Strict positive definiteness of the Matérn-5/2 kernel plus positive jitter in arbitrary dimension d."
+    },
+    "kronecker_gp_periodic": {
+      "id": "kronecker_gp_periodic",
+      "declaration": "NumenomicsPPL.periodicPrior_posDef",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/KroneckerGpV010.lean",
+      "line": 358,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L358",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplKroneckerGpV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplKroneckerGpV010",
+      "proof_scope": "supporting_identity",
+      "summary": "Strict positive definiteness of the 1D periodic kernel plus positive jitter."
+    },
+    "dynamic_block_deriv": {
+      "id": "dynamic_block_deriv",
+      "declaration": "Cascade.Transforms.DynamicBlock.dynamicBlock_logMarginal_deriv",
+      "cert_const": "THEOREM_DYNAMIC_BLOCK_MARGINAL",
+      "rule_id": "pass4.dynamic_block_marginal",
+      "file": "lean/src/Cascade/Transforms/DynamicBlock.lean",
+      "line": 63,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/DynamicBlock.lean#L63",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "partial_identity",
+      "summary": "Envelope and support-restricted trace derivative of the Gaussian log marginal density."
+    },
+    "dynamic_block_scaled_prec": {
+      "id": "dynamic_block_scaled_prec",
+      "declaration": "Cascade.Transforms.DynamicBlock.scaledDesign_precision",
+      "cert_const": "THEOREM_DYNAMIC_BLOCK_SCALED_PRECISION",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/DynamicBlock.lean",
+      "line": 17,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/DynamicBlock.lean#L17",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Strict positive definiteness of I + A^T A."
+    },
+    "dynamic_block_grouped_prec": {
+      "id": "dynamic_block_grouped_prec",
+      "declaration": "Cascade.Transforms.DynamicBlock.groupedDesign_precision",
+      "cert_const": "THEOREM_DYNAMIC_BLOCK_GROUPED_PRECISION",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/DynamicBlock.lean",
+      "line": 22,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/DynamicBlock.lean#L22",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Strict positive definiteness of P + sum_g A_g^T G_g A_g."
+    },
+    "takahashi_trace": {
+      "id": "takahashi_trace",
+      "declaration": "Cascade.Transforms.TakahashiSelectedInverse.trace_mul_eq_sum_support",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean",
+      "line": 411,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean#L411",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Trace tr(Q^{-1} dQ) equals the sum restricted to the Cholesky nonzero support computed by Takahashi recursion."
+    },
+    "tridiag_ssm_sound": {
+      "id": "tridiag_ssm_sound",
+      "declaration": "NumenomicsPPL.ssm_masked_collapse_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TridiagonalSsm.lean",
+      "line": 1374,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TridiagonalSsm.lean#L1374",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTridiagonalSsm.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTridiagonalSsm",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Exact O(T) tridiagonal Gaussian state-space collapse with arbitrary missing-observation mask."
+    },
+    "woodbury_sound": {
+      "id": "woodbury_sound",
+      "declaration": "NumenomicsPPL.woodbury_matVecDot_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/WoodburyMatVecDot.lean",
+      "line": 650,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/WoodburyMatVecDot.lean#L650",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplWoodburyMatVecDot.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplWoodburyMatVecDot",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Low-rank Woodbury (P >> N) Gaussian marginalization and rectangular Matheron conditional reconstruction."
+    },
+    "schur_decomp": {
+      "id": "schur_decomp",
+      "declaration": "Cascade.Transforms.SchurCollapseV06.stabilized_schur_quadratic_decomp",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/SchurCollapseV06.lean",
+      "line": 75,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/SchurCollapseV06.lean#L75",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "SchurCollapseV06.json",
+      "comparator_challenge_module": "ComparatorChallenges.SchurCollapseV06",
+      "proof_scope": "supporting_identity",
+      "summary": "Stabilized Schur complement quadratic decomposition and mode identity for runtime Gaussian collapse."
+    },
+    "conjugate_beta_binom": {
+      "id": "conjugate_beta_binom",
+      "declaration": "NumenomicsPPL.betaBinom_plate_fiberwise_sound",
+      "cert_const": "THEOREM_CONJUGATE_BETA_BINOMIAL",
+      "rule_id": "pass4.conjugate_beta_binomial",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 487,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L487",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "full_sound_rewrite_with_trusted_extension",
+      "summary": "Plated Beta-Binomial FiberwiseSoundRewrite for one Binomial observation per Beta coordinate (multi-obs aggregation tagged +trusted:binomial_product_aggregation)."
+    },
+    "conjugate_gamma_pois": {
+      "id": "conjugate_gamma_pois",
+      "declaration": "NumenomicsPPL.gammaPoisson_prod_fiberwise_sound",
+      "cert_const": "THEOREM_CONJUGATE_GAMMA_POISSON",
+      "rule_id": "pass4.conjugate_gamma_poisson",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 826,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L826",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "full_sound_rewrite_with_trusted_extension",
+      "summary": "Gamma-Poisson Negative Binomial FiberwiseSoundRewrite for k Poisson observations of a scalar rate (plated lifting tagged +trusted:plate_fiberwise_composition)."
+    },
+    "conjugate_dir_mult": {
+      "id": "conjugate_dir_mult",
+      "declaration": "NumenomicsPPL.dirichletMultinom_logDensity_factorization",
+      "cert_const": "THEOREM_CONJUGATE_DIRICHLET_MULTINOMIAL_IDENTITY",
+      "rule_id": "pass4.conjugate_dirichlet_multinomial",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 1022,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1022",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "partial_identity",
+      "summary": "Pointwise log-density Bayes factorization for Dirichlet-Multinomial (simplex fiberwise normalization tagged +trusted:simplex_fiberwise_composition)."
+    },
+    "thin_qr": {
+      "id": "thin_qr",
+      "declaration": "NumenomicsPPL.thinQR_soundRewrite",
+      "cert_const": "THEOREM_THIN_QR",
+      "rule_id": "pass5.thin_qr",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 1172,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1172",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Thin-QR / Stan-scaled QR linear-predictor orthogonalization with upper-triangular log-Jacobian -sum ln|R_ii|."
+    },
+    "helmert_collapse": {
+      "id": "helmert_collapse",
+      "declaration": "NumenomicsPPL.helmert_interceptMean_collapse_fiberwise",
+      "cert_const": "THEOREM_HELMERT_COLLAPSE",
+      "rule_id": "pass5.helmert_intercept_collapse",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 1438,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1438",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Orthonormal Helmert decomposition collapsing an intercept and group mean into mu_eff and zero-sum contrasts with exact conditional redraw."
+    },
+    "helmert_zero_mean": {
+      "id": "helmert_zero_mean",
+      "declaration": "NumenomicsPPL.helmert_isoGaussian_factorization",
+      "cert_const": "THEOREM_HELMERT_ZERO_MEAN",
+      "rule_id": "pass5.helmert_zero_mean",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 1358,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1358",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "partial_identity",
+      "summary": "Orthogonal factorization of an isotropic normal prior into an independent group mean and K-1 zero-sum Helmert contrasts."
+    },
+    "partial_center": {
+      "id": "partial_center",
+      "declaration": "NumenomicsPPL.partialCenter_hierarchical_sound",
+      "cert_const": "THEOREM_PARTIAL_CENTER",
+      "rule_id": "pass5.partial_center",
+      "file": "lean/src/NumenomicsPPL/V010StructuralPasses.lean",
+      "line": 1723,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1723",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010StructuralPasses.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010StructuralPasses",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Continuous per-group partial centering theta[g] = mu + sigma^(alpha_g) z[g] with alpha_g in [0, 1] preserves the joint measure."
+    },
+    "non_center": {
+      "id": "non_center",
+      "declaration": "NumenomicsPPL.nonCenter_sound",
+      "cert_const": "THEOREM_NON_CENTER",
+      "rule_id": "non_center_chart",
+      "file": "lean/src/NumenomicsPPL/NonCenter.lean",
+      "line": 181,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/NonCenter.lean#L181",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Full hierarchical Gaussian non-centering alpha = mu + tau * z preserves the joint measure."
+    },
+    "sparse_gaussian_joint": {
+      "id": "sparse_gaussian_joint",
+      "declaration": "Cascade.Transforms.SparseGaussian.map_backSolve_joint",
+      "cert_const": "THEOREM_TRANSPORT_SPARSE_GAUSSIAN",
+      "rule_id": "transport.sparse_gaussian",
+      "file": "lean/src/Cascade/Transforms/SparseGaussian.lean",
+      "line": 144,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/SparseGaussian.lean#L144",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "measure_preserving_transport",
+      "summary": "Triangular Gaussian back-solve transport (theta, u) |-> (theta, L(theta)^{-T}(v(theta) + u)) preserves the joint measure."
+    },
+    "sv_precision_posdef": {
+      "id": "sv_precision_posdef",
+      "declaration": "Cascade.Transforms.SparseGaussian.svPrecision_posDef",
+      "cert_const": "THEOREM_SV_PRECISION_POS_DEF",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/SparseGaussian.lean",
+      "line": 185,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/SparseGaussian.lean#L185",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Strict positive definiteness of the AR(1) stochastic volatility tridiagonal precision matrix."
+    },
+    "guarded_root_soft_sum": {
+      "id": "guarded_root_soft_sum",
+      "declaration": "Cascade.Transforms.GuardedRoot.softSum_rankOne_root",
+      "cert_const": "THEOREM_GUARDED_ROOT_SOFT_SUM",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/GuardedRoot.lean",
+      "line": 104,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/GuardedRoot.lean#L104",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Rank-1 root factorization P + kappa 1 1^T = R_root R_root^T."
+    },
+    "guarded_root_rank_one_inv": {
+      "id": "guarded_root_rank_one_inv",
+      "declaration": "Cascade.Transforms.GuardedRoot.rankOne_core_inv",
+      "cert_const": "THEOREM_GUARDED_ROOT_RANK_ONE_INV",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/GuardedRoot.lean",
+      "line": 78,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/GuardedRoot.lean#L78",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Closed-form inverse of I + alpha v v^T."
+    },
+    "guarded_transport_fwd": {
+      "id": "guarded_transport_fwd",
+      "declaration": "Cascade.Transforms.GuardedTransport.precisionRoot_forward",
+      "cert_const": "THEOREM_GUARDED_TRANSPORT_FORWARD",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/GuardedTransport.lean",
+      "line": 26,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/GuardedTransport.lean#L26",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Forward map A = (R_root^{-1})^T satisfies A A^T = Q^{-1} and log|det A| = -1/2 log det Q."
+    },
+    "guarded_transport_joint": {
+      "id": "guarded_transport_joint",
+      "declaration": "Cascade.Transforms.GuardedTransport.map_guardedSemi_joint",
+      "cert_const": "THEOREM_GUARDED_TRANSPORT_JOINT",
+      "rule_id": "transport.guarded_bym2",
+      "file": "lean/src/Cascade/Transforms/GuardedTransport.lean",
+      "line": 104,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/GuardedTransport.lean#L104",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "measure_preserving_transport",
+      "summary": "Joint semi-BYM2 guarded spatial transport preserves the target measure."
+    },
+    "prior_warp_beta_half": {
+      "id": "prior_warp_beta_half",
+      "declaration": "Cascade.Transforms.PriorWarps.betaHalfWarp_logJacobian",
+      "cert_const": "THEOREM_PRIOR_WARP_BETA_HALF",
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/PriorWarps.lean",
+      "line": 99,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/PriorWarps.lean#L99",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "supporting_identity",
+      "summary": "Exact log-Jacobian of the Beta(1/2, 1/2) pushforward rho = sin^2((pi/2) Phi(u))."
+    },
+    "bij_pos_ordered_inv": {
+      "id": "bij_pos_ordered_inv",
+      "declaration": "NumenomicsPPL.posOrderedInv_posOrderedFwd",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 147,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L147",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Cumulative-exp PositiveOrdered forward and inverse maps are mutual inverses."
+    },
+    "bij_pos_ordered_jac": {
+      "id": "bij_pos_ordered_jac",
+      "declaration": "NumenomicsPPL.posOrderedJac_log_abs_det",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 259,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L259",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Log-Jacobian of PositiveOrdered is sum_{i=0}^{K-1} z_i."
+    },
+    "bij_helmert_isometry": {
+      "id": "bij_helmert_isometry",
+      "declaration": "NumenomicsPPL.helmertMatrix_isometry",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 300,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L300",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Orthonormal Helmert ZeroSum matrix is an exact Euclidean isometry with zero log-Jacobian."
+    },
+    "bij_plated_zerosum": {
+      "id": "bij_plated_zerosum",
+      "declaration": "NumenomicsPPL.platedZeroSumFwd_isometry",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 397,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L397",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Plated row-wise Helmert ZeroSum map preserves norms and sums each row to zero."
+    },
+    "bij_chol_inv": {
+      "id": "bij_chol_inv",
+      "declaration": "NumenomicsPPL.cholFactorInv_fwd",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 483,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L483",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "SpdChol unconstrained-to-lower-Cholesky map is a bijection with positive diagonal."
+    },
+    "bij_chol_rect_jac": {
+      "id": "bij_chol_rect_jac",
+      "declaration": "NumenomicsPPL.cholPackJac_log_abs_det_rect",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 605,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L605",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Exact log-Jacobian of rectangular M x N Cholesky factor packing."
+    },
+    "bij_spd_bartlett": {
+      "id": "bij_spd_bartlett",
+      "declaration": "NumenomicsPPL.spdBijectorJac_log_abs_det",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 1049,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L1049",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Exact composite Bartlett log-Jacobian for SPD matrices X = L L^T: D ln 2 + sum_i (D - i + 1) z_{ii}."
+    },
+    "bij_unit_vector": {
+      "id": "bij_unit_vector",
+      "declaration": "NumenomicsPPL.unitVecProj_pushforward_orthogonal_invariant",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 1244,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L1244",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Radial projection x / ||x|| under standard Gaussian latent potential yields an O(K)-invariant uniform measure on S^{K-1}."
+    },
+    "bij_lower_exp": {
+      "id": "bij_lower_exp",
+      "declaration": "NumenomicsPPL.vecLowerExpJac_log_abs_det",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 1339,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L1339",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Vector LowerExp bijection log-Jacobian."
+    },
+    "bij_upper_neg_exp": {
+      "id": "bij_upper_neg_exp",
+      "declaration": "NumenomicsPPL.vecUpperNegExpJac_log_abs_det",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 1394,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L1394",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Vector UpperNegExp bijection log-Jacobian."
+    },
+    "bij_interval_logit": {
+      "id": "bij_interval_logit",
+      "declaration": "NumenomicsPPL.vecIntervalLogitJac_log_abs_det",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/BijectorsV010.lean",
+      "line": 1457,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean#L1457",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplBijectorsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplBijectorsV010",
+      "proof_scope": "bijector_soundness",
+      "summary": "Vector IntervalLogit bijection log-Jacobian."
+    },
+    "trunc_prob": {
+      "id": "trunc_prob",
+      "declaration": "NumenomicsPPL.isProbabilityMeasure_truncatedMeasure",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TruncCensSoundness.lean",
+      "line": 84,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L84",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTruncCensSoundness.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTruncCensSoundness",
+      "proof_scope": "measure_soundness",
+      "summary": "Renormalized truncated measure on any positive-mass measurable set is a probability measure."
+    },
+    "trunc_brms_shift": {
+      "id": "trunc_brms_shift",
+      "declaration": "NumenomicsPPL.brms_lower_truncation_logDensity_shift",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TruncCensSoundness.lean",
+      "line": 155,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L155",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTruncCensSoundness.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTruncCensSoundness",
+      "proof_scope": "measure_soundness",
+      "summary": "Lower-truncation product log-density shift equals -n log S_L."
+    },
+    "trunc_param_bias": {
+      "id": "trunc_param_bias",
+      "declaration": "NumenomicsPPL.param_dependent_truncation_ratio_biased",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TruncCensSoundness.lean",
+      "line": 249,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L249",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTruncCensSoundness.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTruncCensSoundness",
+      "proof_scope": "counterexample",
+      "summary": "Omitting parameter-dependent truncation normalizers changes posterior density ratios (justifying ExactNorm rejection)."
+    },
+    "cens_right": {
+      "id": "cens_right",
+      "declaration": "NumenomicsPPL.rightCensored_marginalization_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TruncCensSoundness.lean",
+      "line": 418,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L418",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTruncCensSoundness.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTruncCensSoundness",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Right-censored observations integrate out latent values via the complementary CDF (1 - F(U))."
+    },
+    "cens_left": {
+      "id": "cens_left",
+      "declaration": "NumenomicsPPL.leftCensored_marginalization_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TruncCensSoundness.lean",
+      "line": 434,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L434",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTruncCensSoundness.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTruncCensSoundness",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Left-censored observations integrate out latent values via the CDF F(L)."
+    },
+    "cens_interval": {
+      "id": "cens_interval",
+      "declaration": "NumenomicsPPL.intervalCensored_marginalization_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/TruncCensSoundness.lean",
+      "line": 450,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L450",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplTruncCensSoundness.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplTruncCensSoundness",
+      "proof_scope": "full_sound_rewrite",
+      "summary": "Interval-censored observations integrate out latent values via F(U) - F(L)."
+    },
+    "dist_mvstudentt": {
+      "id": "dist_mvstudentt",
+      "declaration": "NumenomicsPPL.mvStudentT_chol_logPdf_eq",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 206,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L206",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "MvStudentTChol log-density equals MvStudentT log-density at Sigma = L L^T."
+    },
+    "dist_betaprop": {
+      "id": "dist_betaprop",
+      "declaration": "NumenomicsPPL.betaProportion_logPdf_eq",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 258,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L258",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "BetaProportion(mu, kappa) equals Beta(mu*kappa, (1-mu)*kappa)."
+    },
+    "dist_logistic": {
+      "id": "dist_logistic",
+      "declaration": "NumenomicsPPL.logistic_cdf_eq",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 358,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L358",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "Exact integral CDF identity for Logistic(mu, s)."
+    },
+    "dist_gumbel": {
+      "id": "dist_gumbel",
+      "declaration": "NumenomicsPPL.gumbel_cdf_eq",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 489,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L489",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "Exact integral CDF identity for Gumbel(mu, beta)."
+    },
+    "dist_pareto": {
+      "id": "dist_pareto",
+      "declaration": "NumenomicsPPL.pareto_ccdf_eq",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 583,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L583",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "Exact integral CCDF identity for Pareto(x_m, alpha)."
+    },
+    "dist_zip": {
+      "id": "dist_zip",
+      "declaration": "NumenomicsPPL.ziPmf_tsum_eq_one",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 629,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L629",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "Zero-inflated count PMF sums to 1."
+    },
+    "dist_hurdle": {
+      "id": "dist_hurdle",
+      "declaration": "NumenomicsPPL.hurdlePmf_tsum_eq_one",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 686,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L686",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "distribution_soundness",
+      "summary": "Zero-truncated hurdle PMF sums to 1."
+    },
+    "dist_hurdle_counterexample": {
+      "id": "dist_hurdle_counterexample",
+      "declaration": "NumenomicsPPL.untruncatedHurdlePmf_tsum_ne_one",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/DistributionsV010.lean",
+      "line": 734,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean#L734",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplDistributionsV010.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplDistributionsV010",
+      "proof_scope": "counterexample",
+      "summary": "Omitting the 1 - p(0) zero-truncation normalizer in a hurdle model yields total mass strictly less than 1."
+    },
+    "walnuts_leapfrog_marginal": {
+      "id": "walnuts_leapfrog_marginal",
+      "declaration": "Cascade.SkippingWalnuts.leapfrog_stopped_marginal_invariant_restrict",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Kernels/SkippingWalnuts.lean",
+      "line": 2823,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SkippingWalnuts.lean#L2823",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "SkippingWalnuts.json",
+      "comparator_challenge_module": "ComparatorChallenges.SkippingWalnuts",
+      "proof_scope": "kernel_invariance",
+      "summary": "Restricted-support position-marginal invariance for randomized skipping WALNUTS with variable-depth stopped doubling trees."
+    },
+    "walnuts_general_omelyan": {
+      "id": "walnuts_general_omelyan",
+      "declaration": "Cascade.SkippingWalnutsGeneralMetric.omelyan_general_stopped_marginal_invariant_restrict",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean",
+      "line": 1199,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean#L1199",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "SkippingWalnutsGeneralMetric.json",
+      "comparator_challenge_module": "ComparatorChallenges.SkippingWalnutsGeneralMetric",
+      "proof_scope": "kernel_invariance",
+      "summary": "Restricted-support position-marginal invariance for general SPD inverse mass matrices and 5-stage palindromic OmelyanMn2 micro-stepping."
+    },
+    "omelyan_symplectic": {
+      "id": "omelyan_symplectic",
+      "declaration": "NumenomicsPPL.omelyanMn2Rollout_hasFDerivAt_symplectic",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean",
+      "line": 463,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L463",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010OmelyanSymplectic.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010OmelyanSymplectic",
+      "proof_scope": "integrator_soundness",
+      "summary": "L-step Omelyan-Mryglod-Folk MN2 rollout preserves the canonical symplectic 2-form."
+    },
+    "omelyan_symguard_db": {
+      "id": "omelyan_symguard_db",
+      "declaration": "NumenomicsPPL.omelyanMn2Rollout_symGuard_integral_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean",
+      "line": 567,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L567",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010OmelyanSymplectic.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010OmelyanSymplectic",
+      "proof_scope": "kernel_invariance",
+      "summary": "Phase-space integral Boltzmann skew detailed balance for OmelyanMn2 under the symmetric |Delta H| <= B divergence guard."
+    },
+    "ess_rot_invariant": {
+      "id": "ess_rot_invariant",
+      "declaration": "NumenomicsPPL.shiftedEllipseRot_preserves_gaussJoint",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010EllipticalAsis.lean",
+      "line": 416,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010EllipticalAsis.lean#L416",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010EllipticalAsis.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010EllipticalAsis",
+      "proof_scope": "kernel_invariance",
+      "summary": "Shifted elliptical slice rotation preserves the Gaussian prior joint law."
+    },
+    "ess_shrink_equiv": {
+      "id": "ess_shrink_equiv",
+      "declaration": "NumenomicsPPL.essShrinkSeq_shift_equivariance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010EllipticalAsis.lean",
+      "line": 575,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010EllipticalAsis.lean#L575",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010EllipticalAsis.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010EllipticalAsis",
+      "proof_scope": "kernel_invariance",
+      "summary": "Murray-Adams-MacKay bracket-shrinkage sequence satisfies exact reverse-angle equivariance for any deterministic step count."
+    },
+    "asis_sound": {
+      "id": "asis_sound",
+      "declaration": "NumenomicsPPL.asisInterweaveKernel_soundRewrite",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010EllipticalAsis.lean",
+      "line": 765,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010EllipticalAsis.lean#L765",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010EllipticalAsis.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010EllipticalAsis",
+      "proof_scope": "kernel_invariance",
+      "summary": "Centered/non-centered ASIS interweaving preserves target invariance."
+    },
+    "ess_asis_gate": {
+      "id": "ess_asis_gate",
+      "declaration": "NumenomicsPPL.essAsisSharpnessGate_invariant",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean",
+      "line": 695,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L695",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010OmelyanSymplectic.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010OmelyanSymplectic",
+      "proof_scope": "kernel_invariance",
+      "summary": "Warmup-only ESS+ASIS vs. WALNUTS selection at threshold 7.5 preserves production stationarity."
+    },
+    "state_switch_counterexample": {
+      "id": "state_switch_counterexample",
+      "declaration": "NumenomicsPPL.stateDependentKernelSwitch_breaks_invariance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean",
+      "line": 734,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L734",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010OmelyanSymplectic.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010OmelyanSymplectic",
+      "proof_scope": "counterexample",
+      "summary": "State-dependent switching between two individually invariant kernels breaks target invariance."
+    },
+    "imh_mixture_db": {
+      "id": "imh_mixture_db",
+      "declaration": "NumenomicsPPL.frozenMixture_imh_detailed_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010MixtureImhSuwaTodo.lean",
+      "line": 118,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MixtureImhSuwaTodo.lean#L118",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010MixtureImhSuwaTodo.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010MixtureImhSuwaTodo",
+      "proof_scope": "kernel_invariance",
+      "summary": "Frozen defensive mixture IMH satisfies exact detailed balance using the full mixture density."
+    },
+    "imh_dobrushin": {
+      "id": "imh_dobrushin",
+      "declaration": "NumenomicsPPL.doeblin_minorization_l1_geometric",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010MixtureImhSuwaTodo.lean",
+      "line": 287,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MixtureImhSuwaTodo.lean#L287",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010MixtureImhSuwaTodo.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010MixtureImhSuwaTodo",
+      "proof_scope": "kernel_invariance",
+      "summary": "Geometric L1 contraction (1 - delta)^k under Doeblin minorization of a defensive mixture IMH kernel."
+    },
+    "imh_thin_iat": {
+      "id": "imh_thin_iat",
+      "declaration": "Cascade.Bridges.CrossFitBridgeAndImhThin.imh_thinned_iat_le_two",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean",
+      "line": 361,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean#L361",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "kernel_invariance",
+      "summary": "Pilot-calibrated thinning bounds IMH integrated autocorrelation time."
+    },
+    "row_mhmc_db": {
+      "id": "row_mhmc_db",
+      "declaration": "Cascade.SplitHarmonicWindow.randomOriginWindow2_detailed_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Kernels/SplitHarmonicWindow.lean",
+      "line": 498,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L498",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "SplitHarmonicWindow.json",
+      "comparator_challenge_module": "ComparatorChallenges.SplitHarmonicWindow",
+      "proof_scope": "kernel_invariance",
+      "summary": "Random-origin windowed split-harmonic HMC restores exact Boltzmann detailed balance (L=2)."
+    },
+    "row_mhmc_fixed_counterexample": {
+      "id": "row_mhmc_fixed_counterexample",
+      "declaration": "Cascade.SplitHarmonicWindow.fixedOriginWindow2_violates_detailed_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Kernels/SplitHarmonicWindow.lean",
+      "line": 446,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L446",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "SplitHarmonicWindow.json",
+      "comparator_challenge_module": "ComparatorChallenges.SplitHarmonicWindow",
+      "proof_scope": "counterexample",
+      "summary": "Fixed-origin windowed HMC violates Boltzmann detailed balance."
+    },
+    "mams_symguard_db": {
+      "id": "mams_symguard_db",
+      "declaration": "NumenomicsPPL.symGuardAccept_mams_detailed_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010MamsGuard.lean",
+      "line": 695,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MamsGuard.lean#L695",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010MamsGuard.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010MamsGuard",
+      "proof_scope": "kernel_invariance",
+      "summary": "Jacobian-weighted MH detailed balance for isokinetic MAMS under the symmetric |Delta H| <= B divergence guard."
+    },
+    "mams_asym_counterexample": {
+      "id": "mams_asym_counterexample",
+      "declaration": "NumenomicsPPL.asymGuardAccept_breaks_detailed_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/NumenomicsPPL/V010MamsGuard.lean",
+      "line": 726,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MamsGuard.lean#L726",
+      "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "PplV010MamsGuard.json",
+      "comparator_challenge_module": "ComparatorChallenges.PplV010MamsGuard",
+      "proof_scope": "counterexample",
+      "summary": "One-sided Delta H <= B divergence rejection breaks MAMS detailed balance."
+    },
+    "multichart_modejump": {
+      "id": "multichart_modejump",
+      "declaration": "Cascade.MultiChartTailBridge.modeJumpKernel_detailed_balance",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Bridges/MultiChartTailBridge.lean",
+      "line": 377,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Bridges/MultiChartTailBridge.lean#L377",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "MultiChartTailBridge.json",
+      "comparator_challenge_module": "ComparatorChallenges.MultiChartTailBridge",
+      "proof_scope": "kernel_invariance",
+      "summary": "Fixed-z multi-chart mode-jump kernel satisfies exact detailed balance."
+    },
+    "squeeze_exact": {
+      "id": "squeeze_exact",
+      "declaration": "Cascade.Transforms.SqueezeRejection.piecewise_squeeze_rejection_exact",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/SqueezeRejection.lean",
+      "line": 76,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/SqueezeRejection.lean#L76",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "kernel_invariance",
+      "summary": "Piecewise 1D squeeze rejection produces exact target draws (TV = 0) with certified log-evidence bounds."
+    },
+    "basin_bridge_id": {
+      "id": "basin_bridge_id",
+      "declaration": "Cascade.Transforms.BasinEvidence.log_mass_eq_bridge",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/BasinEvidence.lean",
+      "line": 219,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/BasinEvidence.lean#L219",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "BasinEvidence.json",
+      "comparator_challenge_module": "ComparatorChallenges.BasinEvidence",
+      "proof_scope": "evidence_soundness",
+      "summary": "Exact Meng-Wong bridge identity for basin log-mass."
+    },
+    "basin_wrong_drop": {
+      "id": "basin_wrong_drop",
+      "declaration": "Cascade.Transforms.BasinEvidence.wrong_drop_measure_le",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/BasinEvidence.lean",
+      "line": 799,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/BasinEvidence.lean#L799",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "BasinEvidence.json",
+      "comparator_challenge_module": "ComparatorChallenges.BasinEvidence",
+      "proof_scope": "evidence_soundness",
+      "summary": "Anytime e-value bound on the probability of erroneously dropping a non-negligible basin."
+    },
+    "coord_sym_spread": {
+      "id": "coord_sym_spread",
+      "declaration": "Cascade.Transforms.CoordinateSymmetry.spread_restores_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Transforms/CoordinateSymmetry.lean",
+      "line": 313,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/CoordinateSymmetry.lean#L313",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": true,
+      "comparator_spec": "CoordinateSymmetry.json",
+      "comparator_challenge_module": "ComparatorChallenges.CoordinateSymmetry",
+      "proof_scope": "symmetry_soundness",
+      "summary": "Randomizing draws over a verified signed-permutation symmetry group restores the full posterior iff draws match on invariant sets."
+    },
+    "floatlib_logaddexp": {
+      "id": "floatlib_logaddexp",
+      "declaration": "Cascade.Certificates.FloatLibLogAddExp.logAddExp_b64_mixedError",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/src/Cascade/Certificates/FloatLibLogAddExp.lean",
+      "line": 174,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Certificates/FloatLibLogAddExp.lean#L174",
+      "audit_file": "lean/src/Cascade/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "fp_soundness",
+      "summary": "IEEE-754 binary64 mixed rounding error bound for logAddExp."
+    },
+    "plan_check_sound": {
+      "id": "plan_check_sound",
+      "declaration": "NumenomicsPlan.checkPlan_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/InferencePlan.lean",
+      "line": 1182,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/InferencePlan.lean#L1182",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "plan_validator",
+      "summary": "Inference plan acceptance implies semantic preservation of target measure, normalization tags, and elimination order."
+    },
+    "plan_rewrite_sound": {
+      "id": "plan_rewrite_sound",
+      "declaration": "NumenomicsPlan.checkRewrite_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/InferencePlan.lean",
+      "line": 1471,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/InferencePlan.lean#L1471",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "plan_validator",
+      "summary": "Rewrite-pair checker guarantees preservation of target dimension, normalization provenance, and mode semantics."
+    },
+    "plan_contract_sound": {
+      "id": "plan_contract_sound",
+      "declaration": "NumenomicsPlan.Contract.checkContract_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/ContractCore.lean",
+      "line": 987,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/ContractCore.lean#L987",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "plan_validator",
+      "summary": "Contract-program checker guarantees disjoint arena writes, frozen warmup parameters, and normalization compatibility."
+    },
+    "diffref_exact_norm": {
+      "id": "diffref_exact_norm",
+      "declaration": "NumenomicsPlan.DiffRef.checkExactNormAdmission_sound",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 464,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L464",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff decision soundness for normalization provenance admission (rejects raw potentials, modifiers, cyclic DAGs, and support mismatches)."
+    },
+    "diffref_uniform_false": {
+      "id": "diffref_uniform_false",
+      "declaration": "NumenomicsPlan.DiffRef.certFamilyMatchesSupport_uniform_false",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 348,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L348",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Conservative rejection of unparameterized Uniform priors from ExactNorm admission without verified endpoints."
+    },
+    "diffref_conjugate": {
+      "id": "diffref_conjugate",
+      "declaration": "NumenomicsPlan.DiffRef.checkConjugateCollapse_admitted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 762,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L762",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the non-Gaussian conjugate collapse admission gate."
+    },
+    "diffref_thin_qr": {
+      "id": "diffref_thin_qr",
+      "declaration": "NumenomicsPlan.DiffRef.checkThinQr_admitted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 842,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L842",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the thin-QR / Stan-scaled QR admission gate."
+    },
+    "diffref_helmert": {
+      "id": "diffref_helmert",
+      "declaration": "NumenomicsPlan.DiffRef.checkHelmertCollapse_admitted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 890,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L890",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the Helmert intercept-mean collapse admission gate."
+    },
+    "diffref_partial_center": {
+      "id": "diffref_partial_center",
+      "declaration": "NumenomicsPlan.DiffRef.checkPartialCentering_admitted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 939,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L939",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the partial centering admission gate."
+    },
+    "diffref_kronecker_gp": {
+      "id": "diffref_kronecker_gp",
+      "declaration": "NumenomicsPlan.DiffRef.checkKroneckerGp_admitted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 1036,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L1036",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the separable Kronecker 2D GP admission gate."
+    },
+    "diffref_ess_asis": {
+      "id": "diffref_ess_asis",
+      "declaration": "NumenomicsPlan.DiffRef.selectEssAsisOrWalnuts_eq_essAsis_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 1090,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L1090",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the warmup-only ESS+ASIS sharpness gate (<= 7.5 evals/step)."
+    },
+    "diffref_omelyan": {
+      "id": "diffref_omelyan",
+      "declaration": "NumenomicsPlan.DiffRef.checkOmelyanMn2Gate_admitted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 1146,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L1146",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the frozen production OmelyanMn2 admission gate."
+    },
+    "diffref_walnuts_step": {
+      "id": "diffref_walnuts_step",
+      "declaration": "NumenomicsPlan.DiffRef.walnutsDeterministicStep_accepted_iff",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 198,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L198",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Exact iff soundness of the deterministic WALNUTS micro-step acceptance and reversibility check."
+    },
+    "diffref_walnuts_guard": {
+      "id": "diffref_walnuts_guard",
+      "declaration": "NumenomicsPlan.DiffRef.walnutsEnergyGuard_symm",
+      "cert_const": null,
+      "rule_id": null,
+      "file": "lean/plan/NumenomicsPlan/DiffRef.lean",
+      "line": 192,
+      "github_url": "https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L192",
+      "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparator_pinned": false,
+      "comparator_spec": null,
+      "comparator_challenge_module": null,
+      "proof_scope": "diffref_gate",
+      "summary": "Symmetry of the integer-scaled energy guard |H_end - H_start| <= max_dh."
+    }
+  },
+  "entries": [
+    {
+      "id": "pass-fp-stabilize",
+      "section": "compiler-passes",
+      "title": "Floating-Point Expression Stabilization (Pass 1)",
+      "pass_number": "Pass 1",
+      "rule_ids": [
+        "fp_stabilize"
+      ],
+      "theorem_ids": [
+        "fp_stabilize",
+        "floatlib_logaddexp"
+      ],
+      "citation_ids": [],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-passes/src/fp_stabilize.rs",
+        "crates/numenomics-cert/src/fp.rs"
+      ],
+      "admission_summary": "Applies 10 algebraic identities (log1p_exp, log_sigmoid, log_add_exp, log_diff_exp, log_mix, logit, log1p, cloglog_inv, expm1) up to 8 fixed-point rounds. Skips sites reachable from bitwise Eq/Ne comparisons (signed-zero taint guard) and requires provable (0, 1) probabilities for log_mix.",
+      "fallback_summary": "Unmatched or tainted expressions remain unchanged.",
+      "tcb_limits": "Real-arithmetic identity lifting is proved in Lean 4; floating-point error bounds in FloatLibLogAddExp apply to binary64 IEEE-754 operations under explicit finiteness and libm accuracy contracts."
+    },
+    {
+      "id": "pass-hmm-marginal",
+      "section": "compiler-passes",
+      "title": "Discrete HMM Forward Marginalization & FFBS (Pass 3)",
+      "pass_number": "Pass 3",
+      "rule_ids": [
+        "hmm.forward_marginal"
+      ],
+      "theorem_ids": [
+        "hmm_marginal",
+        "hmm_ffbs"
+      ],
+      "citation_ids": [
+        "rabiner1989hmm",
+        "fruhwirth1994ffbs"
+      ],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-passes/src/hmm_marginal.rs"
+      ],
+      "admission_summary": "Finite(K) discrete latent chain on a Seq dimension with simplex initial distribution pi, simplex transition matrix trans, supported emission family (optionally with data-stage | mi(mask)), strictly positive scale/rate arguments, and no external references to the discrete state.",
+      "fallback_summary": "If preconditions fail, the discrete latent stays in state_vars and continuous HMC lowering refuses the model with a diagnostic.",
+      "tcb_limits": "Lean proves exact measure equivalence of the forward sum and FFBS backward sampling in exact real arithmetic; floating-point log-sum-exp rescaling and Rust lowering are tested differentially."
+    },
+    {
+      "id": "pass-logquad-collapse",
+      "section": "compiler-passes",
+      "title": "Sufficient Statistics & LogQuad Block-Diagonal Gaussian Elimination (Pass 2 & 4a)",
+      "pass_number": "Pass 2 & Pass 4a",
+      "rule_ids": [
+        "logquad.block_diag_eliminate",
+        "logquad.non_centered_block_diag_eliminate",
+        "logquad.multi_obs_block_diag_eliminate",
+        "logquad.block_diag_mv_eliminate",
+        "logquad.non_centered_block_diag_mv_eliminate"
+      ],
+      "theorem_ids": [
+        "logquad_1d",
+        "logquad_west",
+        "logquad_nc_1d",
+        "logquad_multi_obs",
+        "logquad_mv",
+        "logquad_nc_mv"
+      ],
+      "citation_ids": [
+        "west1979weighted",
+        "gelman2013bda"
+      ],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-passes/src/logquad.rs",
+        "crates/numenomics-passes/src/logquad_nc.rs",
+        "crates/numenomics-passes/src/logquad_multi_obs.rs",
+        "crates/numenomics-passes/src/logquad_mv.rs",
+        "crates/numenomics-cert/src/tono.rs"
+      ],
+      "admission_summary": "Unconstrained real Gaussian latent block with strictly positive prior and observation scales, linear/affine Gaussian observations (optionally indexed via IndexMap or masked via data-stage | mi(mask)), and no latent-to-scale or nonlinear variance coupling (GDSEM/DFLVM guard). 1D centered elimination emits a 25-word Tono Farkas certificate proving 1/tau^2 + n_g/sigma^2 > 0.",
+      "fallback_summary": "Declined blocks fall through to DynamicBlock, Pass 5 reparameterization, or runtime Cascade Schur collapse.",
+      "tcb_limits": "Full SoundRewrite proved in Lean 4 for all 5 variants; 1D LogQuad is comparator-pinned (PplLogQuad.json), while the other 4 are audited across all 6 kernels via paranoid.yml."
+    },
+    {
+      "id": "pass-dense-gp",
+      "section": "compiler-passes",
+      "title": "Dense RBF Gaussian Process Marginalization (Pass 4b)",
+      "pass_number": "Pass 4b",
+      "rule_ids": [
+        "pass4.dense_gp_marginal"
+      ],
+      "theorem_ids": [
+        "dense_gp"
+      ],
+      "citation_ids": [
+        "rasmussen2006gp",
+        "wilson2020matheron"
+      ],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-passes/src/dense_gp.rs"
+      ],
+      "admission_summary": "Centered mv_normal(m, rbf(X, alpha, ell) + diag(j, N)) with strictly positive data-stage scalar jitter j outside alpha^2, data-stage inputs X, 1-to-1 unmodified normal observation y[i] ~ normal(f[i], sigma) with shared positive scalar sigma, no deterministic references to f, and a Tono positivity certificate.",
+      "fallback_summary": "Non-matching GPs (non-RBF kernels, non-Gaussian likelihoods, non-centered priors) decline with Refused and fall through to KroneckerGp, runtime GP collapse, or ESS+ASIS. Post-Pass-5 bindability violations roll back DenseGp automatically.",
+      "tcb_limits": "Full SoundRewrite including non-deduplicating Matheron reconstruction is proved and comparator-pinned (PplDenseGp.json); Cholesky numerical execution in Rust is outside the Lean kernel."
+    },
+    {
+      "id": "pass-kronecker-gp",
+      "section": "compiler-passes",
+      "title": "Separable 2D Kronecker GP Spectral Marginalization (Pass 4c)",
+      "pass_number": "Pass 4c",
+      "rule_ids": [
+        "pass4.kronecker_gp_marginal"
+      ],
+      "theorem_ids": [
+        "kronecker_gp_quad",
+        "kronecker_gp_posdef",
+        "kronecker_gp_logdet",
+        "kronecker_gp_matern52",
+        "kronecker_gp_periodic",
+        "diffref_kronecker_gp"
+      ],
+      "citation_ids": [
+        "saatci2012kronecker",
+        "rasmussen2006gp"
+      ],
+      "diffref_subcommand": "check-structural",
+      "rust_sources": [
+        "crates/numenomics-passes/src/kronecker_gp.rs"
+      ],
+      "admission_summary": "2D grid of size n1 x n2 (n1, n2 >= 1) with covariance kron(K1, K2) + sigma^2 I where K1, K2 are verified PSD kernels (RBF, OU/Matérn-1/2, Matérn-3/2, Matérn-5/2 in arbitrary dimension d, or strictly 1D Periodic), positive hyperparameters and noise, data-stage inputs, and no leaked latent references.",
+      "fallback_summary": "Non-separable kernels, 2D+ periodic inputs, or unbindable hyperparameters decline cleanly with Refused; post-Pass-5 bindability loss triggers automatic rollback.",
+      "tcb_limits": "Partial proof scope: Lean proves strict SPD, spectral inverse, det/log-det, quadratic form, O(n1 n2 (n1 + n2)) matrix-sandwich contraction, and kernel PSD/PD (comparator-pinned in PplKroneckerGpV010.json); composition into the full reconstruction kernel is trusted and checked numerically by numenomics audit."
+    },
+    {
+      "id": "pass-dynamic-block-markov",
+      "section": "compiler-passes",
+      "title": "Dynamic Sparse Gaussian Blocks, Markov Lifting & Runtime Schur/Woodbury (Pass 4d)",
+      "pass_number": "Pass 4d",
+      "rule_ids": [
+        "pass4.dynamic_block_marginal"
+      ],
+      "theorem_ids": [
+        "dynamic_block_deriv",
+        "dynamic_block_scaled_prec",
+        "dynamic_block_grouped_prec",
+        "takahashi_trace",
+        "tridiag_ssm_sound",
+        "woodbury_sound",
+        "schur_decomp"
+      ],
+      "citation_ids": [
+        "takahashi1973selected",
+        "gelman2013bda"
+      ],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-passes/src/dynamic_block.rs",
+        "crates/numenomics-ir/src/planner.rs"
+      ],
+      "admission_summary": "1D real Gaussian latents with dynamic parameter-dependent precision/design or AR(1)/random-walk Seq priors (including lifted potential += normal_lpdf Markov chains). Fixed-point pruning removes hyperparameter-feeding and scale-feeding latents (GDSEM guard). Cost gate B4 requires hoistable observations (or static N <= 200 without MatVecDot) and static MatVecDot dimension k <= 128.",
+      "fallback_summary": "Static data-only designs defer to native ModelGraph Schur/Woodbury collapse; blocks failing cost gate B4 emit Refused and remain in the sampler.",
+      "tcb_limits": "Partial proof scope for general DynamicBlock (Lean proves precision SPD, Takahashi selected-inverse trace identity, and log-marginal derivative; full reconstruction assembly is audited numerically). Tridiagonal SSM (PplTridiagonalSsm.json) and Woodbury MatVecDot (PplWoodburyMatVecDot.json) have full SoundRewrite proofs."
+    },
+    {
+      "id": "pass-conjugate",
+      "section": "compiler-passes",
+      "title": "Non-Gaussian Conjugate Elimination (Pass 4e)",
+      "pass_number": "Pass 4e",
+      "rule_ids": [
+        "pass4.conjugate_beta_binomial",
+        "pass4.conjugate_gamma_poisson",
+        "pass4.conjugate_dirichlet_multinomial"
+      ],
+      "theorem_ids": [
+        "conjugate_beta_binom",
+        "conjugate_gamma_pois",
+        "conjugate_dir_mult",
+        "diffref_conjugate"
+      ],
+      "citation_ids": [
+        "gelman2013bda"
+      ],
+      "diffref_subcommand": "check-structural",
+      "rust_sources": [
+        "crates/numenomics-passes/src/conjugate.rs"
+      ],
+      "admission_summary": "Exact natural-support pairs: Beta on (0,1) + Binomial, Gamma on (0,inf) + Poisson (with optional non-negative data exposure), Dirichlet on Simplex(K) (K >= 2) + Multinomial. Requires unmodified factors, isolated fiber (no other references or deterministic uses), positive hyperparameters, and data-stage observations in domain. Rejects truncated supports (e.g. lower(1.0) on Gamma) and link-parameterized likelihoods (binomial_logit, poisson_log).",
+      "fallback_summary": "Non-matching or modified factors remain in state_vars and receive Pass 6 support bijectors.",
+      "tcb_limits": "Certificates record explicit +trusted:* tags wherever composition extends past the proved Lean theorem: binomial_product_aggregation (multi-obs Beta-Binomial), plate_fiberwise_composition (plated Gamma-Poisson), and simplex_fiberwise_composition (Dirichlet-Multinomial)."
+    },
+    {
+      "id": "pass-thin-qr",
+      "section": "compiler-passes",
+      "title": "Automatic Stan-Scaled Thin-QR Orthogonalization (Pass 5a)",
+      "pass_number": "Pass 5a",
+      "rule_ids": [
+        "pass5.thin_qr"
+      ],
+      "theorem_ids": [
+        "thin_qr",
+        "diffref_thin_qr"
+      ],
+      "citation_ids": [
+        "stan_ref"
+      ],
+      "diffref_subcommand": "check-structural",
+      "rust_sources": [
+        "crates/numenomics-passes/src/thin_qr.rs"
+      ],
+      "admission_summary": "Data-informed only (requires bound data). Full-column-rank data-stage design matrix X of shape N x P with N >= max(P, 2) and P >= 2, column-scaled condition number <= 1e8, non-hierarchical prior (no coupling between beta and another latent parameter such as regularized horseshoe scales), and conditioning trigger (max |corr| >= 0.25 or cond_est >= 5.0 unless forced).",
+      "fallback_summary": "Wide matrices (N < P), hierarchical/horseshoe priors, rank-deficient designs, well-conditioned matrices, or data-free compiles skip or refuse ThinQr and keep beta in original coordinates.",
+      "tcb_limits": "Full SoundRewrite and upper-triangular log-Jacobian proved and comparator-pinned (PplV010StructuralPasses.json); floating-point Householder QR factorization accuracy in Rust is checked via condition-number guards and differential audit."
+    },
+    {
+      "id": "pass-helmert",
+      "section": "compiler-passes",
+      "title": "Helmert Intercept-Mean & Zero-Mean Contrast Collapse (Pass 5b & 5c)",
+      "pass_number": "Pass 5b & Pass 5c",
+      "rule_ids": [
+        "pass5.helmert_intercept_collapse",
+        "pass5.helmert_zero_mean"
+      ],
+      "theorem_ids": [
+        "helmert_collapse",
+        "helmert_zero_mean",
+        "diffref_helmert"
+      ],
+      "citation_ids": [
+        "stan_ref",
+        "gelman2013bda"
+      ],
+      "diffref_subcommand": "check-structural",
+      "rust_sources": [
+        "crates/numenomics-passes/src/helmert_collapse.rs",
+        "crates/numenomics-passes/src/helmert_zero_mean.rs"
+      ],
+      "admission_summary": "Pass 5b (helmert_intercept_collapse): Gaussian intercept mu ~ N(mu0, tau0) and group vector u[g] ~ N(0, sigma) (K >= 2) where every downstream use is strictly inside mu + u[...], eliminating 1 dimension via mu_eff and K-1 orthonormal ZeroSum contrasts with exact conditional redraw of m | mu_eff. Pass 5c (helmert_zero_mean): standalone u[g] ~ N(0, sigma) (K >= 2) used exclusively through centered differences u - mean(u), eliminating 1 dimension with independent prior redraw m ~ N(0, sigma^2 / K).",
+      "fallback_summary": "Refused if K < 2, non-Gaussian priors, uncombined uses, or support-bound references exist; surviving parameters fall through to PartialCenter/NonCenter.",
+      "tcb_limits": "helmert_interceptMean_collapse_fiberwise proves the full prior-level FiberwiseSoundRewrite; helmert_isoGaussian_factorization proves the orthogonal prior factorization for standalone helmert_zero_mean (downstream reconstruction composition is audited numerically)."
+    },
+    {
+      "id": "pass-partial-non-center",
+      "section": "compiler-passes",
+      "title": "Continuous Partial Centering & Hierarchical Non-Centering (Pass 5d)",
+      "pass_number": "Pass 5d",
+      "rule_ids": [
+        "pass5.partial_center",
+        "non_center_chart"
+      ],
+      "theorem_ids": [
+        "partial_center",
+        "non_center",
+        "diffref_partial_center"
+      ],
+      "citation_ids": [
+        "papaspiliopoulos2007noncenter",
+        "yu2011asis"
+      ],
+      "diffref_subcommand": "check-structural",
+      "rust_sources": [
+        "crates/numenomics-passes/src/non_center.rs"
+      ],
+      "admission_summary": "Unconstrained real plate latent theta[g] ~ normal(loc, scale) where scale depends on a surviving latent parameter (funnel coupling), not already eliminated or reserved by Pass 3/4. When data is supplied and PartialCenter is enabled, chooses per-group alpha_g = clamp(1 / (1 + tau_hat^2 I_g), 0, 1) (falling back to alpha_g = 1 if no grouped likelihood matches). Without data (or when PartialCenter is ablated), NonCenter applies alpha = 1.",
+      "fallback_summary": "Mutually exclusive if/else-if dispatch; ineligible or reserved variables stay in their original parameterization.",
+      "tcb_limits": "Both partialCenter_hierarchical_sound (comparator-pinned) and nonCenter_sound prove exact SoundRewrite for arbitrary alpha_g in [0, 1]; empirical Fisher estimation of alpha_g only selects a valid fixed point in [0, 1] and does not affect measure preservation."
+    },
+    {
+      "id": "pass-trunc-cens",
+      "section": "compiler-passes",
+      "title": "Truncation & Censoring Modifiers (| trunc, | cens)",
+      "pass_number": "Lowering & Provenance",
+      "rule_ids": [],
+      "theorem_ids": [
+        "trunc_prob",
+        "trunc_brms_shift",
+        "trunc_param_bias",
+        "cens_right",
+        "cens_left",
+        "cens_interval",
+        "diffref_exact_norm"
+      ],
+      "citation_ids": [
+        "burkner2017brms",
+        "gelman2013bda"
+      ],
+      "diffref_subcommand": "check-cert",
+      "rust_sources": [
+        "crates/numenomics-passes/src/lower_density.rs",
+        "crates/numenomics-ref/src/math.rs",
+        "crates/numenomics-passes/src/provenance.rs"
+      ],
+      "admission_summary": "Truncation subtracts log(F(U) - F(L)) for continuous families and log(F(floor(U)) - F(ceil(L) - 1)) for discrete families on closed [L, U], rejecting out-of-bounds values with OutsideSupport. Censoring replaces the latent density with log F(L) (left), log(1 - F(U)) (right), or log(F(U) - F(L)) (interval). ExactNorm provenance conservatively rejects all factor modifiers (| trunc, | cens, | weight, | mi) and tags the model UpToConstant.",
+      "fallback_summary": "Unsupported family/modifier combinations fail compilation cleanly; ExactNorm downgrade disables absolute log_z publication while preserving exact posterior sampling.",
+      "tcb_limits": "Lean proves general measure truncation, censoring FiberwiseSoundRewrite, and parameter-dependent truncation bias (PplTruncCensSoundness.json); discrete ceil(lo)-1 / floor(hi) integer boundary arithmetic is implemented and differentially tested in Rust against numenomics-ref."
+    },
+    {
+      "id": "bijectors-v010",
+      "section": "bijectors-distributions",
+      "title": "Typed Support Bijectors (Pass 6)",
+      "pass_number": "Pass 6",
+      "rule_ids": [],
+      "theorem_ids": [
+        "bij_pos_ordered_inv",
+        "bij_pos_ordered_jac",
+        "bij_helmert_isometry",
+        "bij_plated_zerosum",
+        "bij_chol_inv",
+        "bij_chol_rect_jac",
+        "bij_spd_bartlett",
+        "bij_unit_vector",
+        "bij_lower_exp",
+        "bij_upper_neg_exp",
+        "bij_interval_logit"
+      ],
+      "citation_ids": [
+        "bartlett1933",
+        "lkj2009",
+        "stan_ref",
+        "muller1959sphere"
+      ],
+      "diffref_subcommand": null,
+      "rust_sources": [
+        "crates/numenomics-passes/src/runtime/bijectors.rs",
+        "crates/numenomics-passes/src/logquad.rs"
+      ],
+      "admission_summary": "Applied once across all surviving constrained parameters: LowerExp, UpperNegExp, IntervalLogit (scalar and vector), OrderedExp, PositiveOrdered (cumulative exp, log|det J| = sum z_i), Simplex, ZeroSum (orthonormal Helmert isometry, log|det J| = 0, single and plated), UnitVector (radial projection with -||x||^2/2 potential yielding O(K)-invariant uniform spherical measure), CholCorr (LKJ), SpdChol (rectangular/square lower Cholesky with exp diagonal), and Spd (X = L L^T with composite Bartlett log-Jacobian D ln 2 + sum_i (D - i + 1) z_{ii}).",
+      "fallback_summary": "Discrete Finite(K) variables have no continuous bijector; if not marginalized by Pass 3 HMM, continuous lowering refuses compilation.",
+      "tcb_limits": "83 bijector theorems are comparator-pinned in PplBijectorsV010.json. Cholesky existence/uniqueness for arbitrary SPD matrices is not re-proved inside BijectorsV010; reverse-mode VJP implementations in Rust are verified by finite-difference and differential tests."
+    },
+    {
+      "id": "distributions-v010",
+      "section": "bijectors-distributions",
+      "title": "CompiledDensity Distributions, CDFs & Special Functions",
+      "pass_number": "Lowering",
+      "rule_ids": [],
+      "theorem_ids": [
+        "dist_mvstudentt",
+        "dist_betaprop",
+        "dist_logistic",
+        "dist_gumbel",
+        "dist_pareto",
+        "dist_zip",
+        "dist_hurdle",
+        "dist_hurdle_counterexample"
+      ],
+      "citation_ids": [
+        "gelman2013bda",
+        "stan_ref"
+      ],
+      "diffref_subcommand": null,
+      "rust_sources": [
+        "crates/numenomics-passes/src/lower_density.rs",
+        "crates/numenomics-ref/src/math.rs"
+      ],
+      "admission_summary": "Covers 55 distribution families lowered to CompiledDensity with reverse-mode AD and verified against numenomics-ref (AUDIT_TOL = 1e-10). Formalized v0.10.0 identities include MvStudentTChol/MvStudentT equivalence, BetaProportion reparameterization, exact integral CDF/CCDF identities for Logistic, Gumbel, and Pareto, regularized incomplete gamma/beta reflection identities, and zero-inflated/hurdle PMF normalization (plus counterexample for untruncated hurdle).",
+      "fallback_summary": "Out-of-domain parameter values evaluate to -inf / OutsideSupport and trigger step rejection in the sampler.",
+      "tcb_limits": "45 theorems comparator-pinned in PplDistributionsV010.json; numerical special-function approximations (inc_gamma, inc_beta, lgamma, erfcx) in Rust are outside the Lean real-arithmetic proof and tested differentially."
+    },
+    {
+      "id": "cascade-walnuts-nuts",
+      "section": "cascade-samplers",
+      "title": "Adaptive WALNUTS, NUTS & Omelyan MN2 Symplectic Integrators",
+      "pass_number": "Cascade Default Kernel",
+      "rule_ids": [],
+      "theorem_ids": [
+        "walnuts_leapfrog_marginal",
+        "walnuts_general_omelyan",
+        "omelyan_symplectic",
+        "omelyan_symguard_db",
+        "diffref_omelyan",
+        "diffref_walnuts_step",
+        "diffref_walnuts_guard"
+      ],
+      "citation_ids": [
+        "hoffman2014nuts",
+        "betancourt2017hmc",
+        "bourabee2025walnuts",
+        "omelyan2003symplectic"
+      ],
+      "diffref_subcommand": "check-walnuts / check-sampler-gates",
+      "rust_sources": [
+        "crates/numenomics-cascade/src/cascade/engine/adaptive_walnuts.rs",
+        "crates/numenomics-algo/src/nuts.rs",
+        "crates/numenomics-kernels/src/walnuts.rs",
+        "crates/numenomics-kernels/src/v06_schedule.rs"
+      ],
+      "admission_summary": "Universal default Cascade kernel with 4-stage warmup (Stages 0-3, metric permanently frozen before Stage 3). Randomized WALNUTS micro-stepping (capped at k <= 10 halvings) activates on rough/divergent targets and disables cleanly in production (halving_cap = 0) when all smooth-disable criteria hold. On smooth dense-metric targets (d >= 64, zero late divergences, no funnels/CG/multi-copy symmetry), Stage 3 promotes OmelyanMn2 (5-stage palindromic splitting, lambda = 0.1931833275037836); production admission requires check_omelyan_mn2_production_gate (frozen metric, symmetric |Delta H| guard, smooth_disable && halving_cap == 0).",
+      "fallback_summary": "If OmelyanMn2 gate rejects or WALNUTS activates, reverts to 1-stage Leapfrog with 0.5x step rescale. If chain initialization fails or min_len < 2, abstains explicitly rather than emitting partial draws.",
+      "tcb_limits": "166 theorems comparator-pinned across SkippingWalnuts.json and SkippingWalnutsGeneralMetric.json plus 32 in PplV010OmelyanSymplectic.json. Covers randomized WALNUTS micro-stepping (walnuts_randomized = true) and general SPD metrics in exact real arithmetic with fixed post-warmup tuning; deterministic ReversibilityRejected path and IEEE-754 rounding are outside the kernel invariance theorem."
+    },
+    {
+      "id": "cascade-ess-asis",
+      "section": "cascade-samplers",
+      "title": "Elliptical Slice Sampling + ASIS Interweaving (Layer-2 Uncollapsed GPs)",
+      "pass_number": "Cascade Layer-2 Pass 2d",
+      "rule_ids": [],
+      "theorem_ids": [
+        "ess_rot_invariant",
+        "ess_shrink_equiv",
+        "asis_sound",
+        "ess_asis_gate",
+        "state_switch_counterexample",
+        "diffref_ess_asis"
+      ],
+      "citation_ids": [
+        "murray2010ess",
+        "yu2011asis"
+      ],
+      "diffref_subcommand": "check-sampler-gates",
+      "rust_sources": [
+        "crates/numenomics-cascade/src/cascade/engine/elliptical_asis.rs",
+        "crates/numenomics-cascade/src/cascade/engine/whitebox.rs"
+      ],
+      "admission_summary": "Compiler-verified uncollapsed Gaussian process (not already collapsed by Pass 4) with 4 <= dim_f <= 512, 1 <= dim_phi <= 8, no unsupported modifiers, 8-probe certification within 1e-9, and warmup-only selection gate: mean ESS likelihood evals per step <= 7.5 (7500/1000) and Vihola RAM acceptance >= 0.02. Default n_f_steps = 16, n_phi_centered = 2, n_phi_noncentered = 2.",
+      "fallback_summary": "Warmup decline (sharpness > 7.5 or low RAM acceptance) falls through cleanly to standard Cascade routing. Post-freeze production failure or post-sampling oracle audit failure abstains explicitly (never re-routes, avoiding selection bias).",
+      "tcb_limits": "34 theorems in PplV010EllipticalAsis.json + warmup-only gate invariance and state-dependent counterexample in PplV010OmelyanSymplectic.json. Never reports closed-form log_z."
+    },
+    {
+      "id": "cascade-frozen-imh",
+      "section": "cascade-samplers",
+      "title": "Frozen Defensive Student-t Mixture IMH",
+      "pass_number": "Cascade Specialized Kernel",
+      "rule_ids": [],
+      "theorem_ids": [
+        "imh_mixture_db",
+        "imh_dobrushin",
+        "imh_thin_iat"
+      ],
+      "citation_ids": [
+        "owen2000defensive",
+        "vehtari2024psis"
+      ],
+      "diffref_subcommand": null,
+      "rust_sources": [
+        "crates/numenomics-cascade/src/cascade/engine/mod.rs",
+        "crates/numenomics-cascade/src/cascade/heavy_tail_probe.rs",
+        "crates/numenomics-kernels/src/heavy_tail.rs"
+      ],
+      "admission_summary": "Dimension d <= 96, no pruned trap clusters (n_raw >= 3 && n_pruned > 0). Admitted either for elliptical heavy tails via two-radius affine radial score probing (doubling ratio <= 1.35, random_hits >= 3/4, product-t anisotropy guard, 0.5 <= nu_cons = 0.95*nu_hat <= 12) or clean low-D multimodal light tails (d <= 16, >= 2 modes or symmetry orbit, nu = 30 + 5% defensive nu = 3). Must pass far-shell normalized gradient residual <= 0.25 at r_far, 4*r_far, 16*r_far and a 96-draw held-out pilot (accept >= 0.70, rel_ESS >= 0.35, max_w/mean_w <= 5.0, PSIS k_hat <= 0.50). Production uses pilot-calibrated thinning (1..8) interleaved with state-independent RWMH rescue every 16 draws.",
+      "fallback_summary": "Any probe or pilot failure falls through to RowMhmc, MultiChartBridge, or AdaptiveWalnuts. Runtime chain init failure falls back cleanly to MultiChartBridge or AdaptiveWalnuts.",
+      "tcb_limits": "Detailed balance and Doeblin L1 contraction proved in PplV010MixtureImhSuwaTodo.json (noting SuwaTodoPool is formalized in the same module as a non-reversible reference but is NOT shipped in Cascade after empirical ablation). Finite-sample pilot thresholds are heuristic admission guards that never affect target invariance once the proposal is frozen."
+    },
+    {
+      "id": "cascade-row-mhmc",
+      "section": "cascade-samplers",
+      "title": "Random-Origin Split-Harmonic Windowed HMC (RowMhmc)",
+      "pass_number": "Cascade Specialized Kernel",
+      "rule_ids": [],
+      "theorem_ids": [
+        "row_mhmc_db",
+        "row_mhmc_fixed_counterexample"
+      ],
+      "citation_ids": [
+        "neal1994window"
+      ],
+      "diffref_subcommand": null,
+      "rust_sources": [
+        "crates/numenomics-cascade/src/cascade/harmonic_window.rs",
+        "crates/numenomics-cascade/src/cascade/plan.rs"
+      ],
+      "admission_summary": "Unimodal targets with constant Hessian verified by Phase-0 scout (1 <= d <= 1024, 4-direction local HVP constancy tol 5e-4, 3-point skew symmetry, far-shell linearity) and budget v06_row_exact_hessian_affordable (warm_left >= max(128, 2*d + 128)). Uses exact Hessian Cholesky whitening when global Gaussian discrepancy <= 0.15, or DPLR low-rank harmonic split (rank <= 4) subject to a 16-step retune acceptance guard (>= 0.40).",
+      "fallback_summary": "Whitening failure or discrepancy > 0.15 falls through to Pathfinder/NUTS planning; DPLR acceptance < 0.40 reverts to isotropic harmonic splitting (rank = 0).",
+      "tcb_limits": "29 theorems comparator-pinned in SplitHarmonicWindow.json covering exact harmonic energy conservation, split-harmonic reversibility, antithetic variance dominance, and L=2 random-origin detailed balance (general-L composed measure preservation remains an open community challenge in comparator/README.md)."
+    },
+    {
+      "id": "cascade-mams-guard",
+      "section": "cascade-samplers",
+      "title": "Metropolis-Adjusted Microcanonical Sampler (MAMS — Standalone Engine Only)",
+      "pass_number": "Standalone Engine (Non-Default)",
+      "rule_ids": [],
+      "theorem_ids": [
+        "mams_symguard_db",
+        "mams_asym_counterexample"
+      ],
+      "citation_ids": [
+        "robnik2023mclmc",
+        "robnik2025mams",
+        "omelyan2003symplectic"
+      ],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-algo/src/mams.rs"
+      ],
+      "admission_summary": "Explicitly NOT auto-routed by Cascade v0.10.0 (kept standalone via run_mams_* and --kernel mams after 1-chain/core benchmarks showed regressions under residual cross-block correlation). Integrates d >= 2 targets on R^d x S^{d-1} with 5-stage palindromic MN2 isokinetic steps, enforcing both the symmetric divergence guard |Delta E| <= 1000.0 and symmetric kick rapidity guard |eta| <= 16.0.",
+      "fallback_summary": "d = 1 falls back to 1D leapfrog HMC; divergent or out-of-support proposals reject and negate momentum u <- -u before partial spherical refresh.",
+      "tcb_limits": "26 theorems comparator-pinned in PplV010MamsGuard.json proving KDK rollout log-Jacobian/Delta-H antisymmetry, DKD/KDK unit-norm & reversibility, symmetric guard detailed balance, and one-sided guard counterexample. Full 5-stage MN2 isokinetic rollout inherits reversibility from D/K primitives (explicit MN2 rollout lemma is a planned follow-up)."
+    },
+    {
+      "id": "cascade-basin-bridge-symmetry",
+      "section": "cascade-samplers",
+      "title": "Basin Exploration, Meng-Wong Bridge Evidence, Symmetry Folding & Stage-0 Squeeze",
+      "pass_number": "Cascade Routing & Evidence",
+      "rule_ids": [
+        "transport.sparse_gaussian",
+        "transport.guarded_bym2"
+      ],
+      "theorem_ids": [
+        "basin_bridge_id",
+        "basin_wrong_drop",
+        "coord_sym_spread",
+        "multichart_modejump",
+        "squeeze_exact",
+        "sparse_gaussian_joint",
+        "sv_precision_posdef",
+        "guarded_root_soft_sum",
+        "guarded_root_rank_one_inv",
+        "guarded_transport_fwd",
+        "guarded_transport_joint",
+        "prior_warp_beta_half"
+      ],
+      "citation_ids": [
+        "meng1996bridge",
+        "syed2022nrpt",
+        "ribler2019bym2",
+        "vehtari2021rhat"
+      ],
+      "diffref_subcommand": "check-plan",
+      "rust_sources": [
+        "crates/numenomics-cascade/src/cascade/engine/basin_explorers.rs",
+        "crates/numenomics-cascade/src/cascade/engine/basin_evidence.rs",
+        "crates/numenomics-cascade/src/cascade/engine/squeeze_rejection.rs",
+        "crates/numenomics-cascade/src/cascade/engine/sv_transport.rs",
+        "crates/numenomics-cascade/src/cascade/engine/bym2_transport.rs"
+      ],
+      "admission_summary": "Basin exploration runs unconditionally for 1 <= d <= 80 and conditionally for 81 <= d <= 128 when Phase-0 flags multimodality (never for d > 128). Meng-Wong bridge weighing drops basins only when an anytime e-value certifies > 15.0 nats below the whole-target lower bound (p <= 1e-3); single-chain and fork-derived basins pin upper = +inf and cannot be dropped; degenerate/overlap-collapsed bridges reject to None; wide-interval uncalibrated basins (> 35 nats) reserve >= ceil(n_chains/2) chains for calibrated basins. Coordinate symmetry folds basins up to a min(25% warmup, 2s) deadline and verifies invariance in Stage 1. Stage-0 SqueezeRejection1D runs on 1D/2D collapsed Gaussian cores passing 4 exact probes (tol 1e-11). Sparse-Gaussian SV and Guarded BYM2 transports apply when compiler-verified and unpeeled.",
+      "fallback_summary": "Symmetry refutation restarts run_cascade_core_mut from scratch with enable_symmetry = false and a fresh seed. Stage-0 squeeze or Layer-2 transport declines fall through to standard AdaptiveWalnuts. Absolute log_z is published only when NormalizationProvenance == Exact and MCSE < 0.3.",
+      "tcb_limits": "BasinEvidence.json (42 theorems), CoordinateSymmetry.json (24 theorems), MultiChartTailBridge.json (24 theorems), plus audited SqueezeRejection, SparseGaussian, and GuardedTransport modules. MultiChart DEO stationary round-trip rate under defensive floors remains an open community challenge."
+    },
+    {
+      "id": "plan-validator-tcb",
+      "section": "plan-certificates-tcb",
+      "title": "Declarative Inference Plans, DiffRef & Trusted Computing Base",
+      "pass_number": "Offline Verification & TCB",
+      "rule_ids": [],
+      "theorem_ids": [
+        "plan_check_sound",
+        "plan_rewrite_sound",
+        "plan_contract_sound",
+        "diffref_exact_norm",
+        "diffref_uniform_false",
+        "diffref_conjugate",
+        "diffref_thin_qr",
+        "diffref_helmert",
+        "diffref_partial_center",
+        "diffref_kronecker_gp",
+        "diffref_ess_asis",
+        "diffref_omelyan",
+        "diffref_walnuts_step",
+        "diffref_walnuts_guard"
+      ],
+      "citation_ids": [],
+      "diffref_subcommand": "check-plan / check-contract / check-rewrite / check-cert / check-structural / check-sampler-gates / check-walnuts",
+      "rust_sources": [
+        "crates/numenomics-cert/src/plan_v3.rs",
+        "crates/numenomics-cert/src/diffref.rs",
+        "crates/numenomics-cert/src/receipt.rs",
+        "crates/numenomics-cli/src/plan_emit.rs"
+      ],
+      "admission_summary": "numenomics plan emits inference-plan/v3 JSON (status UNVALIDATED because the CLI does not invoke Lean). Offline validation runs pudding's compiled plan_validator executable across 7 subcommands (70 built-in fixtures + 739 production-backed Rust<->Lean differential fuzz cases in numenomics CI at 0 ns runtime hot-path cost).",
+      "fallback_summary": "Malformed JSON, empty batch envelopes, unknown fields, non-exact normalization on absolute-logZ requests, or predicate disagreement between Rust and Lean DiffRef fail closed with REJECTED / PARSE_ERROR.",
+      "tcb_limits": "Lean 4 proves mathematical soundness of formalized models and DiffRef decision predicates across 5,024 audited declarations (all replayed across 6 independent kernels in paranoid.yml Run 52960160242). Rust-to-Lean source refinement, IEEE-754 f64 execution outside FloatLib bounds, PRNG discretization, and host libm implementations remain outside the Lean kernel and are mitigated by numenomics-cert replay, cargo-anneal MIR proofs, Miri, and differential testing against numenomics-ref."
+    }
+  ],
+  "graphs": {
+    "compiler": {
+      "id": "compiler-pipeline",
+      "title": "Numenomics Compiler Pipeline (v0.10.0)",
+      "source_commit": "84a2f833a6b73b6f2cff53282ca3377a635b1a3c",
+      "stages": [
+        {
+          "id": "frontend",
+          "label": "Frontend & Static Checks"
+        },
+        {
+          "id": "pass1-3",
+          "label": "Pass 1 & Pass 3"
+        },
+        {
+          "id": "pass4",
+          "label": "Pass 2 & Pass 4: Exact Elimination"
+        },
+        {
+          "id": "pass5",
+          "label": "Pass 5: Reparameterization"
+        },
+        {
+          "id": "pass6-emit",
+          "label": "Pass 6, Replay & Lowering"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "c_parse_check",
+          "stage": "frontend",
+          "kind": "stage",
+          "label": "Parse, Lower & Pass 0 Check",
+          "predicate": "Valid DimId broadcasting, stage ordering (Static < Data < Param < Draw), acyclic supports, N30 lag guards",
+          "entry_id": "plan-validator-tcb",
+          "theorem_ids": [],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-model/src/check.rs#L123"
+        },
+        {
+          "id": "c_pass1_fp",
+          "stage": "pass1-3",
+          "kind": "pass",
+          "label": "Pass 1: fp_stabilize",
+          "predicate": "optimize >= 1, not ablated, <= 8 fixed-point rounds, not Eq/Ne bitwise-tainted",
+          "entry_id": "pass-fp-stabilize",
+          "theorem_ids": [
+            "fp_stabilize",
+            "floatlib_logaddexp"
+          ],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/fp_stabilize.rs#L42"
+        },
+        {
+          "id": "c_pass3_hmm",
+          "stage": "pass1-3",
+          "kind": "pass",
+          "label": "Pass 3: HMM Forward Marginal",
+          "predicate": "optimize >= 3, Finite(K) latent on Seq dim, simplex pi/trans, supported emission, isolated state",
+          "entry_id": "pass-hmm-marginal",
+          "theorem_ids": [
+            "hmm_marginal",
+            "hmm_ffbs"
+          ],
+          "citation_ids": [
+            "rabiner1989hmm",
+            "fruhwirth1994ffbs"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/hmm_marginal.rs#L193"
+        },
+        {
+          "id": "c_pass4a_logquad",
+          "stage": "pass4",
+          "kind": "pass",
+          "label": "Pass 2 + 4a: LogQuad BlockDiag (5 sub-passes)",
+          "predicate": "1D centered -> 1D NC -> 1D MultiObs/mi -> MV centered -> MV NC; positive scales; GDSEM latent-to-scale guard; Tono cert",
+          "entry_id": "pass-logquad-collapse",
+          "theorem_ids": [
+            "logquad_1d",
+            "logquad_west",
+            "logquad_nc_1d",
+            "logquad_multi_obs",
+            "logquad_mv",
+            "logquad_nc_mv"
+          ],
+          "citation_ids": [
+            "west1979weighted",
+            "gelman2013bda"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/plan.rs#L1134"
+        },
+        {
+          "id": "c_pass4b_dense_gp",
+          "stage": "pass4",
+          "kind": "pass",
+          "label": "Pass 4b: Dense RBF GP",
+          "predicate": "Centered mv_normal(m, rbf + diag(j)), positive data jitter j outside alpha^2, 1-to-1 normal obs, Tono cert",
+          "entry_id": "pass-dense-gp",
+          "theorem_ids": [
+            "dense_gp"
+          ],
+          "citation_ids": [
+            "rasmussen2006gp",
+            "wilson2020matheron"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/dense_gp.rs#L582"
+        },
+        {
+          "id": "c_pass4c_kron_gp",
+          "stage": "pass4",
+          "kind": "pass",
+          "label": "Pass 4c: Kronecker 2D GP",
+          "predicate": "n1 x n2 grid, kron(K1, K2) + sigma^2 I, verified PSD kernels (Periodic 1D only), positive hyperparams/noise",
+          "entry_id": "pass-kronecker-gp",
+          "theorem_ids": [
+            "kronecker_gp_quad",
+            "kronecker_gp_posdef",
+            "kronecker_gp_logdet",
+            "diffref_kronecker_gp"
+          ],
+          "citation_ids": [
+            "saatci2012kronecker",
+            "rasmussen2006gp"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/kronecker_gp.rs#L214"
+        },
+        {
+          "id": "c_pass4d_dynblock",
+          "stage": "pass4",
+          "kind": "pass",
+          "label": "Pass 4d: DynamicBlock & Markov Lift",
+          "predicate": "Dynamic precision/AR(1)/RW or lifted normal_lpdf Markov chain, GDSEM pruning, cost gate B4 (hoistable or N<=200, MatVec k<=128)",
+          "entry_id": "pass-dynamic-block-markov",
+          "theorem_ids": [
+            "dynamic_block_deriv",
+            "takahashi_trace",
+            "tridiag_ssm_sound",
+            "woodbury_sound"
+          ],
+          "citation_ids": [
+            "takahashi1973selected"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/dynamic_block.rs#L172"
+        },
+        {
+          "id": "c_pass4e_conjugate",
+          "stage": "pass4",
+          "kind": "pass",
+          "label": "Pass 4e: Non-Gaussian Conjugacy",
+          "predicate": "Beta-Binomial, Gamma-Poisson, or Dirichlet-Multinomial; natural support; unmodified; isolated fiber; positive hyperparams",
+          "entry_id": "pass-conjugate",
+          "theorem_ids": [
+            "conjugate_beta_binom",
+            "conjugate_gamma_pois",
+            "conjugate_dir_mult",
+            "diffref_conjugate"
+          ],
+          "citation_ids": [
+            "gelman2013bda"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/conjugate.rs#L108"
+        },
+        {
+          "id": "c_pass5a_thin_qr",
+          "stage": "pass5",
+          "kind": "decision",
+          "label": "Pass 5a: Stan-Scaled Thin-QR",
+          "predicate": "Data supplied; N >= max(P, 2), P >= 2; non-hierarchical prior; cond <= 1e8; |corr| >= 0.25 or cond >= 5",
+          "entry_id": "pass-thin-qr",
+          "theorem_ids": [
+            "thin_qr",
+            "diffref_thin_qr"
+          ],
+          "citation_ids": [
+            "stan_ref"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/thin_qr.rs#L253"
+        },
+        {
+          "id": "c_pass5b_helmert",
+          "stage": "pass5",
+          "kind": "pass",
+          "label": "Pass 5b & 5c: Helmert Collapse & Zero-Mean",
+          "predicate": "K >= 2; Gaussian mu + u[...] combined uses (5b) or standalone u - mean(u) centered diffs (5c); removes 1 coord via ZeroSum",
+          "entry_id": "pass-helmert",
+          "theorem_ids": [
+            "helmert_collapse",
+            "helmert_zero_mean",
+            "diffref_helmert"
+          ],
+          "citation_ids": [
+            "stan_ref"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/helmert_collapse.rs#L140"
+        },
+        {
+          "id": "c_pass5d_center",
+          "stage": "pass5",
+          "kind": "decision",
+          "label": "Pass 5d: PartialCenter vs. NonCenter",
+          "predicate": "Surviving funnel latent (scale depends on latent param): PartialCenter (per-group alpha_g in [0,1]) if data supplied, else NonCenter (alpha = 1)",
+          "entry_id": "pass-partial-non-center",
+          "theorem_ids": [
+            "partial_center",
+            "non_center",
+            "diffref_partial_center"
+          ],
+          "citation_ids": [
+            "papaspiliopoulos2007noncenter",
+            "yu2011asis"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/plan.rs#L1663"
+        },
+        {
+          "id": "c_pass6_bijectors",
+          "stage": "pass6-emit",
+          "kind": "stage",
+          "label": "Pass 6: Typed Support Bijectors",
+          "predicate": "Maps Density<Constrained> -> Density<Unconstrained> once with analytic log-Jacobians & VJPs",
+          "entry_id": "bijectors-v010",
+          "theorem_ids": [
+            "bij_pos_ordered_jac",
+            "bij_helmert_isometry",
+            "bij_spd_bartlett",
+            "bij_unit_vector"
+          ],
+          "citation_ids": [
+            "bartlett1933",
+            "lkj2009",
+            "stan_ref"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/runtime/bijectors.rs#L1"
+        },
+        {
+          "id": "c_replay_provenance",
+          "stage": "pass6-emit",
+          "kind": "gate",
+          "label": "Certificate Replay & ExactNorm Audit",
+          "predicate": "numenomics-cert replays all SHA-256 certificates; provenance assigns ExactNorm iff no raw potentials, no modifiers, valid supports, acyclic DAG",
+          "entry_id": "plan-validator-tcb",
+          "theorem_ids": [
+            "plan_check_sound",
+            "diffref_exact_norm",
+            "diffref_uniform_false"
+          ],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-passes/src/provenance.rs#L64"
+        },
+        {
+          "id": "c_lower_program",
+          "stage": "pass6-emit",
+          "kind": "terminal",
+          "label": "Density Lowering, SIMD Program & ModelGraph",
+          "predicate": "Trunc/Cens lowering -> Recurrence/HMM/LSE/Plate/InvDiv/SparseRows fusion -> CompiledDensity + optional ModelGraph (AffinePeel, SV/BYM2, ESS+ASIS)",
+          "entry_id": "pass-trunc-cens",
+          "theorem_ids": [
+            "trunc_prob",
+            "cens_right",
+            "dist_mvstudentt"
+          ],
+          "citation_ids": [
+            "burkner2017brms"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-ir/src/program.rs#L3640"
+        }
+      ],
+      "edges": [
+        {
+          "from": "c_parse_check",
+          "to": "c_pass1_fp",
+          "label": "pass 0 ok"
+        },
+        {
+          "from": "c_pass1_fp",
+          "to": "c_pass3_hmm",
+          "label": "fixed point / skip"
+        },
+        {
+          "from": "c_pass3_hmm",
+          "to": "c_pass4a_logquad",
+          "label": "continuing latents"
+        },
+        {
+          "from": "c_pass4a_logquad",
+          "to": "c_pass4b_dense_gp",
+          "label": "unmatched / surviving"
+        },
+        {
+          "from": "c_pass4b_dense_gp",
+          "to": "c_pass4c_kron_gp",
+          "label": "declined / next"
+        },
+        {
+          "from": "c_pass4c_kron_gp",
+          "to": "c_pass4d_dynblock",
+          "label": "declined / next"
+        },
+        {
+          "from": "c_pass4d_dynblock",
+          "to": "c_pass4e_conjugate",
+          "label": "declined / next"
+        },
+        {
+          "from": "c_pass4e_conjugate",
+          "to": "c_pass5a_thin_qr",
+          "label": "surviving latents (Pass 3/4 refs reserved)"
+        },
+        {
+          "from": "c_pass5a_thin_qr",
+          "to": "c_pass5b_helmert",
+          "label": "fired or skipped"
+        },
+        {
+          "from": "c_pass5b_helmert",
+          "to": "c_pass5d_center",
+          "label": "fired or declined"
+        },
+        {
+          "from": "c_pass5d_center",
+          "to": "c_pass6_bijectors",
+          "label": "bindability ok (else rollback GP)"
+        },
+        {
+          "from": "c_pass6_bijectors",
+          "to": "c_replay_provenance",
+          "label": "unconstrained density"
+        },
+        {
+          "from": "c_replay_provenance",
+          "to": "c_lower_program",
+          "label": "all certs verified"
+        }
+      ]
+    },
+    "cascade": {
+      "id": "cascade-router",
+      "title": "Cascade Sampler Decision Graph (v0.10.0)",
+      "source_commit": "84a2f833a6b73b6f2cff53282ca3377a635b1a3c",
+      "stages": [
+        {
+          "id": "entry-stage0",
+          "label": "Entry, Lift Certification & Stage-0"
+        },
+        {
+          "id": "layer2",
+          "label": "Layer-2 Structural Fast-Paths"
+        },
+        {
+          "id": "scout-dispatch",
+          "label": "Phase-0 Scout, Symmetry & Kernel Dispatch"
+        },
+        {
+          "id": "walnuts-warmup",
+          "label": "AdaptiveWalnuts Warmup & Policy"
+        },
+        {
+          "id": "post-audit",
+          "label": "Production, Audits & Diagnostics"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "k_entry_0d",
+          "stage": "entry-stage0",
+          "kind": "decision",
+          "label": "Reduced Dimension == 0?",
+          "predicate": "reduced_dim == 0 after compiler Pass 3/4 elimination",
+          "entry_id": "pass-logquad-collapse",
+          "theorem_ids": [
+            "logquad_1d",
+            "hmm_marginal"
+          ],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-lower/src/cascade.rs#L714"
+        },
+        {
+          "id": "k_exact_0d",
+          "stage": "entry-stage0",
+          "kind": "terminal",
+          "label": "Exact0D Analytical Redraw",
+          "predicate": "1 log_density eval + exact conditional posterior.reconstruct() for all chains x draws",
+          "entry_id": "pass-logquad-collapse",
+          "theorem_ids": [
+            "logquad_1d",
+            "dense_gp",
+            "conjugate_beta_binom"
+          ],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-lower/src/cascade.rs#L923"
+        },
+        {
+          "id": "k_compiled_cert",
+          "stage": "entry-stage0",
+          "kind": "gate",
+          "label": "CompiledTarget Certification & Stage-0 Collapse",
+          "predicate": "v06_gate_affordable (reserve <= cap/10); prefers Pass-0 affine-peeled u-space; Stage-0 GaussianMarginal (full_dim >= 5, elim_dim >= 4, 4-pt parity) -> SqueezeRejection1D if red_dim in {1,2} & 4 probes <= 1e-11",
+          "entry_id": "cascade-basin-bridge-symmetry",
+          "theorem_ids": [
+            "squeeze_exact",
+            "schur_decomp"
+          ],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L4362"
+        },
+        {
+          "id": "k_layer2_collapse",
+          "stage": "layer2",
+          "kind": "decision",
+          "label": "Layer-2 Collapse: Schur / Woodbury / DenseGP",
+          "predicate": "Priority order: (2a) Schur block -> (2b) Woodbury N < P <= 256 -> (2c) Uncollapsed GP (4-probe cert <= 1e-9); any fault falls through",
+          "entry_id": "pass-dynamic-block-markov",
+          "theorem_ids": [
+            "schur_decomp",
+            "woodbury_sound",
+            "dense_gp"
+          ],
+          "citation_ids": [
+            "wilson2020matheron",
+            "rasmussen2006gp"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L4805"
+        },
+        {
+          "id": "k_layer2_ess_asis",
+          "stage": "layer2",
+          "kind": "decision",
+          "label": "Layer-2 Pass 2d: ESS + ASIS",
+          "predicate": "CompilerVerified GP, 4 <= dim_f <= 512, 1 <= dim_phi <= 8, 8-probe cert, warmup sharpness <= 7.5 evals/step & RAM >= 0.02",
+          "entry_id": "cascade-ess-asis",
+          "theorem_ids": [
+            "ess_rot_invariant",
+            "ess_shrink_equiv",
+            "asis_sound",
+            "ess_asis_gate",
+            "diffref_ess_asis"
+          ],
+          "citation_ids": [
+            "murray2010ess",
+            "yu2011asis"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L5488"
+        },
+        {
+          "id": "k_layer2_transports",
+          "stage": "layer2",
+          "kind": "pass",
+          "label": "Layer-2 Transports: SV / Guarded BYM2 / AffinePeel & NonCenter",
+          "predicate": "(2e) Tridiagonal SV -> (2f) Guarded BYM2 (pilot log-sigma SD <= 0.25) -> Pass 0/1 StructuralPulledTarget + Stage-1 Group Whitening",
+          "entry_id": "cascade-basin-bridge-symmetry",
+          "theorem_ids": [
+            "sparse_gaussian_joint",
+            "sv_precision_posdef",
+            "guarded_transport_joint",
+            "non_center"
+          ],
+          "citation_ids": [
+            "ribler2019bym2",
+            "papaspiliopoulos2007noncenter"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L5815"
+        },
+        {
+          "id": "k_phase0_scout",
+          "stage": "scout-dispatch",
+          "kind": "stage",
+          "label": "Phase-0 Multi-Start Scout & Symmetry Folding",
+          "predicate": "8-16 L-BFGS starts, dead-trap ELBO pruning (max(15, 0.35*d) nats), 2-nat barrier check, constant-Hessian probe (d <= 1024), origin-fixed IMH shortcut, CoordinateSymmetry (deadline <= min(25% warm, 2s))",
+          "entry_id": "cascade-basin-bridge-symmetry",
+          "theorem_ids": [
+            "coord_sym_spread"
+          ],
+          "citation_ids": [],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L1457"
+        },
+        {
+          "id": "k_kernel_router",
+          "stage": "scout-dispatch",
+          "kind": "decision",
+          "label": "Core Kernel Dispatch",
+          "predicate": "1. FrozenStudentImh (d <= 96, radial probe + far-shell <= 0.25 + 96-draw pilot) | 2. RowMhmc (unimodal constant Hessian, d <= 1024) | 3. MultiChartBridge (clean multimodal, d <= 96) | 4. AdaptiveWalnuts (default)",
+          "entry_id": "cascade-frozen-imh",
+          "theorem_ids": [
+            "imh_mixture_db",
+            "row_mhmc_db",
+            "multichart_modejump"
+          ],
+          "citation_ids": [
+            "owen2000defensive",
+            "neal1994window",
+            "syed2022nrpt"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L1691"
+        },
+        {
+          "id": "k_specialized_exec",
+          "stage": "scout-dispatch",
+          "kind": "pass",
+          "label": "Specialized Kernel: FrozenStudentImh / RowMhmc / MultiChartBridge",
+          "predicate": "Frozen proposal or exact-Hessian/DPLR split-harmonic or DEO multi-chart bridge; init/build failures fall back to AdaptiveWalnuts / NUTS",
+          "entry_id": "cascade-row-mhmc",
+          "theorem_ids": [
+            "imh_dobrushin",
+            "imh_thin_iat",
+            "row_mhmc_db",
+            "row_mhmc_fixed_counterexample",
+            "multichart_modejump"
+          ],
+          "citation_ids": [
+            "owen2000defensive",
+            "vehtari2024psis",
+            "neal1994window",
+            "syed2022nrpt"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L1720"
+        },
+        {
+          "id": "k_aw_basin_explore",
+          "stage": "walnuts-warmup",
+          "kind": "decision",
+          "label": "AdaptiveWalnuts: Basin Exploration & Meng-Wong Bridge",
+          "predicate": "1 <= d <= 80 unconditional; 81 <= d <= 128 iff scout multimodal; drop iff e-value > 15 nats (p <= 1e-3); single-chain/fork upper = +inf; wide-interval (> 35 nats) reserves >= ceil(C/2) calibrated chains",
+          "entry_id": "cascade-basin-bridge-symmetry",
+          "theorem_ids": [
+            "basin_bridge_id",
+            "basin_wrong_drop"
+          ],
+          "citation_ids": [
+            "meng1996bridge"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/adaptive_walnuts.rs#L3003"
+        },
+        {
+          "id": "k_aw_warmup_freeze",
+          "stage": "walnuts-warmup",
+          "kind": "stage",
+          "label": "Stages 0-2 Warmup, Transport Discovery & Metric Freeze",
+          "predicate": "4-stage warmup; Stage-1 CondGaussian / NeckPencil / SubspaceFunnel / ChildFunnels / QuadraticShear; Dense Fisher / PlateShared / BdLr fit; Smooth Early Exit (~step 256); permanent metric freeze before Stage 3",
+          "entry_id": "cascade-walnuts-nuts",
+          "theorem_ids": [
+            "walnuts_leapfrog_marginal",
+            "diffref_walnuts_step"
+          ],
+          "citation_ids": [
+            "hoffman2014nuts",
+            "bourabee2025walnuts"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/adaptive_walnuts.rs#L3317"
+        },
+        {
+          "id": "k_aw_integrator_gate",
+          "stage": "walnuts-warmup",
+          "kind": "decision",
+          "label": "Stage 3 & Production Policy: WALNUTS vs. OmelyanMn2 vs. Leapfrog",
+          "predicate": "v06_walnuts_smooth_disable & halving_cap; OmelyanMn2 admitted iff check_omelyan_mn2_production_gate (frozen, symmetric |Delta H| guard, smooth_disable && halving_cap == 0); else Leapfrog (0.5x eps rescale)",
+          "entry_id": "cascade-walnuts-nuts",
+          "theorem_ids": [
+            "walnuts_general_omelyan",
+            "omelyan_symplectic",
+            "omelyan_symguard_db",
+            "diffref_omelyan",
+            "diffref_walnuts_guard"
+          ],
+          "citation_ids": [
+            "omelyan2003symplectic",
+            "bourabee2025walnuts",
+            "betancourt2017hmc"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/adaptive_walnuts.rs#L5259"
+        },
+        {
+          "id": "k_prod_audit_diag",
+          "stage": "post-audit",
+          "kind": "terminal",
+          "label": "Production Sampling, Oracle/Symmetry Audits, BridgeLogZ & Diagnostics",
+          "predicate": "Frozen transport & metric -> CompiledTarget release audit (<= 16 draws/chain, tol 1e-4; fail -> raw fallback) -> symmetry spread (refute -> restart without symmetry) -> BridgeLogZ (ExactNorm & MCSE < 0.3) -> reconstruction & split-Rhat/ESS",
+          "entry_id": "cascade-basin-bridge-symmetry",
+          "theorem_ids": [
+            "coord_sym_spread",
+            "plan_check_sound"
+          ],
+          "citation_ids": [
+            "vehtari2021rhat",
+            "meng1996bridge"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/84a2f833a6b73b6f2cff53282ca3377a635b1a3c/crates/numenomics-cascade/src/cascade/engine/mod.rs#L4634"
+        }
+      ],
+      "edges": [
+        {
+          "from": "k_entry_0d",
+          "to": "k_exact_0d",
+          "label": "yes (d = 0)"
+        },
+        {
+          "from": "k_entry_0d",
+          "to": "k_compiled_cert",
+          "label": "no (d >= 1)"
+        },
+        {
+          "from": "k_compiled_cert",
+          "to": "k_prod_audit_diag",
+          "label": "Stage-0 Squeeze1D / reduced fast-path"
+        },
+        {
+          "from": "k_compiled_cert",
+          "to": "k_layer2_collapse",
+          "label": "Stage-0 declined or ineligible"
+        },
+        {
+          "from": "k_layer2_collapse",
+          "to": "k_layer2_ess_asis",
+          "label": "no collapse match"
+        },
+        {
+          "from": "k_layer2_collapse",
+          "to": "k_phase0_scout",
+          "label": "collapsed core -> run_cascade_core"
+        },
+        {
+          "from": "k_layer2_ess_asis",
+          "to": "k_prod_audit_diag",
+          "label": "admitted (sharpness <= 7.5)"
+        },
+        {
+          "from": "k_layer2_ess_asis",
+          "to": "k_layer2_transports",
+          "label": "declined in warmup / ineligible"
+        },
+        {
+          "from": "k_layer2_transports",
+          "to": "k_phase0_scout",
+          "label": "wrapped target or black-box"
+        },
+        {
+          "from": "k_phase0_scout",
+          "to": "k_kernel_router",
+          "label": "basins, Hessian probe & symmetry"
+        },
+        {
+          "from": "k_kernel_router",
+          "to": "k_specialized_exec",
+          "label": "IMH / RowMhmc / MultiChartBridge"
+        },
+        {
+          "from": "k_kernel_router",
+          "to": "k_aw_basin_explore",
+          "label": "AdaptiveWalnuts (default)"
+        },
+        {
+          "from": "k_specialized_exec",
+          "to": "k_aw_basin_explore",
+          "label": "runtime init/build fallback"
+        },
+        {
+          "from": "k_specialized_exec",
+          "to": "k_prod_audit_diag",
+          "label": "draws produced"
+        },
+        {
+          "from": "k_aw_basin_explore",
+          "to": "k_aw_warmup_freeze",
+          "label": "calibrated chain starts"
+        },
+        {
+          "from": "k_aw_warmup_freeze",
+          "to": "k_aw_integrator_gate",
+          "label": "metric & transport frozen"
+        },
+        {
+          "from": "k_aw_integrator_gate",
+          "to": "k_prod_audit_diag",
+          "label": "frozen production draws"
+        }
+      ]
+    }
+  }
+}

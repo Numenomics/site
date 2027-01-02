@@ -1,0 +1,76 @@
+:root:has(.decisions) { --sl-content-width: 70rem; }
+.decisions {
+  margin-top: 1rem;
+  font: 1.075rem/1.45 var(--num-sans);
+  color: var(--num-body);
+}
+.decisions [hidden] { display: none; }
+.decisions nav {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--num-line);
+  margin-bottom: 1rem;
+}
+.decisions a { color: var(--num-plum); text-underline-offset: .15em; }
+.decisions nav a {
+  padding: .5rem 0;
+  text-decoration: none;
+  color: var(--num-muted);
+  border-bottom: 2px solid transparent;
+}
+.decisions nav a:is(:hover,[aria-current=true]) {
+  color: var(--num-plum);
+  border-color: currentColor;
+}
+.decisions .drawing { overflow: auto; }
+.decisions svg {
+  display: block;
+  width: 100%;
+  min-width: 24rem;
+  max-width: 30rem;
+  margin-inline: auto;
+  font: 17px var(--num-sans);
+  fill: var(--num-ink);
+}
+.decisions .lane rect { fill: var(--num-wash); }
+.decisions .lane text { font: 500 14px var(--num-sans); }
+.decisions .edge path { fill: none; stroke: var(--num-muted); stroke-width: 1.25; }
+.decisions .edge text { fill: var(--num-muted); font-size: 15px; }
+.decisions .fallback path { stroke-dasharray: 4 4; }
+.decisions .connected path { stroke: var(--num-plum); stroke-width: 2.25; }
+.decisions .connected text { fill: var(--num-plum); font-weight: 500; }
+.decisions svg a { cursor: pointer; text-decoration: none; }
+.decisions svg a > :is(rect,path) { stroke: var(--num-edge); fill: var(--num-sheet); }
+.decisions svg .stage rect { fill: var(--num-wash); stroke-width: 1.75; }
+.decisions svg .terminal rect { fill: var(--num-moss-wash); stroke: var(--num-moss); }
+.decisions svg a:is(:hover,:focus-visible,[aria-current=true]) > :is(rect,path) {
+  fill: var(--num-plum-wash);
+  stroke: var(--num-plum);
+  stroke-width: 2;
+}
+.decisions article {
+  scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+  overflow-wrap: anywhere;
+  margin-bottom: 2rem;
+}
+.decisions :is(h2,h3) { color: var(--num-ink); font-family: var(--num-serif); }
+.decisions h2 { font-size: 1.55rem; margin: .25rem 0; line-height: 1.18; }
+.decisions h3 { font-size: 1.2rem; margin: 1rem 0 .25rem; }
+.decisions p { margin: .35rem 0 .65rem; }
+.decisions small { display: block; color: var(--num-muted); font-size: .95rem; }
+.decisions :is(.source,code) { font: .83rem/1.5 var(--num-mono); }
+.decisions .theorem { border-top: 1px solid var(--num-line); padding-top: .5rem; }
+.decisions.interactive .drawing { max-height: 43svh; margin-bottom: 1rem; }
+@container (min-width: 50rem) {
+  .decisions.interactive section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .decisions.interactive :is(.drawing,.inspector) {
+    max-height: calc(100svh - 12rem);
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .decisions .inspector { padding-inline: 1.5rem .75rem; border-left: 1px solid var(--num-line); }
+}
