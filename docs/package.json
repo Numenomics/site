@@ -16,9 +16,10 @@
     "check:examples": "node scripts/check-examples.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.37.7",
-    "astro": "^5.18.2",
-    "sharp": "^0.34.5"
+    "@astrojs/markdown-satteri": "^0.5.1",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.8",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.9",

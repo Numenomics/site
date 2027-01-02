@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import codeThemes from './code-themes.mjs';
-import { rehypeWideContent, wideCode } from './plugins/wide-content.mjs';
+import { wideCode, wideContent } from './plugins/wide-content.mjs';
 import { sidebar } from './sidebar.mjs';
 
 const numGrammar = JSON.parse(
@@ -22,7 +23,9 @@ export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   experimental: { clientPrerender: true },
   markdown: {
-    rehypePlugins: [rehypeWideContent],
+    processor: satteri({
+      hastPlugins: [wideContent()],
+    }),
     shikiConfig: {
       langs: [numGrammar, stanGrammar],
     },
