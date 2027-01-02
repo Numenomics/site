@@ -2514,6 +2514,29 @@
       "tcb_limits": "Certificates record explicit +trusted:* tags wherever composition extends past the proved Lean theorem: binomial_product_aggregation (multi-obs Beta-Binomial), plate_fiberwise_composition (plated Gamma-Poisson), and simplex_fiberwise_composition (Dirichlet-Multinomial)."
     },
     {
+      "id": "pass-circulant-gp",
+      "section": "compiler-passes",
+      "title": "Circulant-Embedding Spectral GP Whitening (Pass 5)",
+      "pass_number": "Pass 5",
+      "rule_ids": [
+        "pass5.circulant_gp_whiten"
+      ],
+      "theorem_ids": [
+        "circulant_whiten"
+      ],
+      "citation_ids": [
+        "rasmussen2006gp"
+      ],
+      "diffref_subcommand": null,
+      "rust_sources": [
+        "crates/numenomics-passes/src/circulant_gp.rs",
+        "crates/numenomics-passes/src/plan.rs"
+      ],
+      "admission_summary": "Data-informed only (requires bound data). Centered GP prior on a strictly uniform 1D grid or 2D row-major tensor grid with D >= min_dim (default 32), supported stationary kernel (rbf, matern32, matern52, ou; periodic in 1D only), algebraically positive hyperparameters, bindable prior mean and non-negative jitter, and a compile-time probe finding a strictly PSD power-of-two circulant embedding (M <= 65536 in 1D, M1/M2 <= 1024 per axis in 2D).",
+      "fallback_summary": "Declined candidates record a CirculantGpDeclineReason and stay in their original parameterization, passing to downstream Pass 5 passes or runtime Cascade ESS+ASIS.",
+      "tcb_limits": "circulantWhitening_posterior_soundRewrite (comparator-pinned in PplCirculantSkewT.json) proves exact posterior preservation for valid circulant embeddings; FFT floating-point rounding, compile-time eigenvalue probing, and reverse-mode AD are outside the real-arithmetic proof and checked by differential tests."
+    },
+    {
       "id": "pass-thin-qr",
       "section": "compiler-passes",
       "title": "Automatic Stan-Scaled Thin-QR Orthogonalization (Pass 5a)",
@@ -2566,18 +2589,16 @@
     {
       "id": "pass-partial-non-center",
       "section": "compiler-passes",
-      "title": "Centering and circulant whitening",
+      "title": "Continuous Partial Centering & Hierarchical Non-Centering (Pass 5d)",
       "pass_number": "Pass 5d",
       "rule_ids": [
         "pass5.partial_center",
-        "non_center_chart",
-        "pass5.circulant_gp_whiten"
+        "non_center_chart"
       ],
       "theorem_ids": [
         "partial_center",
         "non_center",
-        "diffref_partial_center",
-        "circulant_whiten"
+        "diffref_partial_center"
       ],
       "citation_ids": [
         "papaspiliopoulos2007noncenter",
@@ -3080,6 +3101,21 @@
           "rust_ref": "https://github.com/Numenomics/numenomics/blob/ecee4353ea558dab1f16fbd9b5facab846a135cc/crates/numenomics-passes/src/conjugate.rs#L117"
         },
         {
+          "id": "c_pass5_circulant_gp",
+          "stage": "pass5",
+          "kind": "decision",
+          "label": "Pass 5: Circulant GP Whitening",
+          "predicate": "Data supplied; surviving centered GP on uniform 1D/2D grid with D >= 32, stationary kernel (1D periodic only), and PSD circulant embedding",
+          "entry_id": "pass-circulant-gp",
+          "theorem_ids": [
+            "circulant_whiten"
+          ],
+          "citation_ids": [
+            "rasmussen2006gp"
+          ],
+          "rust_ref": "https://github.com/Numenomics/numenomics/blob/ecee4353ea558dab1f16fbd9b5facab846a135cc/crates/numenomics-passes/src/plan.rs#L1727"
+        },
+        {
           "id": "c_pass5a_thin_qr",
           "stage": "pass5",
           "kind": "decision",
@@ -3122,8 +3158,7 @@
           "theorem_ids": [
             "partial_center",
             "non_center",
-            "diffref_partial_center",
-            "circulant_whiten"
+            "diffref_partial_center"
           ],
           "citation_ids": [
             "papaspiliopoulos2007noncenter",
@@ -3222,8 +3257,13 @@
         },
         {
           "from": "c_pass4e_conjugate",
-          "to": "c_pass5a_thin_qr",
+          "to": "c_pass5_circulant_gp",
           "label": "surviving latents (Pass 3/4 refs reserved)"
+        },
+        {
+          "from": "c_pass5_circulant_gp",
+          "to": "c_pass5a_thin_qr",
+          "label": "fired or declined"
         },
         {
           "from": "c_pass5a_thin_qr",

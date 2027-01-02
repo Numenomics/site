@@ -61,7 +61,7 @@ test('every reference section has one anchor and all display equations render', 
 test('graph endpoints and catalog references resolve', () => {
   validateGraph(data);
   assert.deepEqual(Object.values(data.graphs).map(g => [g.stages.length, g.nodes.length, g.edges.length]),
-    [[5, 14, 13], [5, 13, 17]]);
+    [[5, 15, 14], [5, 13, 17]]);
   for (const key of ['entry_id', 'theorem_ids', 'citation_ids']) {
     const copy = structuredClone(data);
     copy.graphs.cascade.nodes[0][key] = key === 'entry_id' ? 'missing' : ['missing'];

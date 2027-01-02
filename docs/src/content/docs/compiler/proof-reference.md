@@ -5,7 +5,7 @@ description: Admission conditions, fallback behavior, Lean 4 theorems and trust 
 
 The [pipeline and sampler graphs](/docs/compiler/decision-graphs/) link each decision to its proof and source.
 
-For v0.11.0 the proof inventory contains **4,802 audited declarations** (4,456 library and 346 plan declarations). The comparator pins **1,757 theorems across 56 specifications**. The `plan_validator` suite has **130 fixtures**. Counts refer to distinct checks and overlap.
+For v0.11.0 the proof inventory contains **4,802 audited declarations** (4,456 library and 346 plan declarations). Of these audited declarations, the comparator pins **1,757 theorems across 56 specifications**. The `plan_validator` suite checks **130 fixtures**.
 
 For commands and artifact formats, see the [compiler guide](/docs/compiler/passes/) and [certificates](/docs/compiler/certificates/).
 
@@ -98,7 +98,7 @@ $$
 
 ### 1.3 Sufficient Statistics & `LogQuad` Gaussian Elimination (Passes 2 & 4a)
 
-**Rule IDs:** `logquad.block_diag_eliminate`, `logquad.non_centered_block_diag_eliminate`, `logquad.multi_obs_block_diag_eliminate`, `logquad.block_diag_mv_eliminate`, `logquad.non_centered_block_diag_mv_eliminate`
+**Rule IDs:** `logquad.block_diag_eliminate`, `logquad.non_centered_block_diag_eliminate`, `logquad.multi_obs_block_diag_eliminate`, `logquad.block_diag_mv_eliminate`, `logquad.non_centered_block_diag_mv_eliminate`, `logquad.non_centered_2d_block_diag_eliminate`
 
 **Description & Mathematics.** Pass 2 aggregates i.i.d. or indexed normal observations into per-group sufficient statistics $(n_g, \bar{y}_g, S_g)$ using West's weighted online recurrence. Pass 4a normalizes conditionally independent Gaussian blocks $x_g \in \mathbb{R}^k$ into quadratic log-densities
 
@@ -236,9 +236,37 @@ Conditional reconstruction solves $L^\top x = L^\top \hat{x} + z$, $z \sim \math
 
 ---
 
+<a class="proof-anchor" id="pass-circulant-gp"></a>
+
+### 1.8 Circulant-Embedding Spectral GP Whitening (Pass 5)
+
+**Rule ID:** `pass5.circulant_gp_whiten`
+
+**Description & Mathematics.** For a surviving centered Gaussian process prior $f \sim \mathcal{N}(\mu, K(X; \alpha, \rho) + j I_D)$ on a strictly uniform 1D grid or 2D row-major tensor grid ($D \ge 32$ by default), Pass 5 (`crates/numenomics-passes/src/circulant_gp.rs`, dispatched at `crates/numenomics-passes/src/plan.rs#L1727`) embeds the stationary covariance matrix into a power-of-two circulant matrix $C = Q \operatorname{diag}(\lambda) Q^\top$ of size $M \ge D$ with strictly positive spectrum $\lambda > 0$. It introduces a standard-normal latent vector $w \sim \mathcal{N}(0, I_M)$ and replaces $f$ with the deterministic spectral map
+
+$$
+f = \mu + P_D Q \operatorname{diag}(\lambda^{1/2}) Q^\top w,
+$$
+
+where $P_D$ selects the physical prefix of length $D$, evaluating the pushforward in $O(M \log M)$ time via FFT with exact reverse-mode AD. Because it runs in Pass 5 after Pass 4 `DenseGp` and `KroneckerGp`, conjugate Gaussian GPs still receive closed-form marginalization while non-Gaussian GPs (such as Poisson or Bernoulli likelihoods) receive spectral whitening.
+
+**Admission Conditions & Fallback.**
+- Data-informed only (`compile_plan_with_data` / `--data`), not already eliminated or reserved by Passes 3–4.
+- Physical dimension $D \ge \text{circulant\_gp\_min\_dim}$ (default `32`), strictly uniform 1D (`[D]` or `[D, 1]`) or 2D row-major tensor (`[N1*N2, 2]`) data-stage grid coordinates $X$.
+- Supported stationary kernel: `rbf`, `matern32`, `matern52`, `ou`, or `periodic` (1D only; 2D periodic is declined).
+- Algebraically positive hyperparameters, bindable prior mean and non-negative jitter, no cyclic references to $f$, and a compile-time probe finding a strictly positive-definite circulant embedding within `max_embed_dim_1d = 65536` or `max_embed_dim_2d = 1024` per axis.
+- *Fallback:* Declined candidates record a `CirculantGpDeclineReason` and stay in their original parameterization, passing to downstream Pass 5 passes or runtime Cascade `ESS + ASIS`.
+
+**Lean 4 Formalization, Scope & Citations.**
+- [`NumenomicsPPL.circulantWhitening_posterior_soundRewrite`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean#L778) and [`NumenomicsPPL.circulantWhitening2D_cov_parity`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean#L865) (comparator-pinned: `PplCirculantSkewT.json`, full `SoundRewrite`). The Rust certificate string retains the namespace `NumenomicsPPL.V011CirculantSkewT`, while the current Lean declaration is in `NumenomicsPPL`.
+- *Scope boundary:* Real-arithmetic covariance parity and posterior pushforward soundness; FFT floating-point rounding, compile-time eigenvalue probing, and reverse-mode AD are outside the Lean proof and checked by differential tests.
+- *Citations:* Rasmussen & Williams (2006), *Gaussian Processes for Machine Learning*.
+
+---
+
 <a class="proof-anchor" id="pass-thin-qr"></a>
 
-### 1.8 Automatic Stan-Scaled Thin-QR Orthogonalization (Pass 5a)
+### 1.9 Automatic Stan-Scaled Thin-QR Orthogonalization (Pass 5a)
 
 **Rule ID:** `pass5.thin_qr`
 
@@ -270,7 +298,7 @@ $$
 
 <a class="proof-anchor" id="pass-helmert"></a>
 
-### 1.9 Helmert Intercept-Mean & Zero-Mean Contrast Collapse (Passes 5b & 5c)
+### 1.10 Helmert Intercept-Mean & Zero-Mean Contrast Collapse (Passes 5b & 5c)
 
 **Rule IDs:** `pass5.helmert_intercept_collapse`, `pass5.helmert_zero_mean`
 
@@ -297,7 +325,7 @@ $$
 
 <a class="proof-anchor" id="pass-partial-non-center"></a>
 
-### 1.10 Continuous Partial Centering & Hierarchical Non-Centering (Pass 5d)
+### 1.11 Continuous Partial Centering & Hierarchical Non-Centering (Pass 5d)
 
 **Rule IDs:** `pass5.partial_center`, `non_center_chart`
 
@@ -324,7 +352,7 @@ Setting $\alpha_g = 0$ recovers the centered parameterization; setting $\alpha_g
 
 <a class="proof-anchor" id="pass-trunc-cens"></a>
 
-### 1.11 Truncation & Censoring Modifiers (`| trunc`, `| cens`)
+### 1.12 Truncation & Censoring Modifiers (`| trunc`, `| cens`)
 
 **Description & Mathematics.**
 - **Truncation (`| trunc(L, U)`):** Restricts a base measure $\mu$ to $[L, U]$ with $\mu([L, U]) > 0$ by dividing the density by $\mu([L, U])$:
@@ -345,7 +373,7 @@ Setting $\alpha_g = 0$ recovers the centered parameterization; setting $\alpha_g
 
 ---
 
-### 1.12 Implicit differentiation and grouped updates
+### 1.13 Implicit differentiation and grouped updates
 
 For a residual $F(y,\theta)=0$ with invertible $F_y$, implicit differentiation gives $D_\theta y=-F_y^{-1}F_\theta$. For a cotangent $g$, solve $F_y^T v=g$ and return $-F_\theta^T v$. This is the local derivative at a regular solution. It does not establish convergence from a given initial guess.
 
@@ -395,7 +423,7 @@ Distribution families lower to `CompiledDensity` and are verified numerically ag
 
 [ConformalMobius.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/ConformalMobius.lean) proves the inverse identities `conformalMobius_left_inv` and `conformalMobius_right_inv` for a translation parameter inside the open unit ball.
 
-[CirculantSkewT.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean) proves `circulantWhitening_posterior_soundRewrite` for the pass 5 rule `pass5.circulant_gp_whiten`. The certificate retains the namespace `NumenomicsPPL.V011CirculantSkewT`. The current Lean declaration is in `NumenomicsPPL`. The same file gives reflection and positivity conditions for a skew tilt of a symmetric density.
+[CirculantSkewT.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean) also proves reflection, positivity, and normalization conditions for a skew tilt of a symmetric density (see [Section 1.8](#pass-circulant-gp) for the `pass5.circulant_gp_whiten` theorems in the same file).
 
 ## 3. Cascade Samplers & Diagnostics
 
@@ -553,7 +581,7 @@ Warmup can select `LockstepW4Mams` with $W=4$ lanes per superchain. The metric, 
 
 ### 3.9 Predictive laws
 
-For a block covariance with invertible context block $A$, the conditional covariance is $D-B^T A^{-1}B$. [PfnV2SchurMesa.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean) establishes positive definiteness under the block hypotheses (`schurCompCov_posDef`), row-permutation invariance of the weighted iteration (`mesaIterate_perm_invariant`) and the coupling change of variables (`couplingLayer_soundRewrite`). These identities leave the statistical fit of [PFN v2](/docs/inference/pfn-v2/) to empirical evaluation.
+For a symmetric block covariance with positive definite context block $A$ and Schur complement $S = D - B^\top A^{-1} B$, [PfnV2SchurMesa.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean) proves the block LDU congruence ([`schur_ldu_congruence`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean#L1327)), block positive definiteness ([`symBlockMat_posDef_of_schur`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean#L1351)), and determinant factorization ([`symBlockMat_det_eq_schur`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean#L1418)). It also proves positive definiteness of the scale-mixture component covariance $\Sigma_e + \lambda \operatorname{diag}(\sigma^2)$ ([`schurCompCov_posDef`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean#L1565)), row-permutation invariance of the weighted iteration ([`mesaIterate_perm_invariant`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean#L313)), and the coupling change of variables ([`couplingLayer_soundRewrite`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean#L1004)). These identities leave the statistical fit of [PFN v2](/docs/inference/pfn-v2/) to empirical evaluation.
 
 ## 4. Plan checks and trusted computing base
 
