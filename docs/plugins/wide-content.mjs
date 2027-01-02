@@ -29,10 +29,6 @@ const LONG_CODE = 32;
 const isElement = (node, ...names) => node.type === 'element' && names.includes(node.tagName);
 const elements = (node, ...names) => (node.children ?? []).filter((c) => isElement(c, ...names));
 
-function textOf(node) {
-  return node.type === 'text' ? node.value : (node.children ?? []).map(textOf).join('');
-}
-
 function widthOf(node, ch = TEXT_CH) {
   if (node.type === 'text') return node.value.length * ch;
   const inner = isElement(node, 'code') ? CODE_CH : ch;
@@ -40,7 +36,10 @@ function widthOf(node, ch = TEXT_CH) {
 }
 
 const isBlank = (node) => node.type === 'text' && node.value.trim() === '';
-const isBreak = (node) => isElement(node, 'br') || (node.type === 'raw' && /^<br\b/.test(node.value));
+const isBreak = (node) =>
+  isElement(node, 'br') ||
+  (node.type === 'mdxJsxTextElement' && node.name === 'br') ||
+  (node.type === 'raw' && /^<br\b/.test(node.value));
 
 /** The cell's children, split into lines at `<br>`. */
 function linesOf(cell) {
@@ -62,67 +61,77 @@ function columnKind(cells) {
   return { kind: 'prose', width: PROSE };
 }
 
-/** Keeps short code whole, and lets a long identifier break after `.`, `/`, or `::`. */
-function setBreaks(node) {
-  const children = node.children ?? [];
-  for (const [i, child] of children.entries()) {
-    if (isElement(child, 'pre')) continue;
-    if (!isElement(child, 'code')) {
-      setBreaks(child);
-      continue;
-    }
-    // Two pieces of code with only a space between them read as one without a wider gap.
-    if (i > 1 && isBlank(children[i - 1]) && isElement(children[i - 2], 'code')) {
-      child.properties.dataApart = '';
-    }
-    const text = textOf(child);
-    if (text.length <= SHORT_CODE) child.properties.dataWhole = '';
-    if (text.length <= LONG_CODE || /\s/.test(text)) continue;
-    child.children = text
-      .split(/(?<=::|[./])(?=\w{12})/)
-      .flatMap((value, i) => [
-        ...(i ? [{ type: 'element', tagName: 'wbr', properties: {}, children: [] }] : []),
-        { type: 'text', value },
-      ]);
+function hasPreParent(node, ctx) {
+  let cur = node;
+  while (cur) {
+    const parent = ctx.parent(cur);
+    if (parent?.type === 'element' && parent.tagName === 'pre') return true;
+    cur = parent;
   }
+  return false;
 }
 
-function wrapTable(table) {
+function visitTable(table, ctx) {
   const rows = elements(table, 'thead', 'tbody').flatMap((section) => elements(section, 'tr'));
   const cells = rows.map((row) => elements(row, 'th', 'td'));
+  if (!cells.length || !cells[0].length) return;
   const columns = cells[0].map((_, i) => columnKind(cells.map((row) => row[i]).filter(Boolean)));
 
   for (const row of cells) {
     row.forEach((cell, i) => {
-      cell.properties.dataCol = columns[i].kind;
+      ctx.setProperty(cell, 'data-col', columns[i].kind);
     });
   }
 
   // Two prose columns side by side read badly in the page column, whatever their length.
   const needed = columns.reduce((sum, { width }) => sum + width + GAP, -GAP);
   const wide = needed > COLUMN || columns.filter(({ kind }) => kind === 'prose').length > 1;
-  return {
+  ctx.wrapNode(table, {
     type: 'element',
     tagName: 'div',
     properties: {
-      className: wide ? ['num-table', 'num-wide'] : ['num-table'],
-      ...(columns[0].width <= PIN && { dataPin: '' }),
+      class: wide ? 'num-table num-wide' : 'num-table',
+      ...(columns[0].width <= PIN && { 'data-pin': '' }),
     },
-    children: [table],
-  };
+    children: [],
+  });
 }
 
-/** Rehype plugin: wraps every table, labels its columns, and sets where inline code breaks. */
-export function rehypeWideContent() {
-  const visit = (node) => {
-    node.children?.forEach((child, i) => {
-      if (isElement(child, 'table')) node.children[i] = wrapTable(child);
-      else visit(child);
-    });
-  };
-  return (tree) => {
-    visit(tree);
-    setBreaks(tree);
+/** Keeps short code whole, and lets a long identifier break after `.`, `/`, or `::`. */
+function visitCode(code, ctx) {
+  if (hasPreParent(code, ctx)) return;
+  const parent = ctx.parent(code);
+  const i = ctx.indexOf(code);
+  // Two pieces of code with only a space between them read as one without a wider gap.
+  if (parent && 'children' in parent && i !== undefined && i > 1) {
+    const children = parent.children;
+    if (isBlank(children[i - 1]) && isElement(children[i - 2], 'code')) {
+      ctx.setProperty(code, 'data-apart', '');
+    }
+  }
+  const text = ctx.textContent(code);
+  if (text.length <= SHORT_CODE) ctx.setProperty(code, 'data-whole', '');
+  if (text.length <= LONG_CODE || /\s/.test(text)) return;
+  const parts = text.split(/(?<=::|[./])(?=\w{12})/);
+  if (parts.length <= 1) return;
+  ctx.setProperty(
+    code,
+    'children',
+    parts.flatMap((value, idx) => [
+      ...(idx ? [{ type: 'element', tagName: 'wbr', properties: {}, children: [] }] : []),
+      { type: 'text', value },
+    ]),
+  );
+}
+
+/** Sätteri HAST plugin: wraps every table, labels its columns, and sets where inline code breaks. */
+export function wideContent() {
+  return {
+    name: 'wide-content',
+    element: [
+      { filter: ['table'], visit: visitTable },
+      { filter: ['code'], visit: visitCode },
+    ],
   };
 }
 

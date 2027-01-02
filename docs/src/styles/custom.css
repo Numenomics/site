@@ -110,7 +110,7 @@ h1,
   font-weight: 500;
 }
 
-starlight-menu-button button {
+.sl-menu-button {
   border: 1px solid var(--num-edge);
 }
 
