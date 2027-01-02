@@ -3,7 +3,7 @@
   "pins": {
     "numenomics_tag": "v0.11.0",
     "numenomics_commit": "ecee4353ea558dab1f16fbd9b5facab846a135cc",
-    "pudding_commit": "4167e7d734e5a146b9d780e775d8f76992c4199b",
+    "pudding_commit": "9de03da57ee1135a895d2e504d146e7632fd81d3",
     "lean_toolchain": "leanprover/lean4:v4.37.0",
     "counts": {
       "audited_total": 4802,
@@ -44,7 +44,7 @@
     }
   },
   "tcb": {
-    "source_doc": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/TRUSTED.md",
+    "source_doc": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/TRUSTED.md",
     "standard_axioms": [
       "propext",
       "Classical.choice",
@@ -324,7 +324,7 @@
       "rule_id": "fp_stabilize",
       "file": "lean/src/NumenomicsPPL/Numerics/FpRewrite.lean",
       "line": 35,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Numerics/FpRewrite.lean#L35",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Numerics/FpRewrite.lean#L35",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -344,7 +344,7 @@
       "rule_id": "hmm.forward_marginal",
       "file": "lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean",
       "line": 357,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean#L357",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean#L357",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -364,7 +364,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean",
       "line": 521,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean#L521",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean#L521",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -384,7 +384,7 @@
       "rule_id": "logquad.block_diag_eliminate",
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuad.lean",
       "line": 669,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuad.lean#L669",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuad.lean#L669",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -404,7 +404,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuad.lean",
       "line": 206,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuad.lean#L206",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuad.lean#L206",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -424,7 +424,7 @@
       "rule_id": "logquad.block_diag_mv_eliminate",
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuadMv.lean",
       "line": 756,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadMv.lean#L756",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuadMv.lean#L756",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -444,7 +444,7 @@
       "rule_id": "logquad.non_centered_block_diag_eliminate",
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean",
       "line": 297,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L297",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L297",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -464,7 +464,7 @@
       "rule_id": "logquad.non_centered_block_diag_mv_eliminate",
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean",
       "line": 752,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L752",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L752",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -484,7 +484,7 @@
       "rule_id": "logquad.multi_obs_block_diag_eliminate",
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuadMultiObsMasked.lean",
       "line": 474,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadMultiObsMasked.lean#L474",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuadMultiObsMasked.lean#L474",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -504,7 +504,7 @@
       "rule_id": "pass4.dense_gp_marginal",
       "file": "lean/src/NumenomicsPPL/Gaussian/DenseGp.lean",
       "line": 157,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/DenseGp.lean#L157",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/DenseGp.lean#L157",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -524,7 +524,7 @@
       "rule_id": "pass4.kronecker_gp_marginal",
       "file": "lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean",
       "line": 221,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L221",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L221",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -544,7 +544,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean",
       "line": 98,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L98",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L98",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -564,7 +564,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean",
       "line": 202,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L202",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L202",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -584,7 +584,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean",
       "line": 743,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean#L743",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean#L743",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -604,7 +604,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean",
       "line": 90,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean#L90",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean#L90",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -624,7 +624,7 @@
       "rule_id": "pass4.dynamic_block_marginal",
       "file": "lean/src/Cascade/Transforms/DynamicBlock.lean",
       "line": 63,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/DynamicBlock.lean#L63",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/DynamicBlock.lean#L63",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -644,7 +644,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/DynamicBlock.lean",
       "line": 17,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/DynamicBlock.lean#L17",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/DynamicBlock.lean#L17",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -664,7 +664,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/DynamicBlock.lean",
       "line": 22,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/DynamicBlock.lean#L22",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/DynamicBlock.lean#L22",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -684,7 +684,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean",
       "line": 411,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean#L411",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean#L411",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -704,7 +704,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/TridiagonalSsm.lean",
       "line": 1374,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/TridiagonalSsm.lean#L1374",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/TridiagonalSsm.lean#L1374",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -724,7 +724,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Gaussian/WoodburyMatVecDot.lean",
       "line": 650,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/WoodburyMatVecDot.lean#L650",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/WoodburyMatVecDot.lean#L650",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -744,7 +744,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/SchurCollapse.lean",
       "line": 75,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/SchurCollapse.lean#L75",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/SchurCollapse.lean#L75",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -764,7 +764,7 @@
       "rule_id": "pass4.conjugate_beta_binomial",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 487,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L487",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L487",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -784,7 +784,7 @@
       "rule_id": "pass4.conjugate_gamma_poisson",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 826,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L826",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L826",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -804,7 +804,7 @@
       "rule_id": "pass4.conjugate_dirichlet_multinomial",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 1022,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1022",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1022",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -824,7 +824,7 @@
       "rule_id": "pass5.thin_qr",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 1172,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1172",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1172",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -844,7 +844,7 @@
       "rule_id": "pass5.helmert_intercept_collapse",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 1438,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1438",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1438",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -864,7 +864,7 @@
       "rule_id": "pass5.helmert_zero_mean",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 1358,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1358",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1358",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -884,7 +884,7 @@
       "rule_id": "pass5.partial_center",
       "file": "lean/src/NumenomicsPPL/Passes/StructuralPasses.lean",
       "line": 1705,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1705",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1705",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -904,7 +904,7 @@
       "rule_id": "non_center_chart",
       "file": "lean/src/NumenomicsPPL/Passes/NonCenter.lean",
       "line": 181,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/NonCenter.lean#L181",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/NonCenter.lean#L181",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -924,7 +924,7 @@
       "rule_id": "transport.sparse_gaussian",
       "file": "lean/src/Cascade/Transforms/SparseGaussian.lean",
       "line": 144,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/SparseGaussian.lean#L144",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/SparseGaussian.lean#L144",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -944,7 +944,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/SparseGaussian.lean",
       "line": 185,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/SparseGaussian.lean#L185",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/SparseGaussian.lean#L185",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -964,7 +964,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/GuardedRoot.lean",
       "line": 104,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/GuardedRoot.lean#L104",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/GuardedRoot.lean#L104",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -984,7 +984,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/GuardedRoot.lean",
       "line": 78,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/GuardedRoot.lean#L78",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/GuardedRoot.lean#L78",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1004,7 +1004,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/GuardedTransport.lean",
       "line": 26,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/GuardedTransport.lean#L26",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/GuardedTransport.lean#L26",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1024,7 +1024,7 @@
       "rule_id": "transport.guarded_bym2",
       "file": "lean/src/Cascade/Transforms/GuardedTransport.lean",
       "line": 104,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/GuardedTransport.lean#L104",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/GuardedTransport.lean#L104",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1044,7 +1044,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/PriorWarps.lean",
       "line": 99,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/PriorWarps.lean#L99",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/PriorWarps.lean#L99",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1064,7 +1064,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 147,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L147",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L147",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1084,7 +1084,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 259,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L259",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L259",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1104,7 +1104,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 300,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L300",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L300",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1124,7 +1124,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 397,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L397",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L397",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1144,7 +1144,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 483,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L483",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L483",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1164,7 +1164,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 605,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L605",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L605",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1184,7 +1184,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 1049,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1049",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1049",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1204,7 +1204,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 1244,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1244",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1244",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1224,7 +1224,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 1339,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1339",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1339",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1244,7 +1244,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 1394,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1394",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1394",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1264,7 +1264,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Bijectors/Library.lean",
       "line": 1457,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1457",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Bijectors/Library.lean#L1457",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1284,7 +1284,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean",
       "line": 84,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L84",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L84",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1304,7 +1304,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean",
       "line": 155,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L155",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L155",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1324,7 +1324,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean",
       "line": 249,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L249",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L249",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1344,7 +1344,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean",
       "line": 418,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L418",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L418",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1364,7 +1364,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean",
       "line": 434,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L434",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L434",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1384,7 +1384,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean",
       "line": 450,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L450",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L450",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1404,7 +1404,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 206,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L206",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L206",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1424,7 +1424,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 258,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L258",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L258",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1444,7 +1444,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 358,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L358",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L358",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1464,7 +1464,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 489,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L489",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L489",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1484,7 +1484,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 583,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L583",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L583",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1504,7 +1504,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 629,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L629",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L629",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1524,7 +1524,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 686,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L686",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L686",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1544,7 +1544,7 @@
       "rule_id": null,
       "file": "lean/src/NumenomicsPPL/Distributions/Library.lean",
       "line": 734,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean#L734",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Distributions/Library.lean#L734",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -1564,7 +1564,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/SkippingWalnuts.lean",
       "line": 2823,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SkippingWalnuts.lean#L2823",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/SkippingWalnuts.lean#L2823",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1584,7 +1584,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean",
       "line": 1199,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean#L1199",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean#L1199",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1604,7 +1604,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/OmelyanSymplectic.lean",
       "line": 463,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L463",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L463",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1624,7 +1624,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/OmelyanSymplectic.lean",
       "line": 567,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L567",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L567",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1644,7 +1644,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/EllipticalAsis.lean",
       "line": 416,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/EllipticalAsis.lean#L416",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/EllipticalAsis.lean#L416",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1664,7 +1664,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/EllipticalAsis.lean",
       "line": 575,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/EllipticalAsis.lean#L575",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/EllipticalAsis.lean#L575",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1684,7 +1684,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/EllipticalAsis.lean",
       "line": 765,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/EllipticalAsis.lean#L765",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/EllipticalAsis.lean#L765",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1704,7 +1704,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/OmelyanSymplectic.lean",
       "line": 695,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L695",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L695",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1724,7 +1724,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/OmelyanSymplectic.lean",
       "line": 734,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L734",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L734",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1744,7 +1744,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/MixtureImh.lean",
       "line": 101,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MixtureImh.lean#L101",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/MixtureImh.lean#L101",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1764,7 +1764,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/MixtureImh.lean",
       "line": 270,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MixtureImh.lean#L270",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/MixtureImh.lean#L270",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1784,7 +1784,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean",
       "line": 361,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean#L361",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean#L361",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1804,7 +1804,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/SplitHarmonicWindow.lean",
       "line": 498,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L498",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L498",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1824,7 +1824,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/SplitHarmonicWindow.lean",
       "line": 446,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L446",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L446",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1844,7 +1844,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/MamsGuard.lean",
       "line": 692,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MamsGuard.lean#L692",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/MamsGuard.lean#L692",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1864,7 +1864,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Kernels/MamsGuard.lean",
       "line": 723,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MamsGuard.lean#L723",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Kernels/MamsGuard.lean#L723",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1884,7 +1884,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Bridges/MultiChartTailBridge.lean",
       "line": 377,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Bridges/MultiChartTailBridge.lean#L377",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Bridges/MultiChartTailBridge.lean#L377",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1904,7 +1904,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/SqueezeRejection.lean",
       "line": 76,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/SqueezeRejection.lean#L76",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/SqueezeRejection.lean#L76",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1924,7 +1924,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/BasinEvidence.lean",
       "line": 219,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/BasinEvidence.lean#L219",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/BasinEvidence.lean#L219",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1944,7 +1944,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/BasinEvidence.lean",
       "line": 799,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/BasinEvidence.lean#L799",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/BasinEvidence.lean#L799",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1964,7 +1964,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Transforms/CoordinateSymmetry.lean",
       "line": 313,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/CoordinateSymmetry.lean#L313",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Transforms/CoordinateSymmetry.lean#L313",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -1984,7 +1984,7 @@
       "rule_id": null,
       "file": "lean/src/Cascade/Certificates/FloatLibLogAddExp.lean",
       "line": 174,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Certificates/FloatLibLogAddExp.lean#L174",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/Cascade/Certificates/FloatLibLogAddExp.lean#L174",
       "audit_file": "lean/src/Cascade/Audit.lean",
       "axioms": [
         "propext",
@@ -2004,7 +2004,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/InferencePlan.lean",
       "line": 1182,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/InferencePlan.lean#L1182",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/InferencePlan.lean#L1182",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2024,7 +2024,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/InferencePlan.lean",
       "line": 1471,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/InferencePlan.lean#L1471",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/InferencePlan.lean#L1471",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2044,7 +2044,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/ContractCore.lean",
       "line": 987,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/ContractCore.lean#L987",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/ContractCore.lean#L987",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2064,7 +2064,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 464,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L464",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L464",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2084,7 +2084,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 348,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L348",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L348",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2104,7 +2104,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 762,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L762",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L762",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2124,7 +2124,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 842,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L842",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L842",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2144,7 +2144,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 890,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L890",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L890",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2164,7 +2164,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 939,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L939",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L939",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2184,7 +2184,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 1036,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1036",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1036",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2204,7 +2204,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 1090,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1090",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1090",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2224,7 +2224,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 1146,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1146",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1146",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2244,7 +2244,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 198,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L198",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L198",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2264,7 +2264,7 @@
       "rule_id": null,
       "file": "lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean",
       "line": 192,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L192",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L192",
       "audit_file": "lean/plan/NumenomicsPlan/Audit.lean",
       "axioms": [
         "propext",
@@ -2284,7 +2284,7 @@
       "rule_id": "logquad.non_centered_2d_block_diag_eliminate",
       "file": "lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean",
       "line": 752,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L752",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L752",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",
@@ -2304,7 +2304,7 @@
       "rule_id": "pass5.circulant_gp_whiten",
       "file": "lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean",
       "line": 778,
-      "github_url": "https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean#L778",
+      "github_url": "https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean#L778",
       "audit_file": "lean/src/NumenomicsPPL/Audit.lean",
       "axioms": [
         "propext",

@@ -40,7 +40,7 @@ numsbi-train --input bank.json --output model.numsbi.json --report report.json
 numenomics sbi verify model.numsbi.json
 ```
 
-For GPU exports, inspect the comparisons with CPU `f64` for log densities or sample maps and the gradient parity receipt. The latter records operator and full-batch checks, nonfinite counts and maximum relative error. [GpuArtifactRef.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Sbi/GpuArtifactRef.lean) specifies the checks on reported evidence, including rejection of missing parity runs and unsupported capability claims. It does not execute the training kernels.
+For GPU exports, inspect the comparisons with CPU `f64` for log densities or sample maps and the gradient parity receipt. The latter records operator and full-batch checks, nonfinite counts and maximum relative error. [GpuArtifactRef.lean](https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/plan/NumenomicsPlan/Sbi/GpuArtifactRef.lean) specifies the checks on reported evidence, including rejection of missing parity runs and unsupported capability claims. It does not execute the training kernels.
 
 ## Language bindings
 

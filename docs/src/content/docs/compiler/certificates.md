@@ -67,13 +67,13 @@ tau > 0, sigma > 0, n_g >= 0  |-  1/tau^2 + n_g/sigma^2 > 0
 
 ## Lean verification
 
-Pudding's [verify.yml](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/.github/workflows/verify.yml) builds the libraries, checks the axiom inventory and runs the plan validator tests. It checks the full comparator manifest on pull requests and replays affected specifications against pinned challenge statements. Main branch runs replay the full set.
+Pudding's [verify.yml](https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/.github/workflows/verify.yml) builds the libraries, checks the axiom inventory and runs the plan validator tests. It checks the full comparator manifest on pull requests and replays affected specifications against pinned challenge statements. Main branch runs replay the full set.
 
-The weekly or manually triggered [paranoid.yml](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/.github/workflows/paranoid.yml) replays exported proofs with six kernels (Lean default, Lean paranoid, lean4lean, nanoda, con-leche and con-ron). It divides Cascade into six groups for replay (kernels, transforms, bridges, certificates, metrics and other modules). It also runs mutation tests to check that invalid changes are rejected.
+The weekly or manually triggered [paranoid.yml](https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/.github/workflows/paranoid.yml) replays exported proofs with six kernels (Lean default, Lean paranoid, lean4lean, nanoda, con-leche and con-ron). It divides Cascade into six groups for replay (kernels, transforms, bridges, certificates, metrics and other modules). It also runs mutation tests to check that invalid changes are rejected.
 
 ## Independent auditability
 
-- [Lean 4 proofs and trusted computing base (`TRUSTED.md`)](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/TRUSTED.md): Axiom inventory, proof architecture, and independent verification instructions in `Numenomics/pudding`.
+- [Lean 4 proofs and trusted computing base (`TRUSTED.md`)](https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/TRUSTED.md): Axiom inventory, proof architecture, and independent verification instructions in `Numenomics/pudding`.
 - [BridgeStan parity receipts (`parity_receipts.json`)](https://github.com/Numenomics/apin/blob/main/models/num/parity_receipts.json): Recorded numerical parity checks between `.num` models and BridgeStan references in `Numenomics/apin`.
 
 ## Verification receipts (`numenomics-receipt/v1`)

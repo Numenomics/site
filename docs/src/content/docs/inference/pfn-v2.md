@@ -31,4 +31,4 @@ Supply `x_ctx` with $n$ rows, a length-$n$ response vector `y_ctx`, and `x_query
 
 Use `joint_log_prob` for a response vector and `marginal_log_prob_all` for separate scores by query. Summing marginal scores generally loses dependence between rows. A normalized predictive law can still approximate the data-generating process poorly. A `PosteriorSampler` result, including the bagged martingale fallback, supports draws only.
 
-[PfnV2SchurMesa.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean) proves identities for the weighted updates, coupling maps and Schur complement. See the [proof scope](/docs/compiler/proof-reference/#pfn-v2) for the assumptions.
+[PfnV2SchurMesa.lean](https://github.com/Numenomics/pudding/blob/9de03da57ee1135a895d2e504d146e7632fd81d3/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean) proves identities for the weighted updates, coupling maps and Schur complement. See the [proof scope](/docs/compiler/proof-reference/#pfn-v2) for the assumptions.
