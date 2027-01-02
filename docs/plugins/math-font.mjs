@@ -6,7 +6,7 @@
  * small WOFF2 to `<outDir>/fonts/math.woff2`, which `src/styles/custom.css` loads at
  * `<base>/fonts/math.woff2`. The dev server serves the full font at the same URL.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
@@ -14,7 +14,11 @@ import subsetFont from 'subset-font';
 const source = fileURLToPath(
   new URL('../src/assets/stix-two-math/STIXTwoMath-Regular.woff2', import.meta.url),
 );
+const licenseSource = fileURLToPath(
+  new URL('../src/assets/stix-two-math/OFL.txt', import.meta.url),
+);
 const relativeOutput = join('fonts', 'math.woff2');
+const relativeLicenseOutput = join('fonts', 'OFL.txt');
 
 export function mathFont() {
   return {
@@ -23,6 +27,7 @@ export function mathFont() {
       'astro:config:setup': ({ config, updateConfig }) => {
         const base = (config.base ?? '').replace(/\/$/, '');
         const devAddress = `${base}/fonts/math.woff2`;
+        const devLicenseAddress = `${base}/fonts/OFL.txt`;
         updateConfig({
           vite: {
             plugins: [
@@ -31,9 +36,17 @@ export function mathFont() {
                 configureServer(server) {
                   server.middlewares.use((request, response, next) => {
                     const pathname = request.url?.split('?')[0];
-                    if (pathname !== devAddress && pathname !== '/fonts/math.woff2') return next();
-                    response.setHeader('content-type', 'font/woff2');
-                    void readFile(source).then((font) => response.end(font), next);
+                    if (pathname === devAddress || pathname === '/fonts/math.woff2') {
+                      response.setHeader('content-type', 'font/woff2');
+                      void readFile(source).then((font) => response.end(font), next);
+                      return;
+                    }
+                    if (pathname === devLicenseAddress || pathname === '/fonts/OFL.txt') {
+                      response.setHeader('content-type', 'text/plain; charset=utf-8');
+                      void readFile(licenseSource).then((text) => response.end(text), next);
+                      return;
+                    }
+                    return next();
                   });
                 },
               },
@@ -56,6 +69,7 @@ export function mathFont() {
         const font = await subsetMathFont(characters);
         await mkdir(join(out, 'fonts'), { recursive: true });
         await writeFile(join(out, relativeOutput), font);
+        await copyFile(licenseSource, join(out, relativeLicenseOutput));
         logger.info(`${characters.size} characters, ${(font.length / 1024).toFixed(1)} KiB`);
       },
     },
