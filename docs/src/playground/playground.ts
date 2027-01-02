@@ -473,7 +473,6 @@ export function mount(root: HTMLElement, presets: Preset[]): void {
         : []),
       views.dimensions(result),
       views.pipeline(result),
-      views.code(result.explain_text),
     );
   };
 

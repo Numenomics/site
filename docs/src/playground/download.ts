@@ -1,5 +1,5 @@
 /** The bar under the results that saves a run as a zip. */
-import { choice, el } from './dom';
+import { choice, copyButton, el } from './dom';
 import { bytes, READERS } from './resources';
 
 export type Exportable = {
@@ -28,20 +28,6 @@ export function downloadBar(run: Exportable, fail: (reason: string) => void): No
   });
 
   const code = el('code');
-  const copy = el('button', '', 'Copy');
-  copy.type = 'button';
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(code.textContent ?? '');
-      copy.textContent = 'Copied';
-    } catch {
-      getSelection()?.selectAllChildren(code);
-      copy.textContent = 'Selected';
-    }
-    setTimeout(() => {
-      copy.textContent = 'Copy';
-    }, 2000);
-  });
   const show = (id: string) => {
     code.textContent = READERS.find((r) => r.id === id)!.code;
   };
@@ -68,7 +54,7 @@ export function downloadBar(run: Exportable, fail: (reason: string) => void): No
         'python',
         show,
       ),
-      el('div', 'num-pg-snippet', code, copy),
+      el('div', 'num-pg-snippet', code, copyButton(code)),
     ),
   ];
 }
