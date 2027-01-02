@@ -14,9 +14,12 @@ You can also translate an existing model automatically:
 | From | Use |
 | :--- | :--- |
 | Stan, `brms` | [`numenomics import-stan model.stan -o model.num`](/docs/tooling/cli/#import-stan) |
+| `rethinking::ulam` | [`numenomics_ulam(flist, data, ...)`](#rethinking-in-r) |
 | PyMC | `from_pymc(model)` in Python |
 | NumPyro | `from_numpyro(model, *args, **kwargs)` in Python, after `pip install "numenomics[numpyro]"` |
 | Turing | `from_turing(model)` in Julia, after `using Turing` |
+
+The frontend test suite covers 13/13 reference models for PyMC and 13/13 for NumPyro. These counts apply to the tested models.
 
 The NumPyro and Turing importers keep the log density of the original model. If they cannot translate a construct exactly, they raise an error that names it. Both also take the data from the model:
 
@@ -34,6 +37,30 @@ fit = sample_num(from_turing(model(x, y)))
 ```
 
 Turing indices start at 1 and `.num` indices start at 0. `from_turing` converts them.
+
+## Rethinking in R
+
+`numenomics_ulam()` calls `rethinking::ulam(sample = FALSE)` to translate the formula list to Stan. Numenomics imports the generated Stan model, compiles it and samples it with Cascade by default.
+
+```r
+library(numenomics)
+library(rethinking)
+
+fit <- numenomics_ulam(
+  alist(
+    y ~ dnorm(mu, sigma),
+    mu ~ dnorm(0, 1),
+    sigma ~ dexp(1)
+  ),
+  data = list(y = c(-0.2, 0.4, 0.1, 0.7)),
+  chains = 4L, iter = 2000L, seed = 42, log_lik = TRUE
+)
+precis(fit)
+```
+
+To separate translation from fitting, set `sample = FALSE` and pass the result to `numenomics_ulam_fit(object)`. Each chain retains `iter - warmup` draws under the fixed schedule. The default warmup is `floor(iter / 2)`. For adaptive sampling, use `mode = "cascade"` with `target_ess` of at least 100.
+
+The fitted `ulam` object supports `precis()`, `extract.samples()`, `link()`, `sim()`, `traceplot()` and `trankplot()`. Request pointwise log likelihoods with `log_lik = TRUE` for `WAIC()` and `PSIS()`. See the [R signatures](/docs/reference/bindings-api/#rethinking) for argument order and defaults.
 
 ## 1. Hierarchical varying intercepts (eight schools)
 

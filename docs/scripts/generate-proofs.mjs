@@ -53,13 +53,13 @@ export function certificates(source, theorems) {
       assert(theorems.some(t => t.declaration === base), 'Unknown base ' + base);
       variants[name] = { base_declaration: base, trusted_suffix: suffix, full_string: value };
     } else {
-      assert(theorems.some(t => t.cert_const === name && t.declaration === value), 'Uncataloged ' + name);
+      assert(theorems.some(t => t.cert_const === name && (t.cert_declaration ?? t.declaration) === value), 'Uncataloged ' + name);
     }
   }
   assert.equal(names.size + rules.size, source.match(/^pub const (?:RULE|THEOREM)_/gm)?.length,
     'Unparsed or duplicate certificate constants');
   for (const t of theorems) {
-    if (t.cert_const) assert.equal(names.get(t.cert_const), t.declaration, t.cert_const);
+    if (t.cert_const) assert.equal(names.get(t.cert_const), t.cert_declaration ?? t.declaration, t.cert_const);
   }
   assert.deepEqual(rules, new Set(theorems.filter(t => t.cert_const && t.rule_id).map(t => t.rule_id)));
   return { variants, cert_theorem_constants: names.size, cert_rule_constants: rules.size };
@@ -112,9 +112,11 @@ function comparator(root) {
 export function generate(data, num, pudding) {
   validateGraph(data);
   const cert = join(num, 'crates/numenomics-cert/src');
-  const commit = /PINNED_PUDDING_COMMIT:\s*&str\s*=\s*"([a-f0-9]{40})"/.exec(read(join(cert, 'plan_v3.rs')))?.[1];
+  // Release previews can name an exact proof revision before the verifier pin lands.
+  const commit = process.env.PUDDING_COMMIT ?? /PINNED_PUDDING_COMMIT:\s*&str\s*=\s*"([a-f0-9]{40})"/.exec(read(join(cert, 'plan_v3.rs')))?.[1];
   assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: pudding, encoding: 'utf8' }).trim(),
-    commit, 'Pudding checkout must match PINNED_PUDDING_COMMIT');
+    commit, 'Pudding checkout must match the requested proof revision');
+  data.tcb.source_doc = `https://github.com/Numenomics/pudding/blob/${commit}/TRUSTED.md`;
   const theorems = Object.values(data.theorems);
   const { variants, ...constants } = certificates(read(join(cert, 'cert.rs')), theorems);
   const { locations, audits, counts } = leanIndex(pudding);
@@ -164,6 +166,7 @@ if (import.meta.main) {
     const original = json(catalog);
     const next = generate(structuredClone(original), num, pudding);
     if (process.argv.includes('--check')) {
+      assert.deepEqual(next.tcb, original.tcb);
       assert.deepEqual(next.pins, original.pins);
       assert.deepEqual(next.trusted_variants, original.trusted_variants);
       for (const [id, theorem] of Object.entries(next.theorems)) {

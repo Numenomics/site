@@ -185,6 +185,7 @@ These apply to each element of an array.
 | `log_diff_exp(a, b)` | `log(exp(a) - exp(b))` for `a >= b`, computed stably. |
 | `log_mix(p, lp1, lp2)` | Log density of a two-part mixture with weight `p`. |
 | `hypot(x, y)` | `sqrt(x ^ 2 + y ^ 2)`, computed without overflow. |
+| `bessel_ive(v, x)` | Modified Bessel function of the first kind of order `v`, scaled by `exp(-abs(x))`. |
 
 ### Reductions
 
@@ -250,10 +251,11 @@ Each kernel returns a covariance matrix over the first dimension of `x` for use 
 | `periodic(x, alpha, ell, period)` | Periodic. |
 | `linear_kernel(x, alpha)` | Linear (dot product). |
 
-### ODE solvers
+### Algebraic and ODE solvers
 
 | Function | Description |
 | --- | --- |
+| `algebra_solver(y_guess) with \|y\| { ... }` | Solves for a zero of the residual vector starting at `y_guess`. Also spelled `algebra_solver_newton`. |
 | `ode_rk45(y0, t0, ts) with \|t, y\| { ... }` | Explicit Runge-Kutta (RK45) solver for an inline ODE system. |
 | `ode_bdf(y0, t0, ts) with \|t, y\| { ... }` | Implicit BDF solver for a stiff inline ODE system. |
 | `ode_rk45_lotka_volterra(y0, t0, ts, theta)` | Lotka-Volterra predator and prey model. |

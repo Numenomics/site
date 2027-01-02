@@ -115,7 +115,7 @@ numenomics bench <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] 
 Draw from the posterior (Cascade by default).
 
 ```sh
-numenomics sample <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--ablate-pass <name>] [--engine cascade|nuts|pathfinder|laplace|optimize] [--mode cascade|nuts|pathfinder|laplace|optimize] [--chains N] [--warmup N] [--draws N] [--seed S] [--save-fit <path.numfit>] [--plan-json] [--json]
+numenomics sample <file.num> --data <data.json|csv|tsv|parquet> [--model <name>] [--ablate-pass <name>] [--engine cascade|nuts|pathfinder|laplace|optimize] [--mode cascade|nuts|pathfinder|laplace|optimize] [--chains N] [--warmup N] [--draws N] [--target-ess N] [--target-ess-mode discard-and-double|independent-pilot|bounded-geometric] [--topology auto|single-chain|lockstep-w4|gpu-many-chain] [--seed S] [--save-fit <path.numfit>] [--plan-json] [--json]
 ```
 
 | Option | Meaning |
@@ -128,6 +128,9 @@ numenomics sample <file.num> --data <data.json|csv|tsv|parquet> [--model <name>]
 | `--chains <N>` | Number of Markov chains. |
 | `--warmup <N>` | Warmup iterations per chain. |
 | `--draws <N>` | Draws per chain after warmup. |
+| `--target-ess <N>` | Enable zero-bias adaptive-horizon sampling targeting min ESS >= N (>= 100, e.g. 400). |
+| `--target-ess-mode <mode>` | Extension mode for --target-ess: discard-and-double (default), independent-pilot, or bounded-geometric. |
+| `--topology <topo>` | Execution topology for --target-ess: auto (default), single-chain, lockstep-w4, or gpu-many-chain. |
 | `--seed <S>` | Random seed. |
 | `--save-fit <path.numfit>` | Save all draws for loo, priorsense and predict. |
 | `--plan-json` | Emit a Lean plan_validator inference-plan/v3 JSON document without running MCMC. |
@@ -320,6 +323,36 @@ numenomics import-stan <file.stan> [-o|--out <file.num>] [--model <name>] [--mod
 | `--module <name>` | Module header of the new file. |
 | `--json` | Print one JSON document. |
 
+### `sbi`
+
+Simulation-based inference (`fit`, `verify`, `sample`, `log-prob`, `compare`, `diagnose`, `verify-policy`, `escalate`).
+
+```sh
+numenomics sbi <fit|verify|sample|log-prob|compare|diagnose|verify-policy|escalate> [--data <path.json>] [--artifact <model.numsbi.json>] [--policy <policy.json>] [--input <inputs.json>] [--obs <obs.json>] [--theta <theta.json>] [--out <path>] [--schema <dense|set|nested-set|sequence>] [--draws <N>] [--prior-shift <ratios.json>] [--alpha-ood <A>] [--epochs <N>] [--hidden <N>] [--batch-size <N>] [--model-id <id>] [--artifact-id <id>] [--simulator-version <ver>] [--seed <S>] [--json]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--data <path.json>` | Training dataset (`sbi fit`) or candidate models dataset (`sbi compare`). |
+| `--artifact <path>` | Path to a `.numsbi/v1` artifact (also accepted positionally). |
+| `--policy <path>` | Path to an `sbi-policy/v1` descriptor for `sbi verify-policy` (also positional). |
+| `--input <path>` | Path to escalation inputs JSON for `sbi escalate` (also positional). |
+| `--obs <obs.json>` | Observed dataset `y` JSON file. |
+| `--theta <theta.json>` | Query parameter vector or batch for `sbi log-prob`. |
+| `-o, --out <path>` | Output path for `.numsbi/v1` artifact (`fit`) or CSV/JSON draws (`sample`). |
+| `--schema <kind>` | Observation schema: dense, set, nested-set, or sequence. |
+| `--draws <N>` | Number of posterior draws (default 1000). |
+| `--prior-shift <path>` | JSON `{candidates, log_ratios}` for HZ-PSIS prior-shift resampling. |
+| `--alpha-ood <A>` | Conformal all-OOD significance level in [0, 1) (default 0.05). |
+| `--epochs <N>` | Maximum neural training epochs override. |
+| `--hidden <N>` | Hidden layer width override. |
+| `--batch-size <N>` | Mini-batch size override. |
+| `--model-id <id>` | Model identifier recorded in `.numsbi/v1` provenance. |
+| `--artifact-id <id>` | Artifact identifier recorded in `.numsbi/v1` provenance. |
+| `--simulator-version <ver>` | Simulator version recorded in `.numsbi/v1` provenance. |
+| `--seed <S>` | Random seed. |
+| `--json` | Print one JSON document. |
+
 ### `mcp`
 
 Serve JSON-RPC 2.0 MCP tools over stdio.
@@ -332,6 +365,8 @@ numenomics mcp
 
 ### Module functions
 
+- `compare_models(models: Mapping[str, Any] | Sequence[Mapping[str, Any]], y_obs: Any, *, schema: str | None = None, alpha_ood: float = 0.05, seed: int = 42, epochs: int | None = None, hidden: int | None = None,)`: Run calibrated multi-model comparison with conformal all-OOD abstention (`bf_suppressed`).
+- `escalate(*, ood_rejected: bool, has_explicit_likelihood: bool, psis_k_hat: float | None = None, transport_frozen_before_sampling: bool = True, target_is_heavy_tailed: bool = False, base_is_heavy_tailed: bool = False, bridge_cross_fitted: bool = True, tsnpe_defensive_beta: float = 0.10, require_exact_asymptotics: bool = False,)`: Compute a verified 3-tier `sbi-policy/v1` (`kind == "escalation"`) routing policy.
 - `export_num(m: ModelBuilder)`: Returns the `.num` source of a model.
 - `from_numpyro(model: Callable[..., Any], *args: Any, **kwargs: Any)`: Translate a NumPyro model callable `model(*args, **kwargs)` into a `ModelBuilder`.
 - `from_pymc(pm_model: Any, *, name: str | None = None, module: str | None = None,)`: Translate a PyMC or duck-typed PyMC-style model into a `ModelBuilder`.
@@ -344,9 +379,13 @@ numenomics mcp
 - `optimize_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: Any | None = None, *, model: str | None = None, jacobian: bool = True, max_iters: int = 500, grad_tol: float = 1e-8, seed: int = 42,)`: Finds the posterior mode (MAP), or the penalized maximum likelihood estimate with `jacobian=False`.
 - `pathfinder_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: Any | None = None, *, model: str | None = None, paths: int = 4, draws: int = 1000, draws_per_path: int = 0, max_evals_per_path: int = 0, seed: int = 42,)`: Draws from a multi-path Pathfinder approximation, resampled by importance.
 - `prepare_tabular_data(data: Any, source_or_model: Any, *, model: str | None = None, column_map: Mapping[str, str | list[str]] | None = None, known_dim_encodings: Mapping[str, list[str]] | None = None, for_predict: bool = False, fit_json: str | None = None,)`: Validate and convert a tabular DataFrame/Table against a `.num` model.
+- `sample`: Alias for `sample_num`.
 - `sample_jax(log_prob_fn: Callable[[Any], Any], init_dim_or_params: int | Mapping[str, Any] | np.ndarray | Sequence[float], *, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42, param_names: Sequence[str] | None = None, target_accept: float = 0.8, max_tree_depth: int = 10, model_name: str = "jax_model", jit: bool = True,)`: Sample an arbitrary JAX `log_prob_fn` via Numenomics NUTS and return a `NumFit`.
-- `sample_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: Any | None = None, *, model: str | None = None, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42, mode: str = "cascade",)`: Fits a model. `mode` selects Cascade, NUTS, or an approximation, and the result is a `NumFit`.
+- `sample_num(source_or_model: ModelBuilder | dict[str, Any] | str, data: Any | None = None, *, model: str | None = None, chains: int = 4, warmup: int = 200, draws: int = 200, seed: int = 42, mode: str = "cascade", target_ess: int | None = None, target_ess_mode: str | None = None, topology: str | None = None,)`: Fits a model. `mode` selects Cascade, NUTS, or an approximation, and the result is a `NumFit`.
+- `sbi`: Simulation-based inference module. Use Prism for fitting and conditioning.
 - `to_arviz(fit: NumFit, *, data: Mapping[str, Any] | None = None, coords: Mapping[str, Any] | None = None, dims: Mapping[str, Any] | None = None, log_likelihood: Mapping[str, Any] | None = None, observed_data: Mapping[str, Any] | None = None, sample_stats: Mapping[str, Any] | None = None,)`: Convert a `NumFit` artifact into an ArviZ `InferenceData` (0.x) or `xarray.DataTree` (1.x).
+- `verify_artifact(artifact: str | Path | Mapping[str, Any], *, raise_on_reject: bool = False)`: Verify a `.numsbi/v1` artifact offline against `NumsbiArtifactV1::verify_contract()`.
+- `verify_policy(policy: str | Path | Mapping[str, Any], *, raise_on_reject: bool = False)`: Verify an `sbi-policy/v1` (`non_fm` or `escalation`) descriptor offline.
 
 ### Building a model
 
@@ -396,7 +435,7 @@ Methods of the object returned by `model()`:
 - `priorsense(data: Any, alpha: float = 1.05)`: Compute power-scaling prior sensitivity diagnostics (native extension with CLI fallback).
 - `to_arviz(*, data: dict[str, Any] | None = None, coords: dict[str, Any] | None = None, dims: dict[str, Any] | None = None, log_likelihood: dict[str, Any] | None = None, observed_data: dict[str, Any] | None = None, sample_stats: dict[str, Any] | None = None,)`: Convert this `NumFit` artifact into an `arviz.InferenceData` object.
 
-Properties: `group_encodings`, `dim_encodings`, `schema_version`, `model_name`, `model_hash`, `num_source`, `dim_sizes`, `orig_dim`, `reduced_dim`, `explain_text`, `certificates_verified`, `param_names`, `draws`, `summaries`, `divergences`, `chains`, `warmup`, `draws_per_chain`, `engine`, `route`, `n_evals`, `warmup_evals`, `pareto_k`, `elbo`, `log_det_cov`, `laplace_log_z`, `log_density_mode`, `grad_norm`, `converged`, `hessian_method`, `hessian_regularized`.
+Properties: `group_encodings`, `dim_encodings`, `schema_version`, `model_name`, `model_hash`, `num_source`, `dim_sizes`, `orig_dim`, `reduced_dim`, `explain_text`, `certificates_verified`, `param_names`, `draws`, `summaries`, `divergences`, `chains`, `warmup`, `draws_per_chain`, `engine`, `route`, `n_evals`, `warmup_evals`, `pareto_k`, `elbo`, `log_det_cov`, `laplace_log_z`, `log_density_mode`, `grad_norm`, `converged`, `hessian_method`, `hessian_regularized`, `target_ess_receipt`.
 
 ## R
 
@@ -423,7 +462,7 @@ Properties: `group_encodings`, `dim_encodings`, `schema_version`, `model_name`, 
 - `predict_numfit(fit, newdata, seed = 42, allow_new_levels = NULL, kind = c("predict", "epred", "linpred"))`: Out-of-sample posterior prediction from a `numfit` artifact.
 - `prepare_tabular_data(data, model, model_name = NULL, column_map = NULL)`: Prepare a `data.frame` or `tibble` for a `.num` model.
 - `priorsense_num(fit, data, alpha = 1.05)`: Compute power-scaling prior sensitivity diagnostics for a `numfit` artifact.
-- `sample_num(x, data, model = NULL, chains = 4L, warmup = 200L, draws = 200L, seed = 42, mode = "cascade")`: Sample or approximate a `.num` model and return a persisted `numfit` object.
+- `sample_num(x, data, model = NULL, chains = 4L, warmup = 200L, draws = 200L, seed = 42, mode = "cascade", target_ess = NULL, target_ess_mode = NULL, topology = NULL)`: Sample or approximate a `.num` model and return a persisted `numfit` object.
 - `save_numfit(fit, path)`: Save a `numfit` object to a `.numfit` JSON file.
 - `sbc_num(model, data, sims = 24L, chains = 2L, warmup = 80L, draws = 80L, seed = 42, primed_bounds = NULL, mode = c("prior", "posterior"))`: Run Simulation-Based Calibration (Talts / Säilynoja / Modrák + Primed-Prior & Posterior SBC).
 
@@ -440,6 +479,23 @@ Properties: `group_encodings`, `dim_encodings`, `schema_version`, `model_name`, 
 - `numenomics_sample_stan_cascade(lib_path, data_json = NULL, n_chains = 4L, draws_per_chain = 1000L, warmup_frac = 0.30, max_evals = 0, max_seconds = NULL, seed = 0, parallel_chains = TRUE, cores = 0L, include_tp = TRUE, include_gq = TRUE, include_lp = TRUE, non_threaded_policy = c("lock", "worker"), whitebox = TRUE, allow_abstain = FALSE)`: Sample a BridgeStan-Compiled Stan Model with the Latest Numenomics Cascade Sampler.
 - `numenomics_sample_stan_code(model_code, data = NULL, ..., compile_args = list())`: Compile and Sample Stan Code Directly with the Latest Numenomics Cascade Sampler.
 - `numenomics_write_stan_json(data, file = tempfile(fileext = ".json"))`: Write an R Data List to a Stan-Compatible JSON File.
+
+### Rethinking
+
+- `numenomics_ulam(flist, data, chains = 4L, iter = 2000L, warmup = floor(iter / 2), seed = NULL, ..., sample = TRUE, mode = "cascade", target_ess = NULL)`: Fit a `rethinking::ulam()` Model with Numenomics Cascade.
+- `numenomics_ulam_fit(object, chains = 4L, iter = 2000L, warmup = floor(iter / 2), seed = NULL, mode = "cascade", target_ess = NULL, ...)`: Fit an Existing `rethinking::ulam` Object with Numenomics Cascade.
+
+### Simulation-based inference
+
+- `sbi_compare(models, obs, alpha_ood = 0.05, seed = 42, epochs = NULL, hidden = NULL)`: Calibrated multi-model comparison with conformal all-OOD abstention.
+- `sbi_diagnose(artifact, obs = NULL)`: Inspect calibration, stacking weights, and optional observation OOD diagnostics.
+- `sbi_escalate(ood_rejected, has_explicit_likelihood, psis_k_hat = NULL, transport_frozen_before_sampling = TRUE, target_is_heavy_tailed = FALSE, base_is_heavy_tailed = FALSE, bridge_cross_fitted = TRUE, tsnpe_defensive_beta = 0.10, require_exact_asymptotics = FALSE)`: Compute a verified 3-tier `sbi-policy/v1` (`kind = "escalation"`) routing policy.
+- `sbi_fit(theta, y, supports = NULL, seed = 42, epochs = NULL, hidden = NULL, batch_size = NULL, model_id = NULL, artifact_id = NULL, simulator_version = NULL)`: Fit a pure-Rust CPU `f64` Prism SBI posterior and return a verified `.numsbi/v1` `numsbi_fit`.
+- `sbi_log_prob(artifact, obs, theta)`: Evaluate normalized `log q(theta | obs)` (fails closed on `PosteriorSampler` & saturation).
+- `sbi_prior_shift(artifact, obs, candidates, log_ratios, draws = 1000L, seed = 1)`: Zero-retrain HZ-PSIS prior-shift resampling (fails closed on `PosteriorSampler`).
+- `sbi_sample(artifact, obs, draws = 1000L, seed = 1)`: Sample amortized posterior draws from a verified `.numsbi/v1` artifact.
+- `sbi_verify(artifact)`: Verify a `.numsbi/v1` artifact offline against the contract verifier.
+- `sbi_verify_policy(policy, raise_on_reject = FALSE)`: Verify an `sbi-policy/v1` (`non_fm` or `escalation`) descriptor offline.
 
 Fits also work with `posterior::as_draws()`, `posterior::as_draws_array()`, `posterior::as_draws_df()`, `posterior::as_draws_matrix()`, `predict()`, `print()`, `summary()`.
 
@@ -483,9 +539,20 @@ Fits also work with `posterior::as_draws()`, `posterior::as_draws_array()`, `pos
 - `to_chains(fit::NumFit)`: Convert a `NumFit` into an `MCMCChains.Chains` object.
 - `draws(fit::NumFit) -> Array{Float64, 3}`: Return a 3-D array of reconstructed constrained posterior draws with shape `(draws_per_chain, chains, n_params)`.
 - `diagnostics(fit::NumFit) -> Dict{String, Any}`: Return sampling, compilation, and certificate diagnostics for `fit`.
+- `sbi_verify(artifact_json::AbstractString) -> Dict{String, Any}`: Verify any `.numsbi/v1` JSON artifact offline against `NumsbiArtifactV1::verify_contract`, returning the structured receipt dictionary (`"status" => "ACCEPTED" | "REJECTED"`, provenance fields, and `"errors"`).
+- `sbi_fit(train_y::AbstractMatrix{<:Real}, train_theta::AbstractMatrix{<:Real}; seed::Integer=42, config::Union{Nothing, Dict}=nothing) -> NumenomicsPrismHandle`: Fit a pure-Rust CPU `f64` Prism portfolio on row-indexed dense matrices `train_y (n_train, d_y)` and `train_theta (n_train, d_theta)`.
+- `sbi_to_numsbi(model::NumenomicsPrismHandle; artifact_id=nothing, model_id=nothing, simulator_version=nothing) -> String`: Export `model` as a contract-verified `.numsbi/v1` JSON string.
+- `sbi_load(artifact_json::AbstractString) -> NumenomicsPrismHandle`: Load and contract-verify a `.numsbi/v1` `Prism` or dense `GraphIr` artifact into a `NumenomicsPrismHandle`.
+- `sbi_sample(model::NumenomicsPrismHandle, obs::AbstractVector{<:Real}; draws::Integer=1000, seed::Integer=1, return_log_q::Bool=true)`: Sample `draws` posterior draws for dense observation `obs`, returning `(draws, log_qs, ood_score)`.
+- `sbi_log_prob(model::NumenomicsPrismHandle, obs::AbstractVector{<:Real}, theta::AbstractMatrix{<:Real}) -> Vector{Float64}`: Evaluate normalized `log q(theta | obs)` (fails closed on `PosteriorSampler` and boundary saturation).
+- `sbi_prior_shift(candidates::AbstractMatrix{<:Real}, log_ratios::AbstractVector{<:Real}; n_out::Integer=size(candidates, 1), seed::Integer=1)`: Zero-retrain HZ-PSIS prior-shift importance resampling, returning `(draws, ess, psis_k_hat)`.
+- `sbi_diagnose(model::NumenomicsPrismHandle; obs=nothing) -> Dict{String, Any}`: Return calibration, stacking, provenance, and optional dense-observation OOD diagnostics.
+- `sbi_compare(request::AbstractDict) -> Dict{String, Any}`: Run calibrated multi-model comparison with conformal all-OOD abstention (`bf_suppressed=true`, `log_bayes_factors=nothing` when `OodAbstain`).
+- `sbi_verify_policy(policy::Union{AbstractString, AbstractDict}; raise_on_reject::Bool=false) -> Dict{String, Any}`: Verify an `sbi-policy/v1` (`non_fm` or `escalation`) descriptor offline via `numenomics_sbi_verify_policy_json`, returning the structured receipt dictionary (`"status" => "ACCEPTED" | "REJECTED"`, `"schema"`, `"kind"`, and `"errors"`).
+- `sbi_escalate(; ood_rejected::Bool, has_explicit_likelihood::Bool, psis_k_hat::Union{Nothing, Real}=nothing, transport_frozen_before_sampling::Bool=true, target_is_heavy_tailed::Bool=false, base_is_heavy_tailed::Bool=false, bridge_cross_fitted::Bool=true, tsnpe_defensive_beta::Real=0.10, require_exact_asymptotics::Bool=false) -> Dict{String, Any}`: Compute a verified 3-tier `sbi-policy/v1` (`kind = "escalation"`) routing policy via `numenomics_sbi_escalate_json`.
 - `summary(fit::NumFit) -> Vector{NumFitParamSummary}`: Return per-parameter posterior summaries (`mean`, `sd`, `q05`, `q50`, `q95`, `rhat`, `ess_bulk`).
 
-Exported types: `NumenomicsOracleHandle`, `NumenomicsResultHandle`, `NumenomicsReadOnlyArray`, `UnsupportedTuringModelError`, `TuringLoweringResult`, `TabularDataResult`, `NumFitParamSummary`, `NumFit`.
+Exported types: `NumenomicsOracleHandle`, `NumenomicsResultHandle`, `NumenomicsReadOnlyArray`, `UnsupportedTuringModelError`, `TuringLoweringResult`, `TabularDataResult`, `NumFitParamSummary`, `NumFit`, `NumenomicsPrismHandle`.
 
 Exported constants: `NUMENOMICS_NORM_EXACT`, `NUMENOMICS_NORM_UNNORMALIZED`, `NUMENOMICS_NORM_UNKNOWN`, `NUMENOMICS_CASCADE_FORCE_NUTS`, `NUMENOMICS_CASCADE_DISABLE_FUNNEL`, `NUMENOMICS_CASCADE_REQUEST_EVIDENCE`, `NUMENOMICS_CASCADE_FLAG_PROGRESS`, `NUMENOMICS_CASCADE_FLAG_DELAYED_ACCEPT`, `NUMENOMICS_CASCADE_FLAG_NO_WALNUTS`, `NUMENOMICS_CASCADE_FLAG_EXACT_CONSTANTS`, `NUMENOMICS_CASCADE_FLAG_MAMS`, `NUMENOMICS_CASCADE_FLAG_MN2`, `NUMENOMICS_CASCADE_FLAG_NO_BDLR`, `NUMENOMICS_CASCADE_FLAG_WARMUP_FUNNEL`.
 
@@ -507,3 +574,12 @@ WebAssembly exports used by the [Playground](/docs/playground/). Functions that 
 - `export_draws_arrow(param_names_json: string, flat_draws: Float64Array, n_chains: number, n_draws: number): Uint8Array`: Encodes flat `[n_chains, n_draws, n_params]` constrained posterior draws into a standalone Apache Arrow IPC File (`draws.arrow`, returned as a JS `Uint8Array`).
 - `export_fit_bundle_zip(model_src: string, data_json: string, diagnostics_json: string, param_names_json: string, flat_draws: Float64Array, n_chains: number, n_draws: number, include_csv: boolean): Uint8Array`: Exports a complete browser workspace fit bundle as a standard `.zip` archive (`Uint8Array`) containing `model.num`, `data.json`, `draws.arrow` (Apache Arrow IPC File), `diagnostics.json`, and optionally `draws.csv` when `include_csv` is `true`.
 - `parse_tabular_for_model(tabular_text: string, model_src: string, model?: string, column_map_json?: string): string`: Parses CSV or TSV tabular text directly against a `.num` model's declared data signature.
+- `sbi_verify_json(artifact_json: string): string`: Verify any `.numsbi/v1` JSON artifact offline (always returns structured JSON receipt).
+- `sbi_fit_json(request_json: string): string`: Fit a pure-Rust CPU `f64` Prism portfolio in WebAssembly and return a verified `.numsbi/v1` JSON.
+- `sbi_sample_json(artifact_json: string, obs_json: string, draws: number, seed: bigint): string`: Sample amortized posterior draws from a verified `.numsbi/v1` Prism artifact.
+- `sbi_log_prob_json(artifact_json: string, obs_json: string, theta_json: string): string`: Evaluate normalized `log q(theta | y)` (fails closed on `PosteriorSampler` and boundary saturation).
+- `sbi_prior_shift_json(artifact_json: string, obs_json: string, candidates_json: string, log_ratios_json: string, draws: number, seed: bigint): string`: Zero-retrain HZ-PSIS prior-shift resampling (fails closed on `PosteriorSampler`).
+- `sbi_diagnose_json(artifact_json: string, obs_json?: string): string`: Emit calibration, stacking, provenance, and optional observation OOD diagnostics as JSON.
+- `sbi_compare_json(request_json: string): string`: Fit and evaluate calibrated multi-model comparison with conformal all-OOD abstention.
+- `sbi_verify_policy_json(policy_json: string): string`: Verify an `sbi-policy/v1` (`non_fm` or `escalation`) policy JSON descriptor offline in WASM (always returns a structured JSON receipt).
+- `sbi_escalate_json(request_json: string): string`: Compute a verified 3-tier `sbi-policy/v1` (`kind = "escalation"`) routing policy JSON in WASM.

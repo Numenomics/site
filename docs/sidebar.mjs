@@ -31,6 +31,13 @@ export const sidebar = [
     ],
   },
   {
+    label: 'Inference',
+    items: [
+      { label: 'Simulation-Based Inference', slug: 'inference/sbi' },
+      { label: 'PFN v2', slug: 'inference/pfn-v2' },
+    ],
+  },
+  {
     label: 'Reference',
     items: [
       { label: 'Functions & Distributions', slug: 'reference/functions-and-distributions' },

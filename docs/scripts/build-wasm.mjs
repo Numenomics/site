@@ -6,7 +6,7 @@
  * `public/wasm/num-worker.js` is source and is in Git. The files written here are not.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const DOCS = join(import.meta.dirname, '..');
@@ -72,6 +72,12 @@ if (!features.some((section) => Buffer.from(section).includes('simd128'))) {
   fail('the module was built without +simd128. Is RUSTFLAGS set? It overrides .cargo/config.toml.');
 }
 run('wasm-bindgen', ['--target', 'web', '--remove-name-section', '--out-dir', OUT, built], DOCS);
+
+const wasm = join(OUT, 'numenomics_wasm_bg.wasm');
+const { size } = statSync(wasm);
+if (size >= 25 * 1024 * 1024) {
+  fail(`${wasm} is ${size} bytes. Cloudflare Workers Static Assets requires a file smaller than 25 MiB.`);
+}
 
 const js = readFileSync(join(OUT, 'numenomics_wasm.js'), 'utf8');
 const missing = EXPORTS.filter((name) => !js.includes(`export function ${name}(`));

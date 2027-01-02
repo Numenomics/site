@@ -117,7 +117,7 @@ function layout(graph: typeof graphs[number]) {
               const t = theorems.get(id)!;
               return <div class="theorem">
                 <a class="source" href={t.github_url}>{t.declaration}</a>
-                <small>{t.comparator_pinned ? 'Comparator-pinned' : '6-kernel audited'} · {t.proof_scope.replaceAll('_',' ')}</small>
+                <small>{t.comparator_pinned ? 'Comparator-pinned' : 'Axiom audit'} · {t.proof_scope.replaceAll('_',' ')}</small>
                 {variants.filter(v => v.base_declaration === t.declaration).map(v => <code>+trusted:{v.trusted_suffix}</code>)}
                 <p>{t.summary}</p>
               </div>;

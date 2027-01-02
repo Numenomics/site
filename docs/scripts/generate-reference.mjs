@@ -229,6 +229,7 @@ const SPECIAL = {
   ],
   softmax: ['Elementwise', 'softmax(v)', 'Normalizes a vector to a simplex: `exp(v - log_sum_exp(v))`.'],
   pow: ['Elementwise', 'pow(x, y)', '`x` to the power `y`; the same as `x ^ y`.'],
+  bessel_ive: ['Elementwise', 'bessel_ive(v, x)', 'Modified Bessel function of the first kind of order `v`, scaled by `exp(-abs(x))`.'],
   hypot: ['Elementwise', 'hypot(x, y)', '`sqrt(x ^ 2 + y ^ 2)`, computed without overflow.'],
   log_add_exp: ['Elementwise', 'log_add_exp(a, b)', '`log(exp(a) + exp(b))`, computed stably.'],
   log_diff_exp: ['Elementwise', 'log_diff_exp(a, b)', '`log(exp(a) - exp(b))` for `a >= b`, computed stably.'],
@@ -511,9 +512,10 @@ Each kernel returns a covariance matrix over the first dimension of \`x\` for us
 
 ${fn(kernels)}
 
-### ODE solvers
+### Algebraic and ODE solvers
 
 ${fn([
+  [code('algebra_solver(y_guess) with |y| { ... }'), 'Solves for a zero of the residual vector starting at `y_guess`. Also spelled `algebra_solver_newton`.'],
   [code('ode_rk45(y0, t0, ts) with |t, y| { ... }'), 'Explicit Runge-Kutta (RK45) solver for an inline ODE system.'],
   [code('ode_bdf(y0, t0, ts) with |t, y| { ... }'), 'Implicit BDF solver for a stiff inline ODE system.'],
   ...odes,
@@ -595,7 +597,7 @@ function python() {
     '__all__',
   ).map((m) => m[1]);
   const ppl = read(`${dir}/ppl.py`);
-  const files = ['ppl', 'arviz', 'import_pymc', 'import_numpyro', 'jax_backend', 'tabular'].map((f) => read(`${dir}/${f}.py`));
+  const files = ['ppl', 'arviz', 'import_pymc', 'import_numpyro', 'jax_backend', 'tabular', 'sbi'].map((f) => read(`${dir}/${f}.py`));
   const defs = new Map(files.flatMap((f) => pythonDefs(f, 0)).map((d) => [d.name, d]));
   const entry = describer(
     {
@@ -611,6 +613,10 @@ function python() {
       laplace_num: 'Draws from a normal approximation at the posterior mode.',
       pathfinder_num: 'Draws from a multi-path Pathfinder approximation, resampled by importance.',
       loo_compare: '',
+      compare_models: '',
+      escalate: '',
+      verify_artifact: '',
+      verify_policy: '',
       to_arviz: '',
       is_tabular: 'Tests whether an object is a table that `prepare_tabular_data` accepts.',
       prepare_tabular_data: '',
@@ -621,6 +627,14 @@ function python() {
   const maths = [];
   const entries = [];
   for (const name of lower) {
+    if (name === 'sbi') {
+      entries.push(item('sbi', 'Simulation-based inference module. Use Prism for fitting and conditioning.'));
+      continue;
+    }
+    if (name === 'sample' && /^sample = sample_num$/m.test(ppl)) {
+      entries.push(item('sample', 'Alias for `sample_num`.'));
+      continue;
+    }
     const def = defs.get(name) ?? fail(`Python \`${name}\` is exported but not defined`);
     if (!def.doc && name !== 'model' && name !== 'export_num') {
       maths.push(name);
@@ -695,7 +709,7 @@ Properties: ${props.join(', ')}.`;
 function r() {
   const ns = read('bindings/numenomics-r/NAMESPACE');
   const names = matches(ns, /^export\((\w+)\)/gm, 'R exports').map((m) => m[1]);
-  const files = ['ppl', 'posterior', 'numenomics', 'brms', 'stan_compile', 'stanfit', 'tabular'].map((f) =>
+  const files = ['ppl', 'posterior', 'numenomics', 'brms', 'stan_compile', 'stanfit', 'tabular', 'sbi', 'rethinking'].map((f) =>
     read(`bindings/numenomics-r/R/${f}.R`),
   );
   const found = new Map();
@@ -714,11 +728,11 @@ function r() {
       found.set(m[2], { args: text.slice(start, end - 1), title });
     }
   }
-  const groups = { 'Models in `.num`': [], 'Stan and `brms`': [] };
+  const groups = { 'Models in `.num`': [], 'Stan and `brms`': [], 'Rethinking': [], 'Simulation-based inference': [] };
   for (const name of names) {
     const def = found.get(name) ?? fail(`R \`${name}\` is exported but has no documented definition`);
     const stan = /stan|brm|golden/.test(name) && !['import_stan', 'brms_to_num'].includes(name);
-    groups[stan ? 'Stan and `brms`' : 'Models in `.num`'].push(
+    groups[name.includes('ulam') ? 'Rethinking' : name.includes('sbi') ? 'Simulation-based inference' : stan ? 'Stan and `brms`' : 'Models in `.num`'].push(
       item(`${name}(${def.args})`, summary(def.title.replace(/^@\w+\s+/, ''))),
     );
   }
@@ -734,7 +748,7 @@ function julia() {
     /[\w!]+/g,
     'Julia exports',
   ).map((m) => m[0]);
-  const text = main + ['ppl', 'tabular'].map((f) => read(`bindings/julia/src/${f}.jl`)).join('\n');
+  const text = main + ['ppl', 'tabular', 'sbi'].map((f) => read(`bindings/julia/src/${f}.jl`)).join('\n');
   const docs = new Map();
   for (const m of text.matchAll(/^"""\n((?: {4}[^\n]+\n)+)([\s\S]*?)"""/gm)) {
     const signature = squash(m[1]);
@@ -787,7 +801,7 @@ const WASM_TYPES = {
 };
 
 function wasm() {
-  const src = ['ppl', 'export', 'tabular']
+  const src = ['ppl', 'export', 'tabular', 'sbi']
     .map((file) => read(`bindings/numenomics-wasm/src/${file}.rs`))
     .join('\n');
   const re = /((?:^\/\/\/[^\n]*\n)+)^#\[wasm_bindgen\]\n(?:#\[[^\n]*\]\n)*pub fn (\w+)\(([\s\S]*?)\) -> (?:Result<(.+), JsValue>|(\w+)) \{/gm;

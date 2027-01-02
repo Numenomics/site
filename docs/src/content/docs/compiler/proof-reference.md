@@ -1,21 +1,13 @@
 ---
 title: Mathematical & Proof Reference
-description: Admission conditions, fallback behavior, Lean 4 theorems and trust boundaries for Numenomics v0.10.0.
+description: Admission conditions, fallback behavior, Lean 4 theorems and trust boundaries for Numenomics v0.11.0.
 ---
 
 The [pipeline and sampler graphs](/docs/compiler/decision-graphs/) link each decision to its proof and source.
 
-The transformations, support bijectors, samplers and offline checks in `Numenomics/numenomics` (`v0.10.0`, commit `84a2f833`) correspond to Lean 4 formalizations in `Numenomics/pudding` (`v0.10.0`, commit `8c71b251`).
+For v0.11.0 the proof inventory contains **4,802 audited declarations** (4,456 library and 346 plan declarations). The comparator pins **1,757 theorems across 56 specifications**. The `plan_validator` suite has **130 fixtures**. Counts refer to distinct checks and overlap.
 
-Each entry covers the following points.
-
-1. The mathematical definition of the transformation, kernel, or check.
-2. The exact admission conditions enforced by the compiler or sampler, and the fallback behavior when a precondition is not met.
-3. The verified Lean 4 theorems, their comparator pin status, the scope of what is proved versus trusted, and the standard literature references.
-
-At `v0.10.0`, `Numenomics/pudding` contains **5,024** audited Lean 4 declarations (`4,900` under `lean/src/` and `124` under `lean/plan/`), all restricted to Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and replayed across six proof kernels (`Lean default`, `Lean paranoid`, `lean4lean`, `nanoda`, `con-leche`, `con-ron`) in workflow run [`52960160242`](https://github.com/Numenomics/pudding/actions/runs/52960160242). Of these, **1,250** declarations across **45** specifications are pinned against base-revision challenge exports in `comparator/baseline.json` (`0` local pins).
-
----
+For commands and artifact formats, see the [compiler guide](/docs/compiler/passes/) and [certificates](/docs/compiler/certificates/).
 
 ## Common Notation: `SoundRewrite`
 
@@ -30,6 +22,13 @@ Because $K$ is a Markov kernel, sequential composition of sound rewrites is soun
 ---
 
 ## 1. Compiler Passes
+
+<a class="proof-anchor" id="static-checks"></a>
+
+### Static checks
+
+The model checker verifies named dimensions, stage dependencies and support expressions. For a lag $k$, the guard must imply $t \ge k$. These are checks on the input graph. No measure-preservation theorem is needed to reject an ill-typed graph.
+
 
 The compiler executes a fixed pass sequence over `Model -> Density<Constrained> -> Density<Unconstrained> -> Program` (`crates/numenomics-passes/src/plan.rs`). Elimination passes (Passes 3 and 4) run before reparameterization passes (Pass 5), which run before support bijectors (Pass 6).
 
@@ -58,8 +57,8 @@ together with `log_diff_exp`, `logit(x)`, `log1p(x)`, `cloglog_inv(x)`, and `exp
 - Unmatched or tainted expressions remain unchanged.
 
 **Lean 4 Formalization & Scope.**
-- [`NumenomicsPPL.soundRewrite_expr_congr`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/FpRewrite.lean#L35) (audited, full `SoundRewrite` lifting real-valued identities).
-- [`Cascade.Certificates.FloatLibLogAddExp.logAddExp_b64_mixedError`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Certificates/FloatLibLogAddExp.lean#L174) (audited, IEEE-754 binary64 mixed rounding error bound for `logAddExp`).
+- [`NumenomicsPPL.soundRewrite_expr_congr`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Numerics/FpRewrite.lean#L35) (audited, full `SoundRewrite` lifting real-valued identities).
+- [`Cascade.Certificates.FloatLibLogAddExp.logAddExp_b64_mixedError`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Certificates/FloatLibLogAddExp.lean#L174) (audited, IEEE-754 binary64 mixed rounding error bound for `logAddExp`).
 - *Outside proof boundary:* Host Rust/C `libm` rounding beyond assumed contracts and expressions outside the finite binary64 range.
 
 ---
@@ -89,8 +88,8 @@ $$
 - *Fallback:* If preconditions fail, `z` remains in `state_vars`; continuous HMC lowering rejects uneliminated discrete parameters with a compile diagnostic.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.hmm_marginal_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/HmmMarginal.lean#L357) (comparator-pinned: `PplHmmMarginal.json`, full `SoundRewrite`).
-- [`NumenomicsPPL.hmm_ffbs_factorization`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/HmmMarginal.lean#L521) (comparator-pinned: `PplHmmMarginal.json`).
+- [`NumenomicsPPL.hmm_marginal_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean#L357) (comparator-pinned: `PplDiscreteHmmMarginal.json`, full `SoundRewrite`).
+- [`NumenomicsPPL.hmm_ffbs_factorization`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Discrete/HmmMarginal.lean#L521) (comparator-pinned: `PplDiscreteHmmMarginal.json`).
 - *Citations:* Rabiner (1989), *A Tutorial on Hidden Markov Models*; Frühwirth-Schnatter (1994), *Data Augmentation and Dynamic Linear Models*.
 
 ---
@@ -113,15 +112,15 @@ $$
 \log \int_{\mathbb{R}^k} \exp\!\left(-\frac{1}{2} x_g^\top P_g x_g + b_g^\top x_g + c_g\right) dx_g = \frac{k}{2}\log(2\pi) - \frac{1}{2}\log\det P_g + \frac{1}{2} b_g^\top P_g^{-1} b_g + c_g.
 $$
 
-Conditional reconstruction draws $x_g \mid \theta, y_g \sim \mathcal{N}(P_g^{-1} b_g, P_g^{-1})$. Pass 4a runs five sub-passes in fixed order: 1D centered, 1D non-centered ($P_g = 1 + \tau^2 \sum \sigma_i^{-2} \ge 1$ for all real $\tau$), 1D multi-observation/masked affine-Gaussian (`| mi(mask)`), multivariate centered `BlockDiag(k)`, and multivariate non-centered `BlockDiag(k)`. For 1D centered blocks, the compiler emits a 25-word Tono Farkas certificate proving $\tau > 0, \sigma > 0, n_g \ge 0 \vdash \tau^{-2} + n_g \sigma^{-2} > 0$.
+Conditional reconstruction draws $x_g \mid \theta, y_g \sim \mathcal{N}(P_g^{-1} b_g, P_g^{-1})$. Pass 4a runs six sub-passes in fixed order: 1D centered, 1D non-centered ($P_g = 1 + \tau^2 \sum \sigma_i^{-2} \ge 1$ for all real $\tau$), 1D multi-observation/masked affine-Gaussian (`| mi(mask)`), multivariate centered `BlockDiag(k)`, multivariate non-centered `BlockDiag(k)`, and two-dimensional non-centered blocks. The last rule (`logquad.non_centered_2d_block_diag_eliminate`) uses the multivariate non-centered theorem. For 1D centered blocks, the compiler emits a 25-word Tono Farkas certificate proving $\tau > 0, \sigma > 0, n_g \ge 0 \vdash \tau^{-2} + n_g \sigma^{-2} > 0$.
 
 **Admission Conditions & Fallback.**
 - Unconstrained real Gaussian latent block with strictly positive prior and observation scales, linear/affine Gaussian observation likelihood, and no references to the latent inside any scale, variance, or nonlinear factor (GDSEM/DFLVM coupling guard).
 - *Fallback:* Ineligible blocks fall through to `DynamicBlock` (Pass 4d), Pass 5 reparameterization, or runtime Cascade Schur collapse; `explain()` logs the skip reason.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.logQuad_blockDiag_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuad.lean#L669) (comparator-pinned: `PplLogQuad.json`, full `SoundRewrite`).
-- [`NumenomicsPPL.logQuad_blockDiag_mv_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadMv.lean#L771), [`NumenomicsPPL.logQuad_nonCentered_blockDiag_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadNonCentered.lean#L297), [`NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadNonCentered.lean#L752), [`NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/LogQuadMultiObsMasked.lean#L474) (all audited and 6-kernel replayed, full `SoundRewrite`).
+- [`NumenomicsPPL.logQuad_blockDiag_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuad.lean#L669) (comparator-pinned: `PplLogQuad.json`, full `SoundRewrite`).
+- [`NumenomicsPPL.logQuad_blockDiag_mv_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadMv.lean#L756), [`NumenomicsPPL.logQuad_nonCentered_blockDiag_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L297), [`NumenomicsPPL.logQuad_nonCentered_blockDiag_mv_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadNonCentered.lean#L752), [`NumenomicsPPL.logQuad_multiObsMasked_blockDiag_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/LogQuadMultiObsMasked.lean#L474) (audited, full `SoundRewrite`).
 - *Citations:* West (1979), *Updating Mean and Variance Estimates*; Gelman et al. (2013), *Bayesian Data Analysis*.
 
 ---
@@ -149,7 +148,7 @@ $$
 - *Fallback:* Non-matching GPs emit `Refused` and pass to `KroneckerGp` (Pass 4c), runtime GP collapse, or Cascade `ESS + ASIS`. If Pass 5 renders any referenced hyperparameter unbindable, `compile_with_passes` rolls back `DenseGp`.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.denseGp_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DenseGp.lean#L157) (comparator-pinned: `PplDenseGp.json`, full `SoundRewrite` including Matheron kernel).
+- [`NumenomicsPPL.denseGp_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/DenseGp.lean#L157) (comparator-pinned: `PplGaussianDenseGp.json`, full `SoundRewrite` including Matheron kernel).
 - *Citations:* Rasmussen & Williams (2006), *Gaussian Processes for Machine Learning*; Wilson et al. (2020), *Efficiently Sampling Functions from Gaussian Process Posteriors*.
 
 ---
@@ -177,8 +176,8 @@ where $R = \operatorname{mat}(y - m) \in \mathbb{R}^{n_1 \times n_2}$. Factoriza
 - *Fallback:* Declines with `Refused` on non-separable or unsupported kernels; rolls back automatically if Pass 5 invalidates hyperparameter bindability.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.kron_add_noise_quadForm`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L255), [`kron_add_noise_posDef`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L132), [`kron_add_noise_logDet`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L236), [`matern52Prior_posDef`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L1011), [`periodicPrior_posDef`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/KroneckerGpV010.lean#L358) (comparator-pinned: `PplKroneckerGpV010.json`).
-- [`NumenomicsPlan.DiffRef.checkKroneckerGp_admitted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L1036) (`plan_validator check-structural`).
+- [`NumenomicsPPL.kron_add_noise_quadForm`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L221), [`kron_add_noise_posDef`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L98), [`kron_add_noise_logDet`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/KroneckerAlgebra.lean#L202), [`matern52Prior_posDef`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean#L743), [`periodicPrior_posDef`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/GpKernelPsd.lean#L90) (comparator-pinned: `PplKroneckerAlgebra.json` and `PplGpKernelPsd.json`).
+- [`NumenomicsPlan.DiffRef.checkKroneckerGp_admitted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1036) (`plan_validator check-structural`).
 - *Scope boundary:* Partial proof — Lean proves strict SPD, spectral inverse, log-determinant, quadratic form, matrix-sandwich contraction, and kernel PSD/PD; composition with the spectral conditional draw kernel is trusted and checked numerically by `numenomics audit`.
 - *Citations:* Saatçi (2012), *Scalable Inference for Structured Gaussian Process Models*; Rasmussen & Williams (2006).
 
@@ -204,8 +203,8 @@ Conditional reconstruction solves $L^\top x = L^\top \hat{x} + z$, $z \sim \math
 - *Fallback:* Static data-only designs defer to native `ModelGraph` Schur/Woodbury collapse; cost-gate rejections emit `Refused` and keep variables in the sampler.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`Cascade.Transforms.DynamicBlock.dynamicBlock_logMarginal_deriv`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/DynamicBlock.lean#L63), [`scaledDesign_precision`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/DynamicBlock.lean#L17), [`groupedDesign_precision`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/DynamicBlock.lean#L22), and [`TakahashiSelectedInverse.trace_mul_eq_sum_support`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean#L411) (audited, partial proof for general `DynamicBlock`).
-- Full `SoundRewrite` specializations: [`NumenomicsPPL.ssm_masked_collapse_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TridiagonalSsm.lean#L1374) (`PplTridiagonalSsm.json`) and [`NumenomicsPPL.woodbury_matVecDot_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/WoodburyMatVecDot.lean#L650) (`PplWoodburyMatVecDot.json`).
+- [`Cascade.Transforms.DynamicBlock.dynamicBlock_logMarginal_deriv`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/DynamicBlock.lean#L63), [`scaledDesign_precision`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/DynamicBlock.lean#L17), [`groupedDesign_precision`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/DynamicBlock.lean#L22), and [`TakahashiSelectedInverse.trace_mul_eq_sum_support`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/TakahashiSelectedInverse.lean#L411) (audited, partial proof for general `DynamicBlock`).
+- Full `SoundRewrite` specializations: [`NumenomicsPPL.ssm_masked_collapse_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/TridiagonalSsm.lean#L1374) (`PplGaussianTridiagonalSsm.json`) and [`NumenomicsPPL.woodbury_matVecDot_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/WoodburyMatVecDot.lean#L650) (`PplGaussianWoodburyMatVecDot.json`).
 - *Citations:* Takahashi, Fagan & Chen (1973), *Formation of a Sparse Bus Impedance Matrix*; Gelman et al. (2013).
 
 ---
@@ -230,8 +229,8 @@ Conditional reconstruction solves $L^\top x = L^\top \hat{x} + z$, $z \sim \math
 - *Fallback:* Non-matching latents remain in `state_vars` and receive Pass 6 support bijectors.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.betaBinom_plate_fiberwise_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L487), [`NumenomicsPPL.gammaPoisson_prod_fiberwise_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L826), [`NumenomicsPPL.dirichletMultinom_logDensity_factorization`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1022) (comparator-pinned: `PplV010StructuralPasses.json`).
-- [`NumenomicsPlan.DiffRef.checkConjugateCollapse_admitted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L762) (`plan_validator check-structural`).
+- [`NumenomicsPPL.betaBinom_plate_fiberwise_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L487), [`NumenomicsPPL.gammaPoisson_prod_fiberwise_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L826), [`NumenomicsPPL.dirichletMultinom_logDensity_factorization`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1022) (comparator-pinned: `PplStructuralPasses.json`).
+- [`NumenomicsPlan.DiffRef.checkConjugateCollapse_admitted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L762) (`plan_validator check-structural`).
 - *Explicit trusted extensions:* Certificates append `+trusted:binomial_product_aggregation` (multi-observation Beta–Binomial), `+trusted:plate_fiberwise_composition` (plated Gamma–Poisson), and `+trusted:simplex_fiberwise_composition` (Dirichlet–Multinomial).
 - *Citations:* Gelman et al. (2013), *Bayesian Data Analysis*.
 
@@ -263,8 +262,8 @@ $$
 - *Fallback:* Wide matrices ($N < P$), hierarchical priors, well-conditioned matrices, or data-free compiles skip or refuse `ThinQr` and keep $\beta$ in original coordinates.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.thinQR_soundRewrite`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1172) (comparator-pinned: `PplV010StructuralPasses.json`, full `SoundRewrite`).
-- [`NumenomicsPlan.DiffRef.checkThinQr_admitted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L842) (`plan_validator check-structural`).
+- [`NumenomicsPPL.thinQR_soundRewrite`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1172) (comparator-pinned: `PplStructuralPasses.json`, full `SoundRewrite`).
+- [`NumenomicsPlan.DiffRef.checkThinQr_admitted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L842) (`plan_validator check-structural`).
 - *Citations:* Stan Development Team (2024), *Stan Reference Manual: QR Reparameterization*.
 
 ---
@@ -289,9 +288,9 @@ $$
 - *Fallback:* Declined candidates remain in `state_vars` and fall through to Pass 5d (`PartialCenter` / `NonCenter`).
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.helmert_interceptMean_collapse_fiberwise`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1438) (comparator-pinned: `PplV010StructuralPasses.json`, full prior-level `FiberwiseSoundRewrite`).
-- [`NumenomicsPPL.helmert_isoGaussian_factorization`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1358) (comparator-pinned: `PplV010StructuralPasses.json`, partial proof of orthogonal prior factorization for Pass 5c).
-- [`NumenomicsPlan.DiffRef.checkHelmertCollapse_admitted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L890) (`plan_validator check-structural`, covering Pass 5b).
+- [`NumenomicsPPL.helmert_interceptMean_collapse_fiberwise`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1438) (comparator-pinned: `PplStructuralPasses.json`, full prior-level `FiberwiseSoundRewrite`).
+- [`NumenomicsPPL.helmert_isoGaussian_factorization`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1358) (comparator-pinned: `PplStructuralPasses.json`, partial proof of orthogonal prior factorization for Pass 5c).
+- [`NumenomicsPlan.DiffRef.checkHelmertCollapse_admitted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L890) (`plan_validator check-structural`, covering Pass 5b).
 - *Citations:* Stan Development Team (2024); Gelman et al. (2013).
 
 ---
@@ -316,9 +315,9 @@ Setting $\alpha_g = 0$ recovers the centered parameterization; setting $\alpha_g
 - *Fallback:* Variables without latent-dependent prior scales remain unchanged.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.partialCenter_hierarchical_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010StructuralPasses.lean#L1723) (comparator-pinned: `PplV010StructuralPasses.json`, full `SoundRewrite`).
-- [`NumenomicsPPL.nonCenter_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/NonCenter.lean#L181) (audited, full `SoundRewrite`).
-- [`NumenomicsPlan.DiffRef.checkPartialCentering_admitted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L939) (`plan_validator check-structural`).
+- [`NumenomicsPPL.partialCenter_hierarchical_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/StructuralPasses.lean#L1705) (comparator-pinned: `PplStructuralPasses.json`, full `SoundRewrite`).
+- [`NumenomicsPPL.nonCenter_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/NonCenter.lean#L181) (audited, full `SoundRewrite`).
+- [`NumenomicsPlan.DiffRef.checkPartialCentering_admitted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L939) (`plan_validator check-structural`).
 - *Citations:* Papaspiliopoulos, Roberts & Sköld (2007), *A General Framework for the Parametrization of Hierarchical Models*; Yu & Meng (2011).
 
 ---
@@ -340,11 +339,17 @@ Setting $\alpha_g = 0$ recovers the centered parameterization; setting $\alpha_g
 - *Fallback:* Unsupported family/modifier combinations fail compilation cleanly.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.isProbabilityMeasure_truncatedMeasure`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L84), [`brms_lower_truncation_logDensity_shift`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L155), [`param_dependent_truncation_ratio_biased`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L249), [`rightCensored_marginalization_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L418), [`leftCensored_marginalization_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L434), [`intervalCensored_marginalization_sound`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/TruncCensSoundness.lean#L450) (comparator-pinned: `PplTruncCensSoundness.json`).
+- [`NumenomicsPPL.isProbabilityMeasure_truncatedMeasure`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L84), [`brms_lower_truncation_logDensity_shift`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L155), [`param_dependent_truncation_ratio_biased`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L249), [`rightCensored_marginalization_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L418), [`leftCensored_marginalization_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L434), [`intervalCensored_marginalization_sound`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/TruncCensSoundness.lean#L450) (comparator-pinned: `PplTruncCensSoundness.json`).
 - *Scope boundary:* Discrete $\lceil L \rceil - 1$ / $\lfloor U \rfloor$ boundary arithmetic is verified in Rust differential tests against `numenomics-ref`.
 - *Citations:* Bürkner (2017), *brms*; Gelman et al. (2013).
 
 ---
+
+### 1.12 Implicit differentiation and grouped updates
+
+For a residual $F(y,\theta)=0$ with invertible $F_y$, implicit differentiation gives $D_\theta y=-F_y^{-1}F_\theta$. For a cotangent $g$, solve $F_y^T v=g$ and return $-F_\theta^T v$. This is the local derivative at a regular solution. It does not establish convergence from a given initial guess.
+
+[IftOtsuMultiGroup.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/IftOtsuMultiGroup.lean) covers the adjoint solve for `algebra_solver` (`ift_vjp_of_adjoint_solve`), stability results for `ode_bdf` (`bdf1_A_stable`, `bdf2_A_stable`, `bdf3_not_A_stable`), the Otsu variance decomposition and grouped rank-one updates (`rank1Batch_soundRewrite`).
 
 ## 2. Bijectors & Distributions
 
@@ -369,15 +374,15 @@ Pass 6 maps every surviving constrained parameter from its constrained support t
 `simplex[K]` (stick-breaking logit) and `chol_corr[D]` (LKJ Cholesky factor) follow the standard Stan parameterizations.
 
 **Lean 4 Formalization, Scope & Citations.**
-- 83 comparator-pinned theorems in `PplBijectorsV010.json` ([`BijectorsV010.lean`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/BijectorsV010.lean)): `posOrderedInv_posOrderedFwd`, `posOrderedJac_log_abs_det`, `helmertMatrix_isometry`, `platedZeroSumFwd_isometry`, `cholFactorInv_fwd`, `cholPackJac_log_abs_det_rect`, `spdBijectorJac_log_abs_det`, `unitVecProj_pushforward_orthogonal_invariant`, `vecLowerExpJac_log_abs_det`, `vecUpperNegExpJac_log_abs_det`, `vecIntervalLogitJac_log_abs_det`.
-- *Scope boundary:* Existence and uniqueness of Cholesky factorization for arbitrary SPD matrices is not re-proved in `BijectorsV010`; Rust reverse-mode VJPs are verified by finite-difference and differential tests.
+- 83 comparator-pinned theorems in `PplBijectors.json` ([`Bijectors/Library.lean`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/Library.lean)): `posOrderedInv_posOrderedFwd`, `posOrderedJac_log_abs_det`, `helmertMatrix_isometry`, `platedZeroSumFwd_isometry`, `cholFactorInv_fwd`, `cholPackJac_log_abs_det_rect`, `spdBijectorJac_log_abs_det`, `unitVecProj_pushforward_orthogonal_invariant`, `vecLowerExpJac_log_abs_det`, `vecUpperNegExpJac_log_abs_det`, `vecIntervalLogitJac_log_abs_det`.
+- *Scope boundary:* Existence and uniqueness of Cholesky factorization for arbitrary SPD matrices is not re-proved in the bijector library; Rust reverse-mode VJPs are verified by finite-difference and differential tests.
 - *Citations:* Bartlett (1933); Muller (1959); Lewandowski, Kurowicka & Joe (2009); Stan Reference Manual (2024).
 
 <a class="proof-anchor" id="distributions-v010"></a>
 
 ### 2.2 `CompiledDensity` Distributions, CDFs & Special Functions
 
-55 distribution families lower to `CompiledDensity` and are verified numerically against the independent `numenomics-ref` interpreter (`AUDIT_TOL = 1e-10`). `PplDistributionsV010.json` pins 45 theorems ([`DistributionsV010.lean`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/DistributionsV010.lean)) covering:
+Distribution families lower to `CompiledDensity` and are verified numerically against the independent `numenomics-ref` interpreter (`AUDIT_TOL = 1e-10`). `PplDistributions.json` pins 45 theorems ([`Distributions/Library.lean`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Distributions/Library.lean)) covering:
 - `MvStudentT` vs. `MvStudentTChol` determinant, Mahalanobis form, and log-density equivalence (`mvStudentT_chol_logPdf_eq`).
 - `BetaProportion(mu, kappa)` equivalence to `Beta(mu * kappa, (1 - mu) * kappa)` with exact mean and variance (`betaProportion_logPdf_eq`).
 - Exact integral CDF/CCDF identities and tail-stable log-densities for `Logistic`, `Gumbel`, and `Pareto` (`logistic_cdf_eq`, `gumbel_cdf_eq`, `pareto_ccdf_eq`).
@@ -386,9 +391,19 @@ Pass 6 maps every surviving constrained parameter from its constrained support t
 
 ---
 
+### 2.3 Conformal maps and skew densities
+
+[ConformalMobius.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Bijectors/ConformalMobius.lean) proves the inverse identities `conformalMobius_left_inv` and `conformalMobius_right_inv` for a translation parameter inside the open unit ball.
+
+[CirculantSkewT.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Gaussian/CirculantSkewT.lean) proves `circulantWhitening_posterior_soundRewrite` for the pass 5 rule `pass5.circulant_gp_whiten`. The certificate retains the namespace `NumenomicsPPL.V011CirculantSkewT`. The current Lean declaration is in `NumenomicsPPL`. The same file gives reflection and positivity conditions for a skew tilt of a symmetric density.
+
 ## 3. Cascade Samplers & Diagnostics
 
-When `reduced_dim == 0`, Cascade evaluates `log_density(&[])` once and draws exact conditional reconstructions (`Exact0D`). For `reduced_dim >= 1`, Cascade certifies a compiled density target, checks Stage-0 exact collapse and Layer-2 structural fast-paths, runs Phase-0 multi-start scouting and coordinate-symmetry folding, and dispatches to a specialized kernel or the universal `AdaptiveWalnuts` default.
+<a class="proof-anchor" id="cascade-routing"></a>
+
+### Reconstruction and kernel selection
+
+When `reduced_dim == 0`, Cascade evaluates `log_density(&[])` once and draws exact conditional reconstructions (`Exact0D`). For `reduced_dim >= 1`, Cascade certifies a compiled density target, checks Stage-0 exact collapse and Layer-2 structural fast-paths, runs Phase-0 multi-start scouting and coordinate-symmetry folding, and dispatches to a specialized kernel or the `AdaptiveWalnuts` default.
 
 <a class="proof-anchor" id="cascade-walnuts-nuts"></a>
 
@@ -407,10 +422,10 @@ When `reduced_dim == 0`, Cascade evaluates `log_density(&[])` once and draws exa
 - *Fallback:* Whenever `check_omelyan_mn2_production_gate` rejects or WALNUTS activates, Cascade reverts to 1-stage `Leapfrog` and rescales step size by $0.5\times$. Chain initialization failure or `min_len < 2` abstains explicitly.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`Cascade.SkippingWalnuts.leapfrog_stopped_marginal_invariant_restrict`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SkippingWalnuts.lean#L2823) (`SkippingWalnuts.json`, 120 theorems).
-- [`Cascade.SkippingWalnutsGeneralMetric.omelyan_general_stopped_marginal_invariant_restrict`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean#L1199) (`SkippingWalnutsGeneralMetric.json`, 46 theorems).
-- [`NumenomicsPPL.omelyanMn2Rollout_hasFDerivAt_symplectic`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L463), [`omelyanMn2Rollout_symGuard_integral_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L567) (`PplV010OmelyanSymplectic.json`, 32 theorems).
-- [`NumenomicsPlan.DiffRef.checkOmelyanMn2Gate_admitted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L1146), [`walnutsDeterministicStep_accepted_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L198), [`walnutsEnergyGuard_symm`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L192).
+- [`Cascade.SkippingWalnuts.leapfrog_stopped_marginal_invariant_restrict`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SkippingWalnuts.lean#L2823) (`SkippingWalnuts.json`, 120 theorems).
+- [`Cascade.SkippingWalnutsGeneralMetric.omelyan_general_stopped_marginal_invariant_restrict`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SkippingWalnutsGeneralMetric.lean#L1199) (`SkippingWalnutsGeneralMetric.json`, 46 theorems).
+- [`NumenomicsPPL.omelyanMn2Rollout_hasFDerivAt_symplectic`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L463), [`omelyanMn2Rollout_symGuard_integral_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L567) (`OmelyanSymplectic.json`, 32 theorems).
+- [`NumenomicsPlan.DiffRef.checkOmelyanMn2Gate_admitted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1146), [`walnutsDeterministicStep_accepted_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L198), [`walnutsEnergyGuard_symm`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L192).
 - *Scope boundary:* Covers randomized WALNUTS micro-stepping (`walnuts_randomized = true`), general SPD inverse mass matrices, and fixed post-warmup tuning in exact real arithmetic; deterministic `ReversibilityRejected` paths and finite-precision rounding remain outside the kernel invariance theorem.
 - *Citations:* Hoffman & Gelman (2014); Betancourt (2017); Bou-Rabee et al. (2025), *WALNUTS*; Omelyan, Mryglod & Folk (2003).
 
@@ -430,9 +445,9 @@ When `reduced_dim == 0`, Cascade evaluates `log_density(&[])` once and draws exa
 - *Fallback:* Declines during warmup fall through cleanly to standard Cascade routing. Production failures after warmup freezes the route, or post-sampling oracle audit failures, abstain explicitly (never re-routing, because state-dependent kernel switching breaks stationarity).
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.shiftedEllipseRot_preserves_gaussJoint`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010EllipticalAsis.lean#L416), [`essShrinkSeq_shift_equivariance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010EllipticalAsis.lean#L575), [`asisInterweaveKernel_soundRewrite`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010EllipticalAsis.lean#L765) (`PplV010EllipticalAsis.json`, 34 theorems).
-- [`NumenomicsPPL.essAsisSharpnessGate_invariant`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L695), [`stateDependentKernelSwitch_breaks_invariance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010OmelyanSymplectic.lean#L734) (`PplV010OmelyanSymplectic.json`).
-- [`NumenomicsPlan.DiffRef.selectEssAsisOrWalnuts_eq_essAsis_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/plan/NumenomicsPlan/DiffRef.lean#L1090) (`plan_validator check-sampler-gates`).
+- [`NumenomicsPPL.shiftedEllipseRot_preserves_gaussJoint`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/EllipticalAsis.lean#L416), [`essShrinkSeq_shift_equivariance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/EllipticalAsis.lean#L575), [`asisInterweaveKernel_soundRewrite`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/EllipticalAsis.lean#L765) (`EllipticalAsis.json`, 34 theorems).
+- [`NumenomicsPPL.essAsisSharpnessGate_invariant`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L695), [`stateDependentKernelSwitch_breaks_invariance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/OmelyanSymplectic.lean#L734) (`OmelyanSymplectic.json`).
+- [`NumenomicsPlan.DiffRef.selectEssAsisOrWalnuts_eq_essAsis_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean#L1090) (`plan_validator check-sampler-gates`).
 - *Citations:* Murray, Adams & MacKay (2010), *Elliptical Slice Sampling*; Yu & Meng (2011), *ASIS*.
 
 ---
@@ -456,8 +471,7 @@ When $q$ satisfies the uniform tail ratio floor $q(x) / \pi(x) \ge \delta > 0$, 
 - *Fallback:* Any gate failure falls through to `RowMhmc`, `MultiChartBridge`, or `AdaptiveWalnuts`.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.frozenMixture_imh_detailed_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MixtureImhSuwaTodo.lean#L118), [`doeblin_minorization_l1_geometric`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MixtureImhSuwaTodo.lean#L287) (`PplV010MixtureImhSuwaTodo.json`, 22 theorems), and [`Cascade.Bridges.CrossFitBridgeAndImhThin.imh_thinned_iat_le_two`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean#L361) (audited).
-- *Note:* `V010MixtureImhSuwaTodo.lean` also formalizes Suwa–Todo non-reversible cyclic allocation as a reference theorem; `SuwaTodoPool` does not ship in Cascade. An ablation showed a $1/(P-1)$ ESS/eval ceiling relative to IMH.
+- [`NumenomicsPPL.frozenMixture_imh_detailed_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MixtureImh.lean#L101), [`doeblin_minorization_l1_geometric`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MixtureImh.lean#L270) (`MixtureImh.json`, 12 theorems), and [`Cascade.Bridges.CrossFitBridgeAndImhThin.imh_thinned_iat_le_two`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Bridges/CrossFitBridgeAndImhThin.lean#L361) (audited).
 - *Citations:* Owen & Zhou (2000); Vehtari et al. (2024), *PSIS*; Suwa & Todo (2010).
 
 ---
@@ -474,7 +488,7 @@ When $q$ satisfies the uniform tail ratio floor $q(x) / \pi(x) \ge \delta > 0$, 
 - *Fallback:* Whitening failure or discrepancy $> 0.15$ falls through to Pathfinder/NUTS; DPLR acceptance $< 0.40$ reverts to isotropic harmonic splitting.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`Cascade.SplitHarmonicWindow.randomOriginWindow2_detailed_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L498), [`fixedOriginWindow2_violates_detailed_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L446) (`SplitHarmonicWindow.json`, 29 theorems).
+- [`Cascade.SplitHarmonicWindow.randomOriginWindow2_detailed_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L498), [`fixedOriginWindow2_violates_detailed_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/SplitHarmonicWindow.lean#L446) (`SplitHarmonicWindow.json`, 29 theorems).
 - *Scope boundary:* Random-origin detailed balance is proved for $L = 2$ and finite antithetic variance dominance for all $L$; general-$L$ composed continuous-space invariance is tracked as an open challenge in `comparator/README.md`.
 - *Citations:* Neal (1994), *An Improved Acceptance Procedure for the Hybrid Monte Carlo Algorithm*.
 
@@ -482,7 +496,7 @@ When $q$ satisfies the uniform tail ratio floor $q(x) / \pi(x) \ge \delta > 0$, 
 
 <a class="proof-anchor" id="cascade-mams-guard"></a>
 
-### 3.5 Metropolis-Adjusted Microcanonical Sampler (`MAMS` — Standalone Engine Only)
+### 3.5 Metropolis-Adjusted Microcanonical Sampler (MAMS)
 
 **Description & Mathematics.** Integrates isokinetic dynamics on $\mathbb{R}^d \times S^{d-1}$ with unit-norm velocity $u \in S^{d-1}$, accepting proposals with Jacobian-weighted Metropolis–Hastings ratio and symmetric energy guard:
 
@@ -491,12 +505,12 @@ $$
 $$
 
 **Routing Status & Fallback.**
-- **Not enabled by default in Cascade v0.10.0.** Scalar 1-chain/core `AdjustedMams` is exposed only through explicit standalone calls (`run_mams_*`) and `--kernel mams` in `numenomics plan`, because 1-chain/core benchmarks showed regressions under residual cross-block correlation.
+- The ordinary fixed-horizon Cascade router does not select scalar MAMS. The standalone `run_mams_*` functions are separate from the four-lane route available with [`target_ess`](#target-ess).
 - *Fallback:* $d = 1$ uses 1D leapfrog HMC; divergent proposals reject and negate velocity $u \leftarrow -u$ before partial spherical refresh.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`NumenomicsPPL.symGuardAccept_mams_detailed_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MamsGuard.lean#L695), [`asymGuardAccept_breaks_detailed_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/NumenomicsPPL/V010MamsGuard.lean#L726) (`PplV010MamsGuard.json`, 26 theorems).
-- *Scope boundary:* Full $L$-step log-Jacobian/$\Delta H$ antisymmetry is proved for `KDK` rollouts and single-step unit-norm/reversibility for `DKD`/`KDK`; the shipped 5-stage palindromic `MN2` isokinetic rollout inherits reversibility from the proved `D` and `K` primitives.
+- [`NumenomicsPPL.symGuardAccept_mams_detailed_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MamsGuard.lean#L692), [`asymGuardAccept_breaks_detailed_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/MamsGuard.lean#L723) (`MamsGuard.json`, 26 theorems).
+- `mamsMn2Rollout_symGuard_detailed_balance` extends the result to the symmetric guard on the MN2 rollout. The statement assumes the specified real-valued dynamics.
 - *Citations:* Robnik et al. (2023); Robnik & Seljak (2025), *MAMS*; Omelyan, Mryglod & Folk (2003).
 
 ---
@@ -513,48 +527,45 @@ $$
 - **Diagnostics & Evidence Publication:** Post-sampling audits verify up to 16 compiled draws per chain against the raw oracle (`LP_TOL = 1e-4`; failure discards draws and reruns black-box). Absolute `log_z` is published strictly when `NormalizationProvenance == Exact` and $\text{MCSE} < 0.3$. Convergence uses rank-normalized split-$\widehat{R}$ and bulk/tail ESS.
 
 **Lean 4 Formalization, Scope & Citations.**
-- [`Cascade.Transforms.BasinEvidence.log_mass_eq_bridge`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/BasinEvidence.lean#L219), [`wrong_drop_measure_le`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/BasinEvidence.lean#L799) (`BasinEvidence.json`, 42 theorems).
-- [`Cascade.Transforms.CoordinateSymmetry.spread_restores_iff`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/CoordinateSymmetry.lean#L313) (`CoordinateSymmetry.json`, 24 theorems).
-- [`Cascade.MultiChartTailBridge.modeJumpKernel_detailed_balance`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Bridges/MultiChartTailBridge.lean#L377) (`MultiChartTailBridge.json`, 24 theorems).
-- [`Cascade.Transforms.SqueezeRejection.piecewise_squeeze_rejection_exact`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/SqueezeRejection.lean#L76), [`SparseGaussian.map_backSolve_joint`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/SparseGaussian.lean#L144), [`GuardedTransport.map_guardedSemi_joint`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/lean/src/Cascade/Transforms/GuardedTransport.lean#L104) (audited).
+- [`Cascade.Transforms.BasinEvidence.log_mass_eq_bridge`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/BasinEvidence.lean#L219), [`wrong_drop_measure_le`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/BasinEvidence.lean#L799) (`BasinEvidence.json`, 42 theorems).
+- [`Cascade.Transforms.CoordinateSymmetry.spread_restores_iff`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/CoordinateSymmetry.lean#L313) (`CoordinateSymmetry.json`, 24 theorems).
+- [`Cascade.MultiChartTailBridge.modeJumpKernel_detailed_balance`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Bridges/MultiChartTailBridge.lean#L377) (`MultiChartTailBridge.json`, 24 theorems).
+- [`Cascade.Transforms.SqueezeRejection.piecewise_squeeze_rejection_exact`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/SqueezeRejection.lean#L76), [`SparseGaussian.map_backSolve_joint`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/SparseGaussian.lean#L144), [`GuardedTransport.map_guardedSemi_joint`](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Transforms/GuardedTransport.lean#L104) (audited).
 - *Citations:* Meng & Wong (1996); Syed et al. (2022); Riebler et al. (2016), *BYM2*; Vehtari et al. (2021).
 
 ---
 
-## 4. Plan Certificates, `DiffRef` & Trusted Computing Base
+<a class="proof-anchor" id="target-ess"></a>
+
+### 3.7 Adaptive horizons and nested diagnostics
+
+With `target_ess`, a discarded pilot estimates effective samples per draw $r$. For $C$ chains, safety factor $s$ and target $T$, the planned length per chain is $\lceil sT/(Cr)\rceil$ subject to configured bounds. Diagnostics run after a complete chunk. By default an under-mixed chunk is discarded and the next horizon doubles. The optional geometric extension retains chunks and has a different stopping rule.
+
+[TargetEssStopping.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Stopping/TargetEssStopping.lean) proves `finite_martingale_optional_stopping` under its bounded stopping hypotheses. The identity `stopped_ratio_bias_covariance_identity` explains why dividing by a random length can introduce bias even when the stopped sum has mean zero.
+
+Warmup can select `LockstepW4Mams` with $W=4$ lanes per superchain. The metric, step size and topology freeze before production. `lockstepW4_sharedWarmup_invariant` treats the product kernel conditional on the frozen choices. `mamsMn2Rollout_symGuard_detailed_balance` covers the guarded integrator. Nested $\widehat R$ compares variation between and within superchains. `nestedRhatSq_ge_one` bounds its square from below under the stated variance conditions. This diagnostic cannot certify convergence.
+
+### 3.8 Learned proposals
+
+[NeuralMcmc.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/Cascade/Kernels/NeuralMcmc.lean) proves detailed balance for a proposal mixture with the specified reverse probability (`epistemicMixture_mh_detailed_balance`) and stationarity for independent multiple-try Metropolis (`imtmKernel_stationary`). `freezeGuard_householderHmc_invariant` conditions on the frozen preconditioner. Updating it from production draws can violate stationarity.
+
+<a class="proof-anchor" id="pfn-v2"></a>
+
+### 3.9 Predictive laws
+
+For a block covariance with invertible context block $A$, the conditional covariance is $D-B^T A^{-1}B$. [PfnV2SchurMesa.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/src/NumenomicsPPL/Passes/PfnV2SchurMesa.lean) establishes positive definiteness under the block hypotheses (`schurCompCov_posDef`), row-permutation invariance of the weighted iteration (`mesaIterate_perm_invariant`) and the coupling change of variables (`couplingLayer_soundRewrite`). These identities leave the statistical fit of [PFN v2](/docs/inference/pfn-v2/) to empirical evaluation.
+
+## 4. Plan checks and trusted computing base
 
 <a class="proof-anchor" id="plan-validator-tcb"></a>
 
-### 4.1 `NumenomicsPlan` & `plan_validator`
+### Reference predicates
 
-`numenomics plan` (and `--plan-json` on `explain`/`sample`) exports an `inference-plan/v3` JSON document with `status: "UNVALIDATED"`, because the CLI does not execute Lean at runtime. Offline verification runs `plan_validator` (compiled from `pudding/lean/plan/NumenomicsPlan/`, 124 audited declarations, zero Mathlib dependencies) across seven subcommands:
+[DiffRef.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Mcmc/DiffRef.lean) relates executable decisions to their specifications. For example, `checkTargetEssGate_admitted_iff` characterizes the adaptive schedule gate, including frozen choices and the exclusion of mid-chunk decisions. [GpuArtifactRef.lean](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/lean/plan/NumenomicsPlan/Sbi/GpuArtifactRef.lean) proves `checkNumsbiArtifactContract_sound` for [SBI artifact evidence](/docs/inference/sbi/#artifact-and-training-backends).
 
-| Subcommand | Input Schema | What Is Checked |
-| :--- | :--- | :--- |
-| `check-plan` | `inference-plan/v3` | Target dimension/norm consistency, elimination order, bridge/basin preconditions, kernel compatibility (`checkPlan_sound`) |
-| `check-contract` | `contract-program/v3` | Disjoint arena writes, frozen warmup parameters, no LP elision under WALNUTS (`checkContract_sound`) |
-| `check-rewrite` | `rewrite-pair` | Preservation of target dimension, normalization tags, and mode semantics (`checkRewrite_sound`) |
-| `check-cert` | `exact-norm-cert/v1` | `ExactNorm` admission: no raw potentials, no modifiers, valid supports (rejects unparameterized `Uniform`), acyclic DAG (`checkExactNormAdmission_sound`) |
-| `check-structural` | `structural-diff/v1` | Parity between Rust and Lean admission gates for `Conjugate`, `ThinQr`, `HelmertCollapse`, `PartialCenter`, `KroneckerGp` |
-| `check-sampler-gates` | `sampler-gates-diff/v1` | Parity for `ESS+ASIS` sharpness gate ($\le 7.5$) and frozen `OmelyanMn2` production gate |
-| `check-walnuts` | `walnuts-diff/v1` | Parity for `cap_halvings`, `dyadic_steps`, hysteresis peak fold, `keep_walnuts`, symmetric energy guard, and deterministic micro-step verdict |
+The trusted computing base includes the Lean toolchain, dependencies, exporter, sandbox and verification scripts. The axiom audit allows `propext`, `Classical.choice` and `Quot.sound`. See [TRUSTED.md](https://github.com/Numenomics/pudding/blob/4167e7d734e5a146b9d780e775d8f76992c4199b/TRUSTED.md) for the assumptions.
 
-`pudding_diff_fuzz` runs `plan_validator` against `739` production-backed cases (plus negative controls). These checks run in CI only.
-
-### 4.2 Trusted Computing Base (TCB) Summary
-
-Verification of `Numenomics/pudding@v0.10.0` ([`TRUSTED.md`](https://github.com/Numenomics/pudding/blob/8c71b251326b3822e9315233c6a683b9f505a550/TRUSTED.md)) depends on the following assumptions and checks.
-
-- **Independently checked:** All 5,024 audited Lean declarations are exported via `leanexport` and replayed inside `bwrap` sandboxes across six independent kernels (`Lean default`, `Lean paranoid`, `lean4lean`, `nanoda`, `con-leche`, `con-ron`). All 1,250 comparator-pinned theorems (45 specs) are checked against immutable base-revision exports in `comparator/baseline.json`. Static token scanning (`scan_tokens.py`) and build-log checks reject `sorry`, `admit`, custom axioms, `native_decide`, `unsafe`, `opaque`, `implemented_by`, `extern`, and metaprogramming initializers.
-- **Trusted:** The Lean `v4.37.0` toolchain, `leanexport`, Mathlib `v4.37.0`, `FloatLib@fdbbf09`, `bwrap`, and the verification gate scripts and workflow files (`slean` is used only for low-latency PR feedback and is excluded from the authoritative TCB).
-- **Outside the Lean proof boundary:**
-  1. Rust-to-Lean source refinement: Lean proves properties of mathematical specifications, not that Rust implementations in `numenomics` or `apin` are free of coding or indexing bugs.
-  2. IEEE-754 `f64` arithmetic outside explicitly formalized `FloatLib`/`Dekker` bounds, host `libm` accuracy, and finite-bit PRNG discretization.
-  3. WGSL shader non-reassociation and non-FMA assumptions under WGSL §15.7.
-  4. Deterministic `ReversibilityRejected` WALNUTS paths and warmup adaptation dynamics.
-  5. Explicit `+trusted:*` conjugate extensions and the four partial-proof rules (`kronecker_gp`, `dynamic_block`, `dirichlet_multinomial`, `helmert_zero_mean`).
-  6. Finite-sample MCMC convergence and statistical model fit.
-- **Mitigations outside the Lean kernel:** Per-compile SHA-256 certificate replay in `numenomics-cert` (`#![forbid(unsafe_code)]`), deductive Rust MIR verification via `cargo-anneal` (24 units, 29 mutants), Miri checks, differential testing against `numenomics-ref` (`AUDIT_TOL = 1e-10`), and Simulation-Based Calibration (`numenomics sbc`).
+The proofs apply to the mathematical definitions. Differential tests compare Rust with the reference predicates on finite inputs. Remaining assumptions include the translation to Rust, numerical operations outside proved error bounds, library functions and finite-precision randomness. A replayed certificate cannot establish finite-chain convergence.
 
 ---
 
