@@ -1273,23 +1273,45 @@ const views = [
     color: var(--num-clay);
   }
 
-  .num-pg-pipeline ol {
-    padding: 0;
-    list-style: none;
+  .num-pg-rewrite {
+    overflow-x: auto;
+    font: 500 15px var(--num-sans);
   }
 
-  .num-pg-pipeline ol > li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 1rem;
-    padding: 0.35rem 0;
-    border-bottom: 1px solid var(--num-line);
+  .num-pg-rewrite svg {
+    display: block;
+    font: inherit;
+    fill: var(--num-ink);
   }
 
-  .num-pg-pipeline strong {
-    color: var(--num-ink);
-    font-weight: 500;
+  .num-pg-rewrite .terminal {
+    fill: var(--num-wash);
+    stroke: var(--num-edge);
+  }
+
+  .num-pg-rewrite .pass {
+    fill: var(--num-sheet);
+    stroke: var(--num-moss);
+  }
+
+  .num-pg-rewrite path {
+    stroke: var(--num-copper);
+    stroke-width: 1.5;
+    fill: none;
+  }
+
+  .num-pg-rewrite .proof {
+    font: 12px var(--num-mono);
+    fill: var(--num-moss);
+  }
+
+  .num-pg-pipeline .num-pg-snippet {
+    align-items: flex-start;
+  }
+
+  .num-pg-pipeline pre {
+    flex: 1;
+    min-width: 0;
   }
 
   .num-pg-code {

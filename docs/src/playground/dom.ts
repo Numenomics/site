@@ -66,3 +66,21 @@ export function dropdown(
   select.addEventListener('change', () => pick(select.value));
   return el('label', 'num-pg-dropdown', label, select);
 }
+
+export function copyButton(code: HTMLElement): HTMLButtonElement {
+  const copy = el('button', '', 'Copy');
+  copy.type = 'button';
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent ?? '');
+      copy.textContent = 'Copied';
+    } catch {
+      getSelection()?.selectAllChildren(code);
+      copy.textContent = 'Selected';
+    }
+    setTimeout(() => {
+      copy.textContent = 'Copy';
+    }, 2000);
+  });
+  return copy;
+}

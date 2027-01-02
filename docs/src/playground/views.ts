@@ -1,6 +1,7 @@
 /** Builds the compiler's result panels. Every function returns a detached element. */
 import { onWidth } from './chart.ts';
-import { el, svg } from './dom.ts';
+import { rewriteGraph } from './rewrite.ts';
+import { copyButton, el, svg } from './dom.ts';
 import type {
   Diagnostic,
   ExplainResult,
@@ -103,27 +104,12 @@ export function dimensions(result: ExplainResult): HTMLElement {
 }
 
 export function pipeline(result: ExplainResult): HTMLElement {
-  const stage = (title: string, meta: string) =>
-    el('li', '', el('strong', '', title), el('span', '', meta));
-  const card = el(
-    'div',
-    'num-pg-pipeline',
-    el('h3', '', 'Compiler passes'),
-    el(
-      'ol',
-      '',
-      stage(result.model_name, `${result.orig_dim.toLocaleString()} dimensions`),
-      ...result.decisions
-        .filter((d) => d.status === 'fired')
-        .map((d) =>
-          stage(
-            `Pass ${d.pass}: ${d.rule}`,
-            d.certificate_digest ? `certificate ${d.certificate_digest.slice(0, 8)}` : d.reason,
-          ),
-        ),
-      stage('Sampler input', `${result.reduced_dim.toLocaleString()} dimensions`),
-    ),
-  );
+  const card = el('div', 'num-pg-pipeline', el('h3', '', 'Rewrite graph'), rewriteGraph(result));
+  if (result.mermaid?.trim()) {
+    const source = code(result.mermaid);
+    card.append(details('Mermaid source', el('div', 'num-pg-snippet', source, copyButton(source))));
+  }
+  card.append(details('Compiler log', code(result.explain_text)));
   if (result.receipt) {
     card.append(
       details(
@@ -139,7 +125,6 @@ export function pipeline(result: ExplainResult): HTMLElement {
       ),
     );
   }
-  if (result.mermaid) card.append(details('Mermaid graph source', code(result.mermaid)));
   return card;
 }
 
