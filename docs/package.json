@@ -7,18 +7,20 @@
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build && node scripts/generate-llms.mjs",
-    "test": "node --test \"src/playground/*.test.ts\"",
+    "test": "node --test \"src/playground/*.test.ts\" \"tests/*.test.mjs\"",
     "preview": "astro preview",
     "astro": "astro",
     "build:wasm": "node scripts/build-wasm.mjs",
     "generate:llms": "node scripts/generate-llms.mjs",
     "generate:reference": "node scripts/generate-reference.mjs",
-    "check:examples": "node scripts/check-examples.mjs"
+    "check:examples": "node scripts/check-examples.mjs",
+    "generate:proofs": "node scripts/generate-proofs.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.1",
     "@astrojs/starlight": "^0.43.4",
     "astro": "^7.5.8",
+    "katex": "^0.19.8",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

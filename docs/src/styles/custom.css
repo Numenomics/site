@@ -293,3 +293,19 @@ h1,
 .num-directory .sl-link-card > svg {
   display: none;
 }
+
+.sl-markdown-content .katex-display {
+  overflow-x: auto;
+  padding-block: 0.4em;
+}
+.sl-markdown-content .katex-display > .katex {
+  width: max-content;
+  min-width: 100%;
+}
+.sl-markdown-content .katex {
+  font-size: 1.05em;
+}
+.proof-anchor {
+  display: block;
+  scroll-margin-top: var(--sl-nav-height);
+}

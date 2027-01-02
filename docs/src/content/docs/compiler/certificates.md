@@ -5,6 +5,8 @@ description: The 20 certified rewrite rules and their Lean 4 theorems, inference
 
 The optimizer is untrusted. Every compiler rewrite emits a `RewriteCertificate` bound by SHA-256 to its payload and checked deterministically by `numenomics-cert`. Each certificate names a Lean 4 theorem. For most rules, that theorem covers the whole rewrite. For four, it covers [one part of the calculation](#what-each-theorem-proves).
 
+See the [plan validator and trusted computing base](/docs/compiler/proof-reference/#plan-validator-tcb) or inspect [certificate replay](/docs/compiler/decision-graphs/#node=c_replay_provenance).
+
 ## `SoundRewrite` in Lean 4
 
 `SoundRewrite` states that a rewrite preserves the original measure `μ`. Drawing from the reduced measure `ν` and then from the reconstruction kernel `K` gives `μ` again:

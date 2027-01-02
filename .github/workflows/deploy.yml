@@ -37,6 +37,23 @@ jobs:
         env:
           NUMENOMICS_DIR: _numenomics
         run: node docs/scripts/generate-reference.mjs --check
+      - name: Read the certificate verifier's Pudding revision
+        id: pudding
+        run: |
+          ref=$(sed -n 's/^pub const PINNED_PUDDING_COMMIT: \&str = "\([0-9a-f]\{40\}\)";$/\1/p' _numenomics/crates/numenomics-cert/src/plan_v3.rs)
+          test -n "$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Numenomics/pudding
+          ref: ${{ steps.pudding.outputs.ref }}
+          path: _pudding
+          persist-credentials: false
+      - name: Check theorem locations and proof pins
+        env:
+          NUMENOMICS_DIR: _numenomics
+          PUDDING_DIR: _pudding
+        run: node docs/scripts/generate-proofs.mjs --check
       - name: Build browser WASM playground module
         run: |
           set -euo pipefail
@@ -52,8 +69,8 @@ jobs:
       - name: Build Astro Starlight docs and agent feeds
         working-directory: docs
         run: npm ci && npm test && npm run build
-      - name: Remove temporary numenomics checkout before deploy
-        run: rm -rf _numenomics
+      - name: Remove temporary reference checkouts before deploy
+        run: rm -rf _numenomics _pudding
       # A step's `if` cannot read secrets. This step learns only whether they are set.
       - name: Check for deploy credentials
         id: credentials

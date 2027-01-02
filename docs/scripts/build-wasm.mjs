@@ -55,9 +55,14 @@ if (found !== wanted) {
 
 // Cargo reads `.cargo/config.toml`, which turns on `+simd128`, from the working directory. With
 // `--manifest-path` from elsewhere it would build without SIMD and say nothing.
-run('cargo', ['build', '--locked', '--release', '-p', 'numenomics-wasm', '--target', TARGET], NUMENOMICS);
+// The dist profile strips all custom sections, including target_features. Keep that
+// section for the SIMD check, then remove the name section in wasm-bindgen.
+run('cargo', [
+  'rustc', '--locked', '--profile', 'dist', '-p', 'numenomics-wasm', '--target', TARGET,
+  '--', '-C', 'strip=debuginfo',
+], NUMENOMICS);
 const target = process.env.CARGO_TARGET_DIR ?? 'target';
-const built = resolve(NUMENOMICS, target, TARGET, 'release/numenomics_wasm.wasm');
+const built = resolve(NUMENOMICS, target, TARGET, 'dist/numenomics_wasm.wasm');
 
 const features = WebAssembly.Module.customSections(
   new WebAssembly.Module(readFileSync(built)),
@@ -66,7 +71,7 @@ const features = WebAssembly.Module.customSections(
 if (!features.some((section) => Buffer.from(section).includes('simd128'))) {
   fail('the module was built without +simd128. Is RUSTFLAGS set? It overrides .cargo/config.toml.');
 }
-run('wasm-bindgen', ['--target', 'web', '--out-dir', OUT, built], DOCS);
+run('wasm-bindgen', ['--target', 'web', '--remove-name-section', '--out-dir', OUT, built], DOCS);
 
 const js = readFileSync(join(OUT, 'numenomics_wasm.js'), 'utf8');
 const missing = EXPORTS.filter((name) => !js.includes(`export function ${name}(`));

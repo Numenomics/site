@@ -5,6 +5,8 @@ description: "Compiler passes over ModelGraph v2: static checks, sufficient stat
 
 Numenomics compiles models through a fixed pass stack over a three-level typed IR (`Model → Density<Frame> → Program`). Cost models decide within a pass rather than running global equality saturation.
 
+See the [mathematical definitions and admission conditions](/docs/compiler/proof-reference/#pass-fp-stabilize) or follow the [compiler pipeline](/docs/compiler/decision-graphs/#node=c_parse_check).
+
 ## Pass overview
 
 | Pass | Transformation | Basis |

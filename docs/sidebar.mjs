@@ -42,6 +42,8 @@ export const sidebar = [
     items: [
       { label: 'Compiler Pipeline', slug: 'compiler/passes' },
       { label: 'Certificates & Lean 4', slug: 'compiler/certificates' },
+      { label: 'Mathematical & Proof Reference', slug: 'compiler/proof-reference' },
+      { label: 'Pipeline & Sampler Graphs', slug: 'compiler/decision-graphs' },
       { label: 'Diagnostics (N00–N30)', slug: 'compiler/diagnostics' },
     ],
   },
