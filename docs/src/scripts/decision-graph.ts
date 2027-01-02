@@ -65,9 +65,20 @@ export function setupGraph(root: HTMLElement) {
   root.classList.add('interactive');
   restore();
   if (location.hash.startsWith('#node=')) {
-    const align = () => root.scrollIntoView?.({ block: 'start' });
+    const initialHash = location.hash;
+    let interacted = false;
+    const markInteracted = () => { interacted = true; };
+    for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const) {
+      window.addEventListener(ev, markInteracted, { once: true, passive: true });
+    }
+    const align = () => {
+      if (!interacted && location.hash === initialHash) root.scrollIntoView?.({ block: 'start' });
+    };
     if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(align);
     else align();
+    if (root.ownerDocument.readyState !== 'complete') {
+      window.addEventListener('load', () => window.setTimeout(align, 0), { once: true });
+    }
   }
   window.addEventListener('hashchange', restore);
 }

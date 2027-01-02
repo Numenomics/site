@@ -2,25 +2,50 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { markdownToHtml } from 'satteri';
-import { katexMath } from '../plugins/katex-math.mjs';
+import { mathCharacters, subsetMathFont } from '../plugins/math-font.mjs';
+import { temmlMath } from '../plugins/temml-math.mjs';
 import { certificates, validateGraph } from '../scripts/generate-proofs.mjs';
 import data from '../src/data/verification-graph.json' with { type: 'json' };
 
 const render = (source) => markdownToHtml(source, {
   features: { math: true },
-  mdastPlugins: [katexMath()],
+  mdastPlugins: [temmlMath()],
 }).html;
 
-test('math includes MathML, with display mode only for blocks', () => {
-  const html = render('$x$\n\n$$\nx^2\n$$');
-  assert.equal(html.match(/<math /g).length, 2);
-  assert.equal(html.match(/class="katex-display"/g).length, 1);
+test('math renders native MathML with display wrapper only for blocks', () => {
+  const html = render('$x + h + \\alpha < y$\n\n$$\nx^2\n$$');
+  assert.equal(html.match(/<math[\s>]/g).length, 2);
+  assert.equal(html.match(/class="math-display"/g).length, 1);
+  assert.equal(html.match(/display="block"/g).length, 1);
+  assert.match(html, /<annotation encoding="application\/x-tex">x\^2<\/annotation>/);
+  assert.doesNotMatch(html, /katex/i);
   assert.throws(() => render('$\\invalidcommand$'));
+  assert.throws(() => render('$\\htmlClass{x}{y}$'));
+});
+
+test('mathCharacters excludes annotations, decodes entities, and adds auto-italic glyphs', () => {
+  const html = render('$x + h + \\alpha < \\mathrm{d}$');
+  const chars = mathCharacters(html);
+  assert(chars.has('x') && chars.has('𝑥'));
+  assert(chars.has('h') && chars.has('ℎ'));
+  assert(chars.has('α') && chars.has('𝛼'));
+  assert(chars.has('<'));
+  assert(chars.has('d') && !chars.has('𝑑'));
+  assert(!chars.has('\\'));
+});
+
+test('subsetMathFont writes a compact WOFF2 subset of STIX Two Math', async () => {
+  const source = readFileSync(new URL('../src/content/docs/compiler/proof-reference.md', import.meta.url), 'utf8');
+  const chars = mathCharacters(render(source));
+  const font = await subsetMathFont(chars);
+  assert.equal(font.subarray(0, 4).toString('ascii'), 'wOF2');
+  assert(font.length > 0 && font.length < 150_000, `unexpected subset size ${font.length}`);
 });
 
 test('shell variables and R field access remain literal', () => {
   const html = render('default $XDG_CACHE_HOME/numenomics/sbc\n\n```r\nfit$draws\nfit$summary\n```');
-  assert.doesNotMatch(html, /katex/);
+  assert.doesNotMatch(html, /<math[\s>]/);
+  assert.doesNotMatch(html, /katex/i);
   assert.match(html, /\$XDG_CACHE_HOME/);
   assert.match(html, /fit\$draws/);
 });
@@ -29,7 +54,8 @@ test('every reference section has one anchor and all display equations render', 
   const source = readFileSync(new URL('../src/content/docs/compiler/proof-reference.md', import.meta.url), 'utf8');
   const html = render(source);
   for (const entry of data.entries) assert.equal(html.split('id="' + entry.id + '"').length, 2);
-  assert.equal(html.match(/class="katex-display"/g).length, source.match(/^ *\$\$$/gm).length / 2);
+  assert.equal(html.match(/class="math-display"/g).length, source.match(/^ *\$\$$/gm).length / 2);
+  assert.doesNotMatch(html, /katex/i);
 });
 
 test('graph endpoints and catalog references resolve', () => {

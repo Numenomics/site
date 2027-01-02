@@ -3,7 +3,8 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import codeThemes from './code-themes.mjs';
-import { katexMath } from './plugins/katex-math.mjs';
+import { mathFont } from './plugins/math-font.mjs';
+import { temmlMath } from './plugins/temml-math.mjs';
 import { wideCode, wideContent } from './plugins/wide-content.mjs';
 import { sidebar } from './sidebar.mjs';
 
@@ -26,7 +27,7 @@ export default defineConfig({
   markdown: {
     processor: satteri({
       features: { math: true },
-      mdastPlugins: [katexMath()],
+      mdastPlugins: [temmlMath()],
       hastPlugins: [wideContent()],
     }),
     shikiConfig: {
@@ -41,7 +42,6 @@ export default defineConfig({
       // Starlight prefixes the base path, so this resolves to /docs/favicon.png.
       favicon: '/favicon.png',
       customCss: [
-        'katex/dist/katex.min.css',
         '../public/assets/tokens.css',
         '../public/assets/chrome.css',
         './src/styles/custom.css',
@@ -104,5 +104,6 @@ export default defineConfig({
       ],
       sidebar,
     }),
+    mathFont(),
   ],
 });

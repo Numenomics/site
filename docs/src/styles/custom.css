@@ -294,17 +294,232 @@ h1,
   display: none;
 }
 
-.sl-markdown-content .katex-display {
-  overflow-x: auto;
-  padding-block: 0.4em;
+/* Math: native MathML from plugins/temml-math.mjs, styled with subsetted STIX Two Math. */
+@font-face {
+  font-family: 'Numenomics Math';
+  src: url('/docs/fonts/math.woff2') format('woff2');
+  font-display: swap;
 }
-.sl-markdown-content .katex-display > .katex {
+
+math {
+  font-family: 'Numenomics Math', 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', math;
+  font-style: normal;
+  font-weight: normal;
+  line-height: normal;
+  font-size-adjust: none;
+  letter-spacing: normal;
+  overflow-wrap: normal;
+  text-indent: 0;
+  text-transform: none;
+  direction: ltr;
+  /* Keep the dot on i and j in Firefox. */
+  font-feature-settings: 'dtls' off;
+}
+
+math * {
+  border-color: currentcolor;
+}
+
+/* Starlight adds margin-top to non-inline siblings inside .sl-markdown-content;
+   keep inline <math> and all MathML descendants out of that flow rule. */
+.sl-markdown-content math,
+.sl-markdown-content math * {
+  margin-top: 0;
+}
+
+/* Inline math may break after a relation or operator, as in TeX (Chromium). */
+math:not(.tml-display) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+@supports (-moz-appearance: none) {
+  math:not(.tml-display) {
+    display: inline;
+  }
+}
+
+/* Long display equations scroll sideways in their own box without clipping tall glyphs. */
+.sl-markdown-content .math-display {
+  margin-block: 1.25em;
+  overflow: auto hidden;
+  padding-block: 0.45em 0.6em;
+}
+
+math.tml-display {
+  display: block;
   width: max-content;
   min-width: 100%;
 }
-.sl-markdown-content .katex {
-  font-size: 1.05em;
+
+/* Primes and script letters: STIX Two Math stylistic sets, as in Temml-STIX2.css. */
+mo.tml-prime {
+  font-feature-settings: 'ss04';
 }
+
+*.mathscr {
+  font-feature-settings: 'ss01';
+}
+
+/* Cramped superscripts in WebKit. */
+mfrac > :nth-child(2),
+msqrt,
+mover > :first-child {
+  math-shift: compact;
+}
+
+.tml-right {
+  text-align: right;
+}
+
+.tml-left {
+  text-align: left;
+}
+
+/* Chromium and WebKit: overline/underline borders and italic correction on superscripts. */
+@supports not (-moz-appearance: none) {
+  .tml-overline {
+    padding: 0.1em 0 0;
+    border-top: 0.065em solid;
+  }
+
+  .tml-underline {
+    padding: 0 0 0.1em;
+    border-bottom: 0.065em solid;
+  }
+
+  .tml-overline > mo:last-child,
+  .tml-underline > mo:last-child {
+    display: none;
+  }
+
+  .tml-sml-pad {
+    padding-left: 0.05em;
+  }
+
+  .tml-med-pad {
+    padding-left: 0.1em;
+  }
+
+  .tml-lrg-pad {
+    padding-left: 0.15em;
+  }
+}
+
+/* WebKit: place accents over italic letters. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .wbk-acc {
+    transform: translate(0, 0.431em);
+  }
+
+  .wbk-sml {
+    transform: translate(0.07em, 0);
+  }
+
+  .wbk-sml-acc {
+    transform: translate(0.07em, 0.431em);
+  }
+
+  .wbk-med {
+    transform: translate(0.14em, 0);
+  }
+
+  .wbk-med-acc {
+    transform: translate(0.14em, 0.431em);
+  }
+
+  .wbk-lrg {
+    transform: translate(0.21em, 0);
+  }
+
+  .wbk-lrg-acc {
+    transform: translate(0.21em, 0.431em);
+  }
+}
+
+/* Chromium only: place accents over italic letters, stretch wide hats/tildes, align arrays. */
+@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  .chr-sml {
+    transform: translate(0.07em, 0);
+  }
+
+  .chr-med {
+    transform: translate(0.14em, 0);
+  }
+
+  .chr-lrg {
+    transform: translate(0.21em, 0);
+  }
+
+  .tml-tilde-2 {
+    transform: scale(2, 1.1);
+  }
+
+  .tml-tilde-3 {
+    transform: scale(3, 1.1);
+  }
+
+  .tml-tilde-4 {
+    transform: scale(4, 1.1);
+  }
+
+  .tml-hat-1 {
+    transform: scale(1.9, 1);
+  }
+
+  .tml-hat-2 {
+    transform: scale(3.9, 1);
+  }
+
+  .tml-hat-3 {
+    transform: scale(5.8, 1.1);
+  }
+
+  .tml-hat-4 {
+    transform: scale(7.8, 1.1);
+  }
+
+  .tml-right {
+    text-align: -webkit-right;
+  }
+
+  .tml-left {
+    text-align: -webkit-left;
+  }
+}
+
+/* Rows of align and aligned. */
+mtable.tml-jot > mtr > mtd {
+  padding-block: 0.7ex;
+}
+
+mtable.tml-small mtd {
+  padding-block: 0.35ex;
+}
+
+/* Firefox spaces the rows of a table itself, so the cells add little or nothing. */
+@supports (-moz-appearance: none) {
+  mtd,
+  mtable.tml-small mtd {
+    padding-block: 0;
+  }
+
+  mtable.tml-jot > mtr > mtd {
+    padding-block: 0.2ex;
+  }
+}
+
+/* Equation numbers of align and equation. */
+.sl-markdown-content {
+  counter-reset: tmlEqnNo;
+}
+
+.tml-eqn::before {
+  counter-increment: tmlEqnNo;
+  content: '(' counter(tmlEqnNo) ')';
+}
+
 .proof-anchor {
   display: block;
   scroll-margin-top: var(--sl-nav-height);

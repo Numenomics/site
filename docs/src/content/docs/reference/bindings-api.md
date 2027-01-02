@@ -320,6 +320,34 @@ numenomics import-stan <file.stan> [-o|--out <file.num>] [--model <name>] [--mod
 | `--module <name>` | Module header of the new file. |
 | `--json` | Print one JSON document. |
 
+### `sbi`
+
+Simulation-based inference (`fit`, `verify`, `sample`, `log-prob`, `compare`, `diagnose`).
+
+```sh
+numenomics sbi <fit|verify|sample|log-prob|compare|diagnose> [--data <path.json>] [--artifact <model.numsbi.json>] [--obs <obs.json>] [--theta <theta.json>] [--out <path>] [--schema <dense|set|nested-set|sequence>] [--draws <N>] [--prior-shift <ratios.json>] [--alpha-ood <A>] [--epochs <N>] [--hidden <N>] [--batch-size <N>] [--model-id <id>] [--artifact-id <id>] [--simulator-version <ver>] [--seed <S>] [--json]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--data <path.json>` | Training dataset (`sbi fit`) or candidate models dataset (`sbi compare`). |
+| `--artifact <path>` | Path to a `.numsbi/v1` artifact (also accepted positionally). |
+| `--obs <obs.json>` | Observed dataset `y` JSON file. |
+| `--theta <theta.json>` | Query parameter vector or batch for `sbi log-prob`. |
+| `-o, --out <path>` | Output path for `.numsbi/v1` artifact (`fit`) or CSV/JSON draws (`sample`). |
+| `--schema <kind>` | Observation schema: dense, set, nested-set, or sequence. |
+| `--draws <N>` | Number of posterior draws (default 1000). |
+| `--prior-shift <path>` | JSON `{candidates, log_ratios}` for HZ-PSIS prior-shift resampling. |
+| `--alpha-ood <A>` | Conformal all-OOD significance level in [0, 1) (default 0.05). |
+| `--epochs <N>` | Maximum neural training epochs override. |
+| `--hidden <N>` | Hidden layer width override. |
+| `--batch-size <N>` | Mini-batch size override. |
+| `--model-id <id>` | Model identifier recorded in `.numsbi/v1` provenance. |
+| `--artifact-id <id>` | Artifact identifier recorded in `.numsbi/v1` provenance. |
+| `--simulator-version <ver>` | Simulator version recorded in `.numsbi/v1` provenance. |
+| `--seed <S>` | Random seed. |
+| `--json` | Print one JSON document. |
+
 ### `mcp`
 
 Serve JSON-RPC 2.0 MCP tools over stdio.
