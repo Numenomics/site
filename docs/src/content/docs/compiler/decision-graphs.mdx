@@ -1,11 +1,13 @@
 ---
 title: Pipeline & Sampler Graphs
-description: Compiler passes and Cascade sampler decisions in Numenomics v0.10.0, with admission conditions, fallback paths and proof limits.
+description: Compiler passes and Cascade sampler decisions in Numenomics v0.11.0, with admission conditions, fallback paths and proof limits.
 tableOfContents: false
 ---
 
 import DecisionGraph from '../../../components/DecisionGraph.astro';
 
-Select a step to inspect its conditions, Rust implementation and Lean proofs. Dashed arrows mark fallback paths.
+Choose the compiler or Cascade graph. Select a step to inspect its conditions, Rust implementation and Lean proofs. Dashed arrows mark fallback paths.
 
 <DecisionGraph />
+
+For the decisions on a particular model, use [`explain`](/docs/compiler/passes/#inspect-a-compilation). The [proof reference](/docs/compiler/proof-reference/) lists the hypotheses behind each rule.
